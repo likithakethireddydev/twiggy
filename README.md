@@ -25,6 +25,8 @@ npm run dev                     # API and MCP on :4000, website on :3000
 
 The server creates its tables and loads the dataset the first time it starts. To run everything in containers instead: `docker compose up --build`.
 
+On Windows, run the commands in this README from Git Bash.
+
 Without `LLM_API_KEY`, Genie runs on **built-in rules**: a deterministic parser that drives the same tools. It also takes over for a turn if the model fails or hits a rate limit. The tool trace in the chat always says which one answered.
 
 ## Get a test token

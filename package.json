@@ -2,16 +2,24 @@
   "name": "twiggy",
   "private": true,
   "version": "1.0.0",
-  "engines": { "node": ">=22" },
-  "workspaces": ["server", "web"],
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "server",
+    "web"
+  ],
   "scripts": {
-    "dev": "npm run dev -w server & npm run dev -w web",
+    "dev": "concurrently -k -n server,web -c yellow,green \"npm run dev -w server\" \"npm run dev -w web\"",
     "build": "npm run build -w server && npm run build -w web",
     "migrate": "npm run migrate -w server",
     "seed": "npm run seed -w server",
-    "test": "npm test -w server",
-    "test:e2e": "npm run test:e2e -w web",
+    "test": "npm test -w server --",
+    "test:e2e": "npm run test:e2e -w web --",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w web",
-    "eval": "npm run eval -w server"
+    "eval": "npm run eval -w server --"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
   }
 }
