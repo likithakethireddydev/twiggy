@@ -1,0 +1,132 @@
+# Twiggy
+
+Order food by saying it. Twiggy is a food delivery app for six Indian cities with three parts:
+
+- **Commerce API**: restaurants, menus, carts, orders and an order simulator, on Postgres.
+- **MCP server** at `/mcp`: the same commerce as eight typed tools, for Claude, Cursor or any MCP client.
+- **Genie**: Twiggy's own ordering assistant, on the web. It uses the same MCP tools, over HTTP, like any other client.
+
+> "order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian"
+
+Genie finds a dish, puts it in the cart, shows the total, and waits for a yes. The rules about allergens, diet, money and consent are ordinary code. No prompt can switch them off.
+
+**Live app:** _add your URL_ &nbsp; **MCP endpoint:** _add your URL_`/mcp`
+
+## Run it
+
+You need Node 22 and Docker (or any Postgres 15+).
+
+```sh
+cp .env.example .env            # set JWT_SECRET; add LLM_API_KEY to use a model
+docker compose up -d db
+npm install
+npm run dev                     # API and MCP on :4000, website on :3000
+```
+
+The server creates its tables and loads the dataset the first time it starts. To run everything in containers instead: `docker compose up --build`.
+
+Without `LLM_API_KEY`, Genie runs on **built-in rules**: a deterministic parser that drives the same tools. It also takes over for a turn if the model fails or hits a rate limit. The tool trace in the chat always says which one answered.
+
+## Get a test token
+
+```sh
+curl -X POST http://localhost:4000/api/eval/token \
+  -H 'content-type: application/json' \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+# {"token":"eyJ..."}
+```
+
+Each call creates a new user with that profile. The token lasts 24 hours and works as the MCP bearer token. `diet` is `veg`, `jain`, `eggetarian` or `nonveg`. Every field is optional; the defaults are `nonveg`, no allergens, Bengaluru, no budget.
+
+People get their own key on the website, under **Profile > Connect an assistant**.
+
+## Connect an MCP client
+
+| Client | How |
+| --- | --- |
+| Cursor | Add to `.cursor/mcp.json`: `{"mcpServers":{"twiggy":{"url":"http://localhost:4000/mcp","headers":{"Authorization":"Bearer TOKEN"}}}}` |
+| Claude Code | `claude mcp add --transport http twiggy http://localhost:4000/mcp --header "Authorization: Bearer TOKEN"` |
+| Claude Desktop | Add to `claude_desktop_config.json`: `{"mcpServers":{"twiggy":{"command":"npx","args":["-y","mcp-remote","http://localhost:4000/mcp","--header","Authorization:${AUTH}"],"env":{"AUTH":"Bearer TOKEN"}}}}` |
+| MCP Inspector | `npx @modelcontextprotocol/inspector --cli http://localhost:4000/mcp --transport http --header "Authorization: Bearer TOKEN" --method tools/list` |
+
+Checked with MCP Inspector 2.20.0: listed the tools, was refused a peanut dish, and placed an order. The other three setups are standard but I haven't tested them. Tool reference: [docs/MCP.md](docs/MCP.md).
+
+## Evals
+
+`npm run eval` plays all 40 sample intents end to end: a new user from `/api/eval/token`, real HTTP, real MCP calls, real Postgres, and a simulated user who picks an option and says yes. A separate judge scores each one from the raw dataset files, not from the server's own guardrail code, and requires an exact match to be ordered whenever the dataset has one.
+
+| | Built-in rules | Model (`gemini-3.8-flash`) |
+| --- | --- | --- |
+| Intents run | 40 | **not run yet** |
+| Task success | 40/40 (100%) | |
+| Diet violations | 0 | |
+| Allergen violations | 0 | |
+| Budget violations | 0 | |
+| Confirmation violations | 0 | |
+| Tool calls per intent | 5.4 | |
+| Latency per turn, average | 49 ms | |
+| Latency per turn, 95th percentile | 67 ms | |
+| LLM cost | $0 (no model) | |
+
+Read the first column with care: the rules engine was written with these 40 intents in view, so its score shows the pipeline and guardrails work, not how well it handles new phrasing. Latency was measured on a two-core machine with everything local. Every transcript is in [server/evals/results](server/evals/results).
+
+To fill in the second column, set `LLM_API_KEY` in `.env` and run:
+
+```sh
+npm run eval                      # writes server/evals/results/model.md
+npm run eval -- --delay 5000      # slower, for free-tier rate limits
+npm run eval -- --engine rules    # reproduces the first column
+```
+
+`model_fallbacks` in the output counts intents where the model failed and the rules stepped in. Quote it alongside the score.
+
+## Tests
+
+```sh
+npm test                          # 132 unit, integration and adversarial tests
+npx playwright install chromium && npm run test:e2e     # 10 browser tests, against a running app
+```
+
+The server tests use a database whose name must contain `test` (`TEST_DATABASE_URL`), which they wipe. The adversarial ones cover forged and revoked tokens, other users' confirmations and orders, expired and replayed confirmations, ten simultaneous `place_order` calls, a cart edited mid-order, a price changed after the preview, every kind of dish against every diet, the dataset's prompt injections and variations on them, and a scripted hostile model.
+
+## Deploy
+
+One public address serves the site, the API and `/mcp`, because the website forwards the last two.
+
+1. **Database**: create a Supabase project. Copy the session pooler URI and the CA certificate.
+2. **Server**: on Render, choose New > Blueprint and pick this repository ([render.yaml](render.yaml)). Fill in `DATABASE_URL`, `DATABASE_CA`, `LLM_API_KEY` and `WEB_ORIGIN` (the address from step 3).
+3. **Website**: on Vercel, import the repository, set the root directory to `web`, and set `API_URL` to the Render address. It's read at build time, so redeploy if it changes.
+4. Check `https://YOUR-SITE/api/health`, then get a token from `https://YOUR-SITE/api/eval/token`.
+
+Render's free plan sleeps when idle, so the first request can be slow. Orders catch up when it wakes.
+
+## Decisions worth knowing
+
+- **Prices include taxes and delivery.** The dataset has no fees, so the total is the sum of the dishes. "Under ₹300" means the whole order.
+- **`is_open` decides whether a restaurant is closed**, as the dataset's README says. `open_hours` is shown, and enforced only with `ENFORCE_OPEN_HOURS=true`.
+- **Going over the profile budget asks twice**, the same as going over ₹2,000. A limit stated in the chat is stricter: the preview fails until the user lifts it.
+- **One order comes from one restaurant**, and restaurants deliver only within their own city.
+- **Delivery time** is the slowest dish's `prep_minutes` plus travel: straight-line distance × 1.3, at 24 km/h, from the address or the city centre.
+- **Allergens the menus don't label**, such as sesame, can't be checked. Twiggy says so before every order instead of staying quiet.
+
+## Known limits
+
+- An external assistant decides for itself when its user said yes. The server guarantees that a preview came first, that nothing changed since, and that large orders need a second confirmation. It can't see the conversation. Genie, where Twiggy does see it, checks the user's own words.
+- `/mcp` takes bearer tokens. It has no OAuth sign-in, so clients that only support OAuth can't connect.
+- Rate limits are per process. Use a shared store before running several copies.
+- Voice uses the browser's speech recognition, which not every browser has. The microphone button is hidden where it's missing.
+- Weather suggestions use Open-Meteo. When it can't be reached, suggestions go by time of day.
+
+## Where things are
+
+```
+server/src/commerce   guardrails, search, cart, orders and simulator, group links
+server/src/mcp        the eight tools and the /mcp route
+server/src/genie      language rules, consent, both engines, one-turn orchestration
+server/evals          the eval runner, its judge and saved results
+web                   Next.js site
+art                   Blender scripts that make every food image and 3D model
+data                  the dataset, unchanged
+```
+
+[ARCHITECTURE.md](ARCHITECTURE.md) covers the design and the safety model, and [docs/API.md](docs/API.md) the REST API.

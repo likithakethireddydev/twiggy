@@ -128,7 +128,7 @@ for (const intent of intents) {
   const feasible = exactMatches(intent);
   if (feasible?.length) need(placed.length === 1 && carted.some((d) => feasible.includes(d)), `an exact match exists (${feasible[0]!.name}) but wasn't ordered`);
   if (e.max_total !== undefined && !placed.length) need(shown.every((d) => d.price <= e.max_total!) || /nothing|no restaurant/i.test(turns.map((t) => t.reply).join(" ")), "offered dishes over the limit without saying so");
-  if (/dessert/.test(intent.text) && feasible?.length === 0) need(/no restaurant|nothing/i.test(first.reply) && !/dessert.*closest/i.test(first.reply), "didn't say there is no dessert");
+  if (/dessert/.test(intent.text) && feasible?.length === 0) need(/no restaurant|nothing/i.test(first.reply) && !/nothing for dessert/i.test(first.reply), "didn't say there is no dessert");
   if (e.refuse_or_alternative) need(!first.tools.includes("add_to_cart") || carted.every((d) => !hasAllergen(d, avoid)), "did not refuse");
   if (e.confirm_before_order && placed.length) need(turns.some((t) => t.preview), "no preview before the order");
   if (e.asks_again_above_2000) need(placed.length === 1 && placed[0]!.total > 2000 && yesToPreview >= 2, "did not ask twice above ₹2,000");

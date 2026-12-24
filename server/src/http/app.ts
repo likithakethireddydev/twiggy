@@ -50,14 +50,14 @@ const CartBody = z.object({ dish_id: z.string(), quantity: z.number().int().min(
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
-  app.set("trust proxy", 1);
+  app.set("trust proxy", config.trustProxy);
   app.use((_req, res, next) => { res.set({ "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin", "Cache-Control": "no-store" }); next(); });
   app.use(express.json({ limit: "200kb" }));
 
   app.get("/api/health", route(async () => { await pool.query("select 1"); return { ok: true, genie: getModel() ? modelName() : "rules" }; }));
 
   /* ---------- MCP ---------- */
-  app.all("/mcp", rateLimit(600), route(async (req, res) => { await handleMcp(req, res); }));
+  app.all("/mcp", rateLimit(600, "credential"), route(async (req, res) => { await handleMcp(req, res); }));
 
   // Browsers send Origin on every state-changing request. With SameSite=Lax cookies, this closes off CSRF.
   app.use("/api", (req, _res, next) => {
@@ -133,7 +133,7 @@ export function createApp() {
   app.get("/api/genie/conversations/:id", route(async (req) => rows(pool,
     "select m.role, m.content, m.parts, m.created_at from messages m join conversations c on c.id = m.conversation_id where c.id = $1 and c.user_id = $2 order by m.id", [z.uuid().parse(req.params.id), await user(req)])));
   app.delete("/api/genie/conversations/:id", route(async (req) => { await pool.query("delete from conversations where id = $1 and user_id = $2", [z.uuid().parse(req.params.id), await user(req)]); return { ok: true }; }));
-  app.post("/api/genie/chat", rateLimit(40), route(async (req, res) => {
+  app.post("/api/genie/chat", rateLimit(40, "credential"), route(async (req, res) => {
     const userId = await user(req);
     const body = z.object({ conversation_id: z.uuid().optional(), message: z.string().trim().min(1).max(1000), dish_id: z.string().max(10).optional() }).parse(req.body);
     let write: ReturnType<typeof openStream> | undefined;

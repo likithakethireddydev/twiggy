@@ -316,12 +316,12 @@ async function nothingFound(turn: Turn, found: SearchResult, q: { what: string; 
     delete state.constraints.max_total; delete state.constraints.max_eta;
     try { return await search(args(saved.max_total)); } finally { state.constraints = saved; }
   };
-  const cuisine = q.foods.map((f) => q.v.cuisineOf.get(f)).find(Boolean);
+  const cuisine = / food$/.test(q.what) || q.what === "dessert" ? undefined : q.foods.map((f) => q.v.cuisineOf.get(f)).find(Boolean); // already searched by cuisine
   let reason: string, reasonHi: string | undefined;
   let options: ShownDish[] = [];
 
   if (found.withheld.dish_count) {
-    const why = found.withheld.reasons.join(" or ");
+    const why = new Intl.ListFormat("en-IN", { type: "disjunction" }).format(found.withheld.reasons);
     reason = `I can't give you ${q.what}: every match in ${profile.city} ${why}, and your profile or this chat rules that out.`;
     reasonHi = `${title(q.what)} nahi de sakta: ${profile.city} mein har option ${why}, jo aapke liye safe nahi hai.`;
   } else {

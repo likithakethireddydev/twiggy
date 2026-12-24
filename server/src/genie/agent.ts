@@ -69,6 +69,8 @@ export async function chat(userId: string, input: ChatInput, emit: (e: GenieEven
       if (state.pending && newConstraints) state.pending = null; // the preview was made under looser rules
       await plan(turn, input, message, rest, history, hinglish, send, usage);
     }
+    // Tappable answers whenever "yes" or "no" means something and no preview card is on screen to say it.
+    if (state.offer || state.pending?.stage === "extra") box.choices(["Yes", "No"]);
     usage.tool_calls = box.calls;
     usage.latency_ms = Math.round(performance.now() - started);
     send({ type: "done", conversation_id: conversation.id, usage });

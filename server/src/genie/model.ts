@@ -24,6 +24,13 @@ export function getModel(): LanguageModel | null {
   return createOpenAICompatible({ name: provider, apiKey, baseURL: baseUrl ?? BASE_URL[provider as "groq"] ?? "", includeUsage: true })(modelName());
 }
 
+/** Drops keywords some providers reject. Nothing is lost: the MCP server still validates every call in full. */
+function portable(schema: unknown): unknown {
+  if (Array.isArray(schema)) return schema.map(portable);
+  if (!schema || typeof schema !== "object") return schema;
+  return Object.fromEntries(Object.entries(schema).filter(([k, v]) => !["$schema", "exclusiveMinimum", "additionalProperties"].includes(k) && !(k === "pattern" && typeof v === "string")).map(([k, v]) => [k, portable(v)]));
+}
+
 async function instructions(profile: Profile, box: Toolbox, hinglish: boolean) {
   const usuals = await getUsuals(pool, profile.user_id);
   const c = box.state.constraints;
@@ -55,7 +62,7 @@ export async function runModel(model: LanguageModel, { profile, box, history, me
   for (const t of await box.definitions()) {
     if (t.name === "place_order") continue; // not a rule in the prompt: the model has no such tool
     tools[t.name] = dynamicTool({
-      description: t.description ?? "", inputSchema: jsonSchema(t.inputSchema as Parameters<typeof jsonSchema>[0]),
+      description: t.description ?? "", inputSchema: jsonSchema(portable(t.inputSchema) as Parameters<typeof jsonSchema>[0]),
       execute: async (args) => {
         if (t.name === "cancel_order" && !/\bcancel/i.test(message)) return { error: { code: "FORBIDDEN", message: "The user didn't ask to cancel an order in this message" } };
         const r = await box.call(t.name as ToolName, (args ?? {}) as Record<string, unknown>);

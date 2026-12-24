@@ -20,7 +20,11 @@ export const config = {
   production,
   port: int("PORT", 4000),
   databaseUrl: env.DATABASE_URL ?? "postgres://postgres@localhost:5433/twiggy",
-  databaseSsl: env.DATABASE_SSL === "true",
+  /** "true" verifies the certificate (add DATABASE_CA for a private authority such as Supabase's). "no-verify" only encrypts. */
+  databaseSsl: env.DATABASE_SSL === "true" ? { rejectUnauthorized: true, ...(env.DATABASE_CA && { ca: env.DATABASE_CA.replaceAll("\\n", "\n") }) }
+    : env.DATABASE_SSL === "no-verify" ? { rejectUnauthorized: false } : undefined,
+  /** How many proxies sit in front of this server. Used to find the caller's real address. */
+  trustProxy: int("TRUST_PROXY", 1),
   jwtSecret: secret(),
   /** Browser origins allowed to make state-changing requests. */
   webOrigins: (env.WEB_ORIGIN ?? "http://localhost:3000").split(",").map((s) => s.trim()).filter(Boolean),

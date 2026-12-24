@@ -7,7 +7,7 @@ pg.types.setTypeParser(pg.types.builtins.INT8, Number);
 export const pool = new pg.Pool({
   connectionString: config.databaseUrl,
   max: 10,
-  ssl: config.databaseSsl ? { rejectUnauthorized: true } : undefined,
+  ssl: config.databaseSsl,
 });
 pool.on("error", (error) => console.error("[db] idle connection error:", error.message));
 

@@ -1,0 +1,42 @@
+name: CI
+on: { push: { branches: [main] }, pull_request: {} }
+permissions: { contents: read }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_PASSWORD: ci, POSTGRES_DB: twiggy_test }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://postgres:ci@localhost:5432/twiggy_test
+      DATABASE_URL: postgres://postgres:ci@localhost:5432/twiggy
+      JWT_SECRET: only-for-ci-0123456789-0123456789-0123456789
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: psql "$TEST_DATABASE_URL" -c "create database twiggy"
+      - name: Evals (built-in rules, no key needed)
+        run: npm run eval -- --engine rules
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Browser tests
+        run: |
+          npm start -w server & npm start -w web &
+          npx --yes wait-on -t 60s http://localhost:4000/api/health http://localhost:3000
+          npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: results, path: "server/evals/results\nweb/test-results", if-no-files-found: ignore }
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f server/Dockerfile . && docker build -f web/Dockerfile .

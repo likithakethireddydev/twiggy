@@ -45,5 +45,10 @@ export async function getSuggestions(profile: Profile) {
     for (const r of results) picks.push({ dish: r.dishes[0]!, restaurant: { id: r.id, name: r.name } });
     if (picks.length >= 4) break;
   }
+  if (!picks.length) { // some cities have none of these cuisines
+    reason = "Well rated near you";
+    const { results } = await searchRestaurants(pool, profile, { limit: 4, dishes_per_restaurant: 1 });
+    for (const r of results) picks.push({ dish: r.dishes[0]!, restaurant: { id: r.id, name: r.name } });
+  }
   return { reason, meal, weather, usuals, picks: picks.slice(0, 4) };
 }
