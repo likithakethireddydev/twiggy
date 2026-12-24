@@ -1,0 +1,49 @@
+import { pool } from "../db/pool.js";
+import { istMinutes, searchRestaurants, type SearchInput } from "./catalog.js";
+import { CITIES } from "./geo.js";
+import { getUsuals } from "./orders.js";
+import type { Profile } from "./profile.js";
+
+interface Weather { temperature_c: number; raining: boolean }
+const cache = new Map<string, { at: number; value: Weather | null }>();
+
+/** Open-Meteo needs no key. When it can't be reached we say nothing about the weather instead of guessing. */
+async function getWeather(city: keyof typeof CITIES): Promise<Weather | null> {
+  const hit = cache.get(city);
+  if (hit && Date.now() - hit.at < 30 * 60_000) return hit.value;
+  let value: Weather | null = null;
+  try {
+    const { lat, lng } = CITIES[city];
+    const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,precipitation`, { signal: AbortSignal.timeout(2500) });
+    if (res.ok) {
+      const { current } = (await res.json()) as { current?: { temperature_2m?: unknown; precipitation?: unknown } };
+      if (typeof current?.temperature_2m === "number") value = { temperature_c: Math.round(current.temperature_2m), raining: Number(current.precipitation) > 0 };
+    }
+  } catch { /* offline is fine */ }
+  cache.set(city, { at: Date.now(), value });
+  return value;
+}
+
+export function mealFor(minute: number): { meal: string; cuisines: string[] } {
+  const h = minute / 60;
+  if (h >= 5 && h < 11) return { meal: "breakfast", cuisines: ["South Indian", "Healthy", "North Indian"] };
+  if (h >= 11 && h < 16) return { meal: "lunch", cuisines: ["Biryani", "North Indian", "Healthy", "South Indian"] };
+  if (h >= 16 && h < 19) return { meal: "an evening snack", cuisines: ["Street Food", "Desserts", "South Indian"] };
+  if (h >= 19 && h < 23) return { meal: "dinner", cuisines: ["North Indian", "Biryani", "Chinese", "Seafood"] };
+  return { meal: "a late-night bite", cuisines: ["Desserts", "Street Food", "Chinese"] };
+}
+
+export async function getSuggestions(profile: Profile) {
+  const { meal, cuisines } = mealFor(istMinutes());
+  const [weather, usuals] = await Promise.all([getWeather(profile.city), getUsuals(pool, profile.user_id, 3)]);
+  let filters: SearchInput = {}, reason = `Good for ${meal}`, order = cuisines;
+  if (weather?.raining) { filters = { min_spice: 3 }; order = ["Street Food", ...cuisines]; reason = `It's raining in ${profile.city}, so something hot and spicy`; }
+  else if (weather && weather.temperature_c >= 33) { filters = { max_spice: 1 }; order = ["Healthy", "Desserts", ...cuisines]; reason = `It's ${weather.temperature_c}°C in ${profile.city}, so something light`; }
+  const picks = [];
+  for (const cuisine of new Set(order)) {
+    const { results } = await searchRestaurants(pool, profile, { ...filters, cuisine, limit: 2, dishes_per_restaurant: 1, ...(profile.budget && { max_price: profile.budget }) });
+    for (const r of results) picks.push({ dish: r.dishes[0]!, restaurant: { id: r.id, name: r.name } });
+    if (picks.length >= 4) break;
+  }
+  return { reason, meal, weather, usuals, picks: picks.slice(0, 4) };
+}

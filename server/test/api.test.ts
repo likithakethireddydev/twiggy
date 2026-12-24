@@ -1,0 +1,89 @@
+import { randomUUID } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import { pool } from "../src/db/pool.js";
+import { base, useServer } from "./helpers.js";
+
+useServer();
+async function account(profile: object = {}) {
+  const email = `${randomUUID()}@example.com`;
+  const signup = await fetch(`${base}/api/auth/signup`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password: "correct horse", name: "Asha Rao" }) });
+  const cookie = signup.headers.get("set-cookie")!;
+  const req = async (method: string, path: string, body?: object, headers: Record<string, string> = {}) => {
+    const res = await fetch(`${base}${path}`, { method, headers: { ...(body && { "content-type": "application/json" }), cookie: cookie.split(";")[0]!, ...headers }, ...(body && { body: JSON.stringify(body) }) });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return { status: res.status, body: (await res.json()) as any };
+  };
+  await req("PUT", "/api/me", profile);
+  return { email, cookie, req };
+}
+
+describe("accounts", () => {
+  it("signs up, logs in, and stores no plain password", async () => {
+    const { email, cookie } = await account();
+    expect(cookie).toMatch(/HttpOnly/); expect(cookie).toMatch(/SameSite=Lax/);
+    expect((await pool.query("select password_hash from users where email = $1", [email])).rows[0].password_hash).not.toContain("correct horse");
+    const login = (password: string, e = email) => fetch(`${base}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: e, password }) });
+    expect((await login("correct horse")).status).toBe(200);
+    const wrong = await login("nope"), nobody = await login("nope", "nobody@example.com");
+    expect([wrong.status, nobody.status]).toEqual([401, 401]); expect(await wrong.text()).toBe(await nobody.text());
+  });
+  it("needs a session everywhere", async () => {
+    for (const p of ["/api/me", "/api/cart", "/api/orders", "/api/restaurants", "/api/genie/conversations", "/api/mcp-tokens"]) expect((await fetch(base + p)).status).toBe(401);
+  });
+  it("refuses changes from another site", async () => {
+    const { req } = await account();
+    expect((await req("POST", "/api/cart", { dish_id: "D0001" }, { origin: "https://evil.example" })).status).toBe(403);
+    expect((await req("POST", "/api/cart", { dish_id: "D0001" }, { origin: "http://localhost:3000" })).status).toBe(200);
+  });
+  it("changing the profile cancels an open preview", async () => {
+    const { req } = await account({ diet: "nonveg" });
+    await req("POST", "/api/cart", { dish_id: "D0001" });
+    const { body } = await req("POST", "/api/orders/preview", {});
+    await req("PUT", "/api/me", { address_line: "12 Residency Road" });
+    expect((await req("POST", "/api/orders", { confirmation_id: body.confirmation_id })).body.error.code).toBe("CART_CHANGED");
+  });
+});
+
+describe("orders over REST", () => {
+  it("reorders through the same checks", async () => {
+    const { req } = await account({ diet: "nonveg" });
+    await req("POST", "/api/cart", { dish_id: "D0010", quantity: 2 }); await req("POST", "/api/cart", { dish_id: "D0001" });
+    const { body: p } = await req("POST", "/api/orders/preview", {});
+    const { body: o } = await req("POST", "/api/orders", { confirmation_id: p.confirmation_id });
+    await req("PUT", "/api/me", { allergens: ["peanut"] });
+    const { body } = await req("POST", `/api/orders/${o.id}/reorder`);
+    expect(body.cart.items.map((i: { dish_id: string }) => i.dish_id)).toEqual(["D0001"]); expect(body.skipped.join()).toMatch(/peanut/);
+  });
+  it("hides other people's orders and chats", async () => {
+    const a = await account(), b = await account();
+    await a.req("POST", "/api/cart", { dish_id: "D0001" });
+    const { body: p } = await a.req("POST", "/api/orders/preview", {});
+    const { body: o } = await a.req("POST", "/api/orders", { confirmation_id: p.confirmation_id });
+    expect((await b.req("GET", `/api/orders/${o.id}`)).status).toBe(404);
+    expect((await b.req("GET", `/api/orders/${o.id}/stream`)).status).toBe(404);
+    const c = await fetch(`${base}/api/genie/chat`, { method: "POST", headers: { "content-type": "application/json", cookie: a.cookie.split(";")[0]! }, body: JSON.stringify({ message: "hi" }) });
+    const id = (await c.text()).match(/"conversation_id":"([^"]+)"/)![1]!;
+    expect((await b.req("GET", `/api/genie/conversations/${id}`)).body).toEqual([]);
+    expect((await b.req("POST", "/api/genie/chat", { conversation_id: id, message: "yes" })).status).toBe(404);
+  });
+});
+
+describe("group orders", () => {
+  it("lets a guest add safely, credits them, and cancels the open preview", async () => {
+    const { req } = await account({ diet: "veg", allergens: ["peanut"] });
+    await req("POST", "/api/cart", { dish_id: "D0001" });
+    const { body: p } = await req("POST", "/api/orders/preview", {});
+    const { body: g } = await req("POST", "/api/group", {});
+    const guest = (body: object) => fetch(`${base}/api/group/${g.token}/items`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    expect((await guest({ name: "Ravi", dish_id: "D0005", quantity: 2 })).status).toBe(200);
+    expect((await guest({ name: "Ravi", dish_id: "D0010" })).status).toBe(422); // peanut: the host's rule
+    expect((await guest({ name: "Ravi", dish_id: "D0002" })).status).toBe(422); // chicken: the host is vegetarian
+    expect((await guest({ name: "Ravi", dish_id: "D0003", avoid_allergens: ["gluten"] })).status).toBe(422); // the guest's own allergy
+    expect((await req("GET", "/api/cart")).body.items[1].contributors).toEqual({ Ravi: 2 });
+    expect((await req("POST", "/api/orders", { confirmation_id: p.confirmation_id })).body.error.code).toBe("CART_CHANGED");
+    const view = JSON.stringify(await (await fetch(`${base}/api/group/${g.token}`)).json());
+    expect(view).not.toMatch(/@example|MG Road|allergens":\["peanut/);
+    await req("DELETE", "/api/group");
+    expect((await guest({ name: "Ravi", dish_id: "D0005" })).status).toBe(404);
+  });
+});

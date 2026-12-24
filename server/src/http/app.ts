@@ -1,0 +1,164 @@
+import express, { type NextFunction, type Request, type Response } from "express";
+import { z } from "zod";
+import { addToCart, clearCart, loadCart, MAX_QUANTITY } from "../commerce/cart.js";
+import { getMenu, searchRestaurants } from "../commerce/catalog.js";
+import { CITIES } from "../commerce/geo.js";
+import { addAsGuest, closeGroupLink, createGroupLink, viewGroup } from "../commerce/group.js";
+import { DIETS, KNOWN_ALLERGENS } from "../commerce/guardrails.js";
+import { cancelOrder, getOrder, listOrders, placeOrder, previewOrder, reorder } from "../commerce/orders.js";
+import { getProfile, saveProfile } from "../commerce/profile.js";
+import { getSuggestions } from "../commerce/suggestions.js";
+import { config } from "../config.js";
+import { pool, rows, transaction } from "../db/pool.js";
+import { TwiggyError } from "../errors.js";
+import { chat } from "../genie/agent.js";
+import { getModel, modelName } from "../genie/model.js";
+import { handleMcp } from "../mcp/route.js";
+import { createEvalUser, createMcpToken, createSession, logIn, SESSION_SECONDS, signUp, verifyToken } from "./auth.js";
+import { rateLimit } from "./rate-limit.js";
+
+type Handler = (req: Request, res: Response) => Promise<unknown>;
+const route = (handler: Handler) => async (req: Request, res: Response, next: NextFunction) => {
+  try { const body = await handler(req, res); if (body !== undefined && !res.headersSent) res.json(body); } catch (error) { next(error); }
+};
+const COOKIE = "twiggy_session";
+const cookie = (req: Request, name: string) => req.headers.cookie?.split(/;\s*/).find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1);
+const user = (req: Request) => verifyToken(cookie(req, COOKIE), "twiggy-web");
+const me = async (req: Request) => getProfile(pool, await user(req));
+const param = (req: Request, name: string) => String(req.params[name]);
+
+const allergens = z.array(z.string().trim().min(1).max(40)).max(20);
+const budget = z.number().int().positive().max(100_000).nullable();
+const Credentials = z.object({ email: z.email().max(200), password: z.string().min(8, "Use at least 8 characters").max(200) });
+const ProfileBody = z.object({
+  diet: z.enum(DIETS).optional(), allergens: allergens.optional(), city: z.string().max(40).optional(), address_line: z.string().trim().min(3).max(200).optional(),
+  lat: z.number().min(-90).max(90).optional(), lng: z.number().min(-180).max(180).optional(), budget: budget.optional(),
+});
+const EvalBody = z.object({
+  diet: z.preprocess((v) => (typeof v === "string" ? ({ "non-veg": "nonveg", non_veg: "nonveg", vegetarian: "veg" } as Record<string, string>)[v.toLowerCase()] ?? v.toLowerCase() : v), z.enum(DIETS)).default("nonveg"),
+  allergens: allergens.default([]), city: z.string().max(40).default("Bengaluru"), budget: budget.optional(),
+});
+const flag = z.enum(["true", "false"]).transform((v) => v === "true").optional();
+const number = z.coerce.number().optional();
+const SearchQuery = z.object({
+  query: z.string().max(120).optional(), cuisine: z.string().max(40).optional(), veg_only: flag, diet: z.enum(DIETS).optional(),
+  avoid_allergens: z.string().max(200).transform((s) => s.split(",").filter(Boolean)).optional(), max_price: number, min_rating: number, max_eta_minutes: number,
+  min_spice: number, max_spice: number, include_closed: flag, sort: z.enum(["relevance", "rating", "price", "eta"]).optional(), limit: z.coerce.number().int().min(1).max(50).optional(),
+});
+const CartBody = z.object({ dish_id: z.string(), quantity: z.number().int().min(0).max(MAX_QUANTITY).optional(), mode: z.enum(["add", "set"]).optional(), replace_cart: z.boolean().optional(), replace_dish_id: z.string().optional() });
+
+export function createApp() {
+  const app = express();
+  app.disable("x-powered-by");
+  app.set("trust proxy", 1);
+  app.use((_req, res, next) => { res.set({ "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin", "Cache-Control": "no-store" }); next(); });
+  app.use(express.json({ limit: "200kb" }));
+
+  app.get("/api/health", route(async () => { await pool.query("select 1"); return { ok: true, genie: getModel() ? modelName() : "rules" }; }));
+
+  /* ---------- MCP ---------- */
+  app.all("/mcp", rateLimit(600), route(async (req, res) => { await handleMcp(req, res); }));
+
+  // Browsers send Origin on every state-changing request. With SameSite=Lax cookies, this closes off CSRF.
+  app.use("/api", (req, _res, next) => {
+    const origin = req.headers.origin;
+    if (origin && !["GET", "HEAD", "OPTIONS"].includes(req.method) && cookie(req, COOKIE) && !config.webOrigins.includes(origin)) return next(new TwiggyError("FORBIDDEN", "Requests from this site aren't allowed"));
+    next();
+  });
+
+  /* ---------- accounts ---------- */
+  app.post("/api/eval/token", rateLimit(300), route(async (req, res) => {
+    if (!config.evalTokenEnabled) throw new TwiggyError("NOT_FOUND", "Eval tokens are turned off here");
+    const { token } = await createEvalUser(EvalBody.parse(req.body ?? {}));
+    res.status(201).json({ token });
+  }));
+  const startSession = async (res: Response, userId: string) => {
+    res.cookie(COOKIE, await createSession(userId), { httpOnly: true, sameSite: "lax", secure: config.production, maxAge: SESSION_SECONDS * 1000, path: "/" });
+    return getProfile(pool, userId);
+  };
+  app.post("/api/auth/signup", rateLimit(20), route(async (req, res) => startSession(res, await signUp(Credentials.extend({ name: z.string().trim().min(1).max(80) }).parse(req.body)))));
+  app.post("/api/auth/login", rateLimit(20), route(async (req, res) => { const b = z.object({ email: z.string().max(200), password: z.string().max(200) }).parse(req.body); return startSession(res, await logIn(b.email, b.password)); }));
+  app.post("/api/auth/logout", route(async (_req, res) => { res.clearCookie(COOKIE, { path: "/" }); return { ok: true }; }));
+  app.get("/api/me", route(me));
+  app.put("/api/me", route(async (req) => { const id = await user(req); const body = ProfileBody.parse(req.body); return transaction((db) => saveProfile(db, id, body)); }));
+  app.get("/api/options", route(async () => ({ cities: Object.entries(CITIES).map(([name, c]) => ({ name, ...c })), allergens: KNOWN_ALLERGENS, diets: DIETS })));
+
+  app.get("/api/mcp-tokens", route(async (req) => rows(pool, "select id, label, expires_at, created_at from mcp_tokens where user_id = $1 and revoked_at is null and expires_at > now() and label <> 'genie' order by created_at desc", [await user(req)])));
+  app.post("/api/mcp-tokens", rateLimit(20), route(async (req) => createMcpToken(pool, await user(req), z.object({ label: z.string().trim().min(1).max(40) }).parse(req.body).label, 30 * 24 * 3600)));
+  app.delete("/api/mcp-tokens/:id", route(async (req) => { await pool.query("update mcp_tokens set revoked_at = now() where id = $1 and user_id = $2", [z.uuid().parse(req.params.id), await user(req)]); return { ok: true }; }));
+
+  /* ---------- catalogue ---------- */
+  app.get("/api/restaurants", route(async (req) => searchRestaurants(pool, await me(req), SearchQuery.parse(req.query))));
+  app.get("/api/restaurants/:id", route(async (req) => getMenu(pool, await me(req), { restaurant_id: param(req, "id") })));
+  app.get("/api/suggestions", route(async (req) => getSuggestions(await me(req))));
+
+  /* ---------- cart and orders ---------- */
+  app.get("/api/cart", route(async (req) => (await loadCart(pool, await me(req))).view));
+  app.post("/api/cart", route(async (req) => { const profile = await me(req); const body = CartBody.parse(req.body); return transaction((db) => addToCart(db, profile, body)); }));
+  app.delete("/api/cart", route(async (req) => { const profile = await me(req); await transaction((db) => clearCart(db, profile.user_id)); return (await loadCart(pool, profile)).view; }));
+  app.post("/api/orders/preview", route(async (req) => { const profile = await me(req); return transaction((db) => previewOrder(db, profile)); }));
+  app.post("/api/orders", route(async (req, res) => { res.status(201); return placeOrder(await me(req), z.object({ confirmation_id: z.string().max(80), confirm_extra: z.boolean().optional() }).parse(req.body)); }));
+  app.get("/api/orders", route(async (req) => listOrders(pool, await user(req))));
+  app.get("/api/orders/:id", route(async (req) => getOrder(pool, await user(req), param(req, "id"))));
+  app.post("/api/orders/:id/cancel", route(async (req) => cancelOrder(await user(req), param(req, "id"))));
+  app.post("/api/orders/:id/reorder", route(async (req) => reorder(await me(req), param(req, "id"))));
+  // The stream reads the database, not this process's memory, so it works whichever instance runs the simulator.
+  app.get("/api/orders/:id/stream", route(async (req, res) => {
+    const userId = await user(req);
+    let order = await getOrder(pool, userId, param(req, "id"));
+    const write = openStream(req, res);
+    write(order);
+    let last: string = order.status;
+    while (!res.writableEnded && !req.destroyed && order.status !== "DELIVERED" && order.status !== "CANCELLED") {
+      await new Promise((r) => setTimeout(r, 1000));
+      if (res.closed) return;
+      order = await getOrder(pool, userId, order.id);
+      if (order.status !== last) { last = order.status; write(order); } else res.write(": still here\n\n");
+    }
+    res.end();
+  }));
+
+  /* ---------- group orders ---------- */
+  app.post("/api/group", rateLimit(30), route(async (req) => createGroupLink(await user(req))));
+  app.delete("/api/group", route(async (req) => { await closeGroupLink(await user(req)); return { ok: true }; }));
+  app.get("/api/group/:token", rateLimit(240), route(async (req) => viewGroup(param(req, "token"), String(req.query.avoid ?? "").split(",").filter(Boolean).slice(0, 20))));
+  app.post("/api/group/:token/items", rateLimit(60), route(async (req) => {
+    const body = z.object({ name: z.string().trim().min(1).max(30).regex(/^[\p{L}\p{M}\p{N} .'-]+$/u, "Use letters and numbers in your name"), dish_id: z.string().max(10), quantity: z.number().int().min(1).max(10).default(1), avoid_allergens: allergens.optional() }).parse(req.body);
+    await addAsGuest(param(req, "token"), body);
+    return { ok: true };
+  }));
+
+  /* ---------- Genie ---------- */
+  app.get("/api/genie/conversations", route(async (req) => rows(pool, "select id, title, updated_at from conversations where user_id = $1 order by updated_at desc limit 30", [await user(req)])));
+  app.get("/api/genie/conversations/:id", route(async (req) => rows(pool,
+    "select m.role, m.content, m.parts, m.created_at from messages m join conversations c on c.id = m.conversation_id where c.id = $1 and c.user_id = $2 order by m.id", [z.uuid().parse(req.params.id), await user(req)])));
+  app.delete("/api/genie/conversations/:id", route(async (req) => { await pool.query("delete from conversations where id = $1 and user_id = $2", [z.uuid().parse(req.params.id), await user(req)]); return { ok: true }; }));
+  app.post("/api/genie/chat", rateLimit(40), route(async (req, res) => {
+    const userId = await user(req);
+    const body = z.object({ conversation_id: z.uuid().optional(), message: z.string().trim().min(1).max(1000), dish_id: z.string().max(10).optional() }).parse(req.body);
+    let write: ReturnType<typeof openStream> | undefined;
+    try { await chat(userId, body, (event) => { (write ??= openStream(req, res))(event); }); } catch (error) {
+      if (!write) throw error;
+      console.error("[genie]", error);
+      write({ type: "error", message: error instanceof TwiggyError ? error.message : "Something went wrong, and nothing was ordered. Try again." });
+    }
+    res.end();
+  }));
+
+  app.use((_req, _res, next) => next(new TwiggyError("NOT_FOUND", "There's nothing at this address")));
+  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (res.headersSent) return void res.end();
+    if (error instanceof TwiggyError) return void res.status(error.status).json(error);
+    if (error instanceof z.ZodError) return void res.status(400).json({ error: { code: "INVALID_INPUT", message: error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; ") } });
+    const status = (error as { status?: number }).status;
+    if (status && status < 500) return void res.status(status).json({ error: { code: "INVALID_INPUT", message: "That request couldn't be read" } });
+    console.error("[http]", error);
+    res.status(500).json({ error: { code: "INTERNAL", message: "Something went wrong on Twiggy's side" } });
+  });
+  return app;
+}
+
+function openStream(_req: Request, res: Response) {
+  res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive", "X-Accel-Buffering": "no" });
+  return (data: unknown) => { if (!res.writableEnded) res.write(`data: ${JSON.stringify(data)}\n\n`); };
+}

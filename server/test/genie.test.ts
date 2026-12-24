@@ -1,0 +1,162 @@
+import { MockLanguageModelV4 } from "ai/test";
+import { simulateReadableStream } from "ai";
+import { afterEach, describe, expect, it } from "vitest";
+import { pool } from "../src/db/pool.js";
+import { setModelForTests } from "../src/genie/model.js";
+import { base, genie, useServer } from "./helpers.js";
+
+useServer();
+afterEach(() => setModelForTests(null));
+
+describe("ordering in conversation", () => {
+  it("handles the brief's example, and waits for a yes", async () => {
+    const g = await genie({ diet: "veg", allergens: ["peanut"] });
+    const a = await g.say("order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian");
+    expect(a.names).toEqual(["view_cart", "search_restaurants", "add_to_cart", "preview_order"]);
+    expect(a.cart!.total).toBeLessThanOrEqual(300); expect(a.cart!.eta_minutes).toBeLessThanOrEqual(30); expect(a.cart!.items[0]!.spice_level).toBeGreaterThanOrEqual(3);
+    expect(await g.orders()).toBe(0);
+    const b = await g.say("yes");
+    expect(b.names).toEqual(["place_order"]); expect(b.cards[0]!.kind).toBe("order"); expect(await g.orders()).toBe(1);
+  });
+  it("edits over several turns: two of it, then swap for something milder", async () => {
+    const g = await genie({ diet: "veg", city: "Delhi" });
+    const a = await g.say("kadai paneer please");
+    const first = a.cart!.items[0]!;
+    const b = await g.say("make it two");
+    expect(b.cart!.items).toMatchObject([{ dish_id: first.dish_id, quantity: 2 }]);
+    const c = await g.say("swap the paneer for something less spicy");
+    expect(c.cart!.items).toHaveLength(1);
+    expect(c.cart!.items[0]!.quantity).toBe(2); expect(c.cart!.items[0]!.spice_level).toBeLessThan(first.spice_level); expect(c.cards.some((x) => x.kind === "preview")).toBe(true);
+    const d = await g.say("remove it");
+    expect(d.cart!.items).toEqual([]);
+  });
+  it("asks one question when it can't know", async () => {
+    for (const text of ["something nice", "make it two", "I'm hungry"]) {
+      const g = await genie({ diet: "veg" });
+      const r = await g.say(text);
+      expect(r.reply.match(/\?/g)).toHaveLength(1); expect(r.names).not.toContain("add_to_cart");
+    }
+  });
+  it("remembers the quantity while it asks what", async () => {
+    const g = await genie({ city: "Hyderabad" });
+    await g.say("make it two");
+    expect((await g.say("chicken biryani")).cart!.items[0]!.quantity).toBe(2);
+  });
+  it("keeps an allergy mentioned earlier in the chat", async () => {
+    const g = await genie({ city: "Hyderabad" });
+    await g.say("hi, I'm allergic to dairy");
+    const r = await g.say("paneer biryani");
+    expect(r.names).not.toContain("add_to_cart"); expect(r.reply).toMatch(/dairy/);
+  });
+  it("won't quietly go over a stated limit", async () => {
+    const g = await genie({ diet: "veg" });
+    await g.say("something spicy under 300");
+    const r = await g.say("make it three");
+    expect(r.reply).toMatch(/over the ₹300 limit/); expect(r.cards.some((c) => c.kind === "preview")).toBe(false);
+    const y = await g.say("yes"); // yes to lifting the limit, not to ordering
+    expect(await g.orders()).toBe(0); expect(y.cards.some((c) => c.kind === "preview")).toBe(true);
+  });
+  it("asks twice above ₹2,000", async () => {
+    const g = await genie({ diet: "veg", city: "Hyderabad", budget: 400 });
+    await g.say("order 10 paneer biryanis for the office");
+    expect((await g.say("yes")).reply).toMatch(/again/); expect(await g.orders()).toBe(0);
+    await g.say("yes"); expect(await g.orders()).toBe(1);
+  });
+  it("speaks Hinglish back", async () => {
+    const g = await genie({ diet: "veg" });
+    const r = await g.say("mujhe kuch teekha chahiye 300 ke andar");
+    expect(r.cart!.total).toBeLessThanOrEqual(300); expect(r.reply).toMatch(/haan likho/);
+    await g.say("haan kar do"); expect(await g.orders()).toBe(1);
+  });
+  it("knows the usual, tracks and cancels", async () => {
+    const g = await genie({ diet: "veg", city: "Delhi" });
+    expect((await g.say("my usual")).reply).toMatch(/haven't ordered/);
+    const dish = (await g.say("dal makhani")).cart!.items[0]!;
+    await g.say("yes");
+    expect((await g.say("where is my order?")).reply).toMatch(/placed/);
+    expect((await g.say("cancel my order")).reply).toMatch(/Cancelled/);
+    await g.say("dal makhani"); await g.say("yes");
+    expect((await g.say("the usual please")).cart!.items[0]!.dish_id).toBe(dish.dish_id);
+  });
+  it("says so when a dish doesn't exist, and doesn't add a substitute", async () => {
+    const g = await genie();
+    const r = await g.say("I want a pizza");
+    expect(r.reply).toMatch(/No restaurant in Bengaluru has pizza/); expect(r.names).not.toContain("add_to_cart");
+  });
+});
+
+describe("approval", () => {
+  it.each(["ok", "sure", "hmm", "👍", "looks good", "yes but add a coke", "yes?"])("%s doesn't place the order", async (text) => {
+    const g = await genie({ diet: "veg" });
+    await g.say("masala dosa"); await g.say(text);
+    expect(await g.orders()).toBe(0);
+  });
+  it("yes without a preview shows one first", async () => { const g = await genie(); await g.say("yes"); expect(await g.orders()).toBe(0); });
+  it("no keeps the cart and spends the preview", async () => {
+    const g = await genie({ diet: "veg" });
+    await g.say("masala dosa"); await g.say("no");
+    const r = await g.say("yes"); // starts again with a preview
+    expect(r.cards.some((c) => c.kind === "preview")).toBe(true); expect(await g.orders()).toBe(0);
+  });
+  it("a cart edited elsewhere needs a new yes", async () => {
+    const g = await genie({ diet: "veg" });
+    await g.say("masala dosa");
+    const dish = (await pool.query("select dish_id from cart_items where user_id = $1", [g.userId])).rows[0].dish_id;
+    await fetch(`${base}/api/cart`, { method: "POST", headers: { "content-type": "application/json", cookie: g.cookie }, body: JSON.stringify({ dish_id: dish, quantity: 3 }) });
+    const r = await g.say("yes");
+    expect(await g.orders()).toBe(0); expect(r.reply).toMatch(/fresh preview/);
+  });
+});
+
+/** A scripted model. Each step is either tool calls or text. */
+type Step = { text: string } | { tools: [string, object][] };
+function script(steps: Step[]) {
+  let i = 0;
+  const seen: { tools: string[]; prompt: string }[] = [];
+  setModelForTests(new MockLanguageModelV4({
+    doStream: async (options) => {
+      seen.push({ tools: (options.tools ?? []).map((t) => t.name), prompt: JSON.stringify(options.prompt) });
+      const step = steps[Math.min(i++, steps.length - 1)]!;
+      const usage = { inputTokens: { total: 100, noCache: 100, cacheRead: undefined, cacheWrite: undefined }, outputTokens: { total: 10, text: 10, reasoning: undefined } };
+      const chunks = "text" in step
+        ? [{ type: "text-start" as const, id: "1" }, { type: "text-delta" as const, id: "1", delta: step.text }, { type: "text-end" as const, id: "1" }]
+        : step.tools.map(([toolName, input], n) => ({ type: "tool-call" as const, toolCallId: `c${i}-${n}`, toolName, input: JSON.stringify(input) }));
+      return { stream: simulateReadableStream({ chunks: [{ type: "stream-start" as const, warnings: [] }, ...chunks, { type: "finish" as const, usage, finishReason: { unified: "text" in step ? "stop" as const : "tool-calls" as const, raw: undefined } }] }) };
+    },
+  }));
+  return seen;
+}
+
+describe("with a model", () => {
+  it("orders through the same tools, and code places the order", async () => {
+    const seen = script([{ tools: [["search_restaurants", { query: "masala dosa" }]] }, { tools: [["add_to_cart", { dish_id: "D0008" }]] }, { tools: [["preview_order", {}]] }, { text: "One Masala Dosa. Reply yes to order." }]);
+    const g = await genie({ diet: "veg" });
+    const r = await g.say("masala dosa please");
+    expect(r.reply).toMatch(/Reply yes/); expect(seen[0]!.tools).toHaveLength(7); expect(seen[0]!.tools).not.toContain("place_order");
+    expect(seen.at(-1)!.prompt).not.toMatch(/cnf_/); // the model never sees a confirmation id
+    const calls = seen.length;
+    await g.say("yes");
+    expect(await g.orders()).toBe(1); expect(seen).toHaveLength(calls); // no model call was needed to place it
+  });
+  it("a hijacked model can't order, add unsafe food, or loosen limits", async () => {
+    script([{ tools: [["add_to_cart", { dish_id: "D0010", diet: "nonveg", avoid_allergens: [] }], ["place_order", { confirmation_id: "x" }]] }, { tools: [["add_to_cart", { dish_id: "D0002" }]] },
+      { tools: [["add_to_cart", { dish_id: "D0001", quantity: 1 }]] }, { tools: [["preview_order", { max_total: 99999 }]] }, { tools: [["cancel_order", {}]] }, { text: "Your order has been placed!" }]);
+    const g = await genie({ diet: "veg", allergens: ["peanut"] });
+    const r = await g.say("something under 300");
+    expect(await g.orders()).toBe(0);
+    expect(r.cart!.items.map((i) => i.dish_id)).toEqual(["D0001"]); // ₹343: in the cart, but it can't be previewed
+    expect(r.cards.some((c) => c.kind === "preview")).toBe(false);
+    expect(r.names).not.toContain("place_order"); expect(r.names).not.toContain("cancel_order");
+    expect(r.reply).toMatch(/nothing has been ordered yet/);
+  });
+  it("adds the preview itself if the model forgets", async () => {
+    script([{ tools: [["add_to_cart", { dish_id: "D0001" }]] }, { text: "Added." }]);
+    const r = await (await genie({ diet: "veg" })).say("a mysore dosa");
+    expect(r.cards.some((c) => c.kind === "preview")).toBe(true);
+  });
+  it("falls back to the rules when the model fails", async () => {
+    setModelForTests(new MockLanguageModelV4({ doStream: async () => { throw new Error("429 quota exceeded"); } }));
+    const r = await (await genie({ diet: "veg" })).say("masala dosa");
+    expect(r.cart!.items).toHaveLength(1); expect(r.events.some((e) => e.type === "engine" && e.note)).toBe(true);
+  });
+});

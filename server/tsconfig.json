@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "ES2023", "module": "NodeNext", "moduleResolution": "NodeNext", "lib": ["ES2024"],
+    "strict": true, "noUncheckedIndexedAccess": true, "noImplicitOverride": true, "skipLibCheck": true,
+    "esModuleInterop": true, "types": ["node"], "outDir": "dist", "sourceMap": true
+  },
+  "include": ["src", "test", "evals"]
+}

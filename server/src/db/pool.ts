@@ -1,0 +1,35 @@
+import pg from "pg";
+import { config } from "../config.js";
+
+pg.types.setTypeParser(pg.types.builtins.NUMERIC, Number);
+pg.types.setTypeParser(pg.types.builtins.INT8, Number);
+
+export const pool = new pg.Pool({
+  connectionString: config.databaseUrl,
+  max: 10,
+  ssl: config.databaseSsl ? { rejectUnauthorized: true } : undefined,
+});
+pool.on("error", (error) => console.error("[db] idle connection error:", error.message));
+
+export type Db = Pick<pg.PoolClient, "query">;
+
+export async function rows<T>(db: Db, sql: string, params: unknown[] = []): Promise<T[]> {
+  return (await db.query(sql, params)).rows as T[];
+}
+export async function one<T>(db: Db, sql: string, params: unknown[] = []): Promise<T | undefined> {
+  return (await rows<T>(db, sql, params))[0];
+}
+export async function transaction<T>(work: (db: Db) => Promise<T>): Promise<T> {
+  const client = await pool.connect();
+  try {
+    await client.query("begin");
+    const result = await work(client);
+    await client.query("commit");
+    return result;
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
+}

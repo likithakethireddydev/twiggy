@@ -1,0 +1,130 @@
+/**
+ * Deterministic language understanding, used by both engines. Safety-relevant meaning (allergens, diet, limits,
+ * and above all "did they say yes?") is decided here, never by a model.
+ */
+import { KNOWN_ALLERGENS, normaliseAllergens, type Diet } from "../commerce/guardrails.js";
+
+export interface Constraints { diet?: Diet; allergens: string[]; max_total?: number; max_eta?: number }
+
+export const clean = (text: string) => text.toLowerCase().normalize("NFKC").replace(/[’‘]/g, "'").replace(/(\d),(\d{3})/g, "$1$2").replace(/\s+/g, " ").trim();
+
+const HINGLISH = /\b(chahiye|chahie|kuch|mujhe|mujhko|karo|kardo|kar do|kar de|hai|hain|bhai|yaar|teekha|tikha|mangao|mangwa\w*|manga do|dikhao|dikha|nahi|nahin|haan|haanji|aur|wala|wali|khana|khaana|sasta|bina|mein|andar|meetha|kitna|kahan|kaha|bhook|bhuk|do na|dedo|de do|mera|meri|ka|ki|ke|thoda|zyada|accha|theek|rehne|hatao|badal\w*)\b/g;
+export const isHinglish = (text: string) => (clean(text).match(HINGLISH) ?? []).length >= 1;
+
+/* ---------- consent ---------- */
+const YES = "yes|yess|yeah|yep|yup|yes please|haan|haanji|haan ji|ha ji|han|ji haan|confirm|confirmed|i confirm|approve|approved|go ahead|go for it|do it|place it|place the order|place my order|place order|order it|order now|order kar do|order kardo|order karo|kar do|kardo|kar de|mangao|manga do|mangwa do|pakka|bilkul|book it|proceed";
+const POLITE = "please|pls|plz|thanks|thank you|genie|bhai|yaar|ji|now|and|that's right|thats right|correct|sure|ok|okay";
+const YES_ONLY = new RegExp(`^(?:(?:${POLITE})[ ,]*)*(?:${YES})(?:[ ,]*(?:${YES}|${POLITE}))*$`);
+const NO_ONLY = /^(?:no|nope|nah|nahi|nahin|na|mat karo|rehne do|cancel|cancel it|don't|dont|do not|stop|not now|leave it|don't order|dont order|don't place it|no thanks|no thank you|wait)(?:[ ,]*(?:please|thanks|thank you|bhai|yaar|genie|it|abhi|don't|dont|order|place|nahi|cancel))*$/;
+const UNSURE = /^(?:ok|okay|k|kk|sure|fine|cool|great|nice|good|hmm+|maybe|perhaps|i guess|i think so|probably|alright|theek hai|thik hai|accha|acha|achha|looks good|sounds good|not sure|shayad|dekhte hain|👍|👌|🙂|😊)(?:[ ,]*(?:ok|okay|sure|fine|thanks|then|bhai|yaar|genie|i guess|maybe|theek hai))*$/;
+
+/** The whole message has to be an approval. "Yes but make it two" and "ok" are not approval. */
+export function consent(text: string): "yes" | "no" | "unsure" | null {
+  if (text.includes("?")) return null;
+  const t = clean(text).replace(/[.!…"]+/g, "").replace(/\s+/g, " ").trim();
+  if (NO_ONLY.test(t)) return "no";
+  if (UNSURE.test(t)) return "unsure";
+  return YES_ONLY.test(t) ? "yes" : null;
+}
+
+/* ---------- constraints ---------- */
+// Only true allergen words. "No paneer" is a taste, so it doesn't switch off all dairy.
+const ALLERGEN_WORD = "peanuts?|groundnuts?|moongphali|mungfali|tree[ -]?nuts?|nuts?|cashews?|kaju|almonds?|badam|walnuts?|pistachios?|dairy|milk|lactose|doodh|gluten|wheat|maida|soya?|soybeans?|shell ?fish|prawns?|shrimps?|crabs?|jhinga|eggs?|anda";
+const LIST = `((?:${ALLERGEN_WORD})(?:(?:\\s*,\\s*(?:and |or |no )?|\\s+(?:and|or|aur|ya|&)\\s+(?:no )?)(?:${ALLERGEN_WORD}))*)`;
+const AVOID = [
+  new RegExp(`\\b(?:no|without|avoid|avoiding|minus|skip|bina|exclude|don't (?:want|eat|have)|dont (?:want|eat|have)|can't (?:eat|have)|cant (?:eat|have)|not? any)\\s+(?:any\\s+|the\\s+)?${LIST}\\b`, "g"),
+  new RegExp(`\\b(?:allergic|allergy|allergies|intolerant)\\s+(?:to|hai|is)?:?\\s*${LIST}\\b`, "g"),
+  new RegExp(`\\b${LIST}[ -]?(?:free|allergy|allergies|intolerant|intolerance)\\b`, "g"),
+  new RegExp(`\\b${LIST}\\s+(?:se\\s+(?:mujhe\\s+)?allergy|nahi|nahin|mat|ke bina|na ho)\\b`, "g"),
+];
+const NUMBER_WORD: Record<string, number> = { a: 1, an: 1, ek: 1, one: 1, single: 1, two: 2, do: 2, couple: 2, double: 2, three: 3, teen: 3, four: 4, chaar: 4, char: 4, five: 5, paanch: 5, panch: 5, six: 6, chhe: 6, seven: 7, saat: 7, eight: 8, aath: 8, nine: 9, nau: 9, ten: 10, das: 10, dozen: 12, twelve: 12 };
+
+const ETA = /\b(?:(?:in|within|under|less than|max|maximum|by|below)\s+)?(\d{1,3})\s*(?:minutes?|mins?|min)\b(?:\s*(?:mein|me|ke andar))?/;
+const HALF_HOUR = /\b(?:in|within|under)\s+(half an hour|an hour|1 hour|one hour)\b/;
+const MONEY = /\b(?:under|below|within|less than|upto|up to|max(?:imum)?(?: of)?|budget(?: is| of)?|not more than|at most|cheaper than)\s*(?:rs\.?|inr|₹|rupees)?\s*(\d{2,5})\b|(?:rs\.?|inr|₹)?\s*(\d{2,5})\s*(?:rs|rupees|rupaye|rupay)?\s*(?:ke andar|se kam|tak|ke niche|max|or less)\b/;
+
+export function extractConstraints(raw: string): { constraints: Constraints; rest: string } {
+  let text = ` ${clean(raw)} `;
+  const found: string[] = [];
+  for (const pattern of AVOID)
+    text = text.replace(pattern, (_, list: string) => { found.push(...list.split(/\s*,\s*|\s+(?:and|or|aur|ya|&)\s+/).map((w) => w.replace(/^(?:and|or|no) /, "").replace("shell fish", "shellfish"))); return " "; });
+  let diet: Diet | undefined;
+  const isNonVeg = /\bnon[ -]?veg/.test(text);
+  if (/\bjain\b/.test(text)) diet = "jain";
+  else if (/\bvegan\b/.test(text)) { diet = "veg"; found.push("dairy"); }
+  else if (/\b(?:eggless)\b/.test(text)) diet = "veg";
+  else if (/\beggetarian\b/.test(text)) diet = "eggetarian";
+  else if (!isNonVeg && /\b(?:pure veg|vegetarian|shakahari|veg only|only veg|i(?:'m| am) veg|veg khana|veg food)\b/.test(text)) diet = "veg";
+  text = text.replace(/\b(?:i(?:'m| am)(?: a)?\s+)?(?:pure veg|vegetarian|vegan|eggless|eggetarian|jain|shakahari|veg only|only veg|veg khana|veg food)\b/g, " ");
+
+  const out: Constraints = { allergens: normaliseAllergens(found).filter((a) => (KNOWN_ALLERGENS as readonly string[]).includes(a)) };
+  if (diet) out.diet = diet;
+  text = text.replace(HALF_HOUR, (_, d: string) => { out.max_eta = d.startsWith("half") ? 30 : 60; return " "; });
+  text = text.replace(ETA, (_, n: string) => { out.max_eta ??= Number(n); return " "; });
+  text = text.replace(MONEY, (_, a?: string, b?: string) => { out.max_total = Number(a ?? b); return " "; });
+  return { constraints: out, rest: text.replace(/\s+/g, " ").trim() };
+}
+
+/** Later messages add to earlier safety rules and replace earlier limits. */
+export function mergeConstraints(old: Constraints, next: Constraints): Constraints {
+  const strict = { nonveg: 0, eggetarian: 1, veg: 2, jain: 3 };
+  const diet = next.diet && (!old.diet || strict[next.diet] > strict[old.diet]) ? next.diet : old.diet;
+  return {
+    allergens: [...new Set([...old.allergens, ...next.allergens])].sort(), ...(diet && { diet }),
+    ...((next.max_total ?? old.max_total) !== undefined && { max_total: next.max_total ?? old.max_total }),
+    ...((next.max_eta ?? old.max_eta) !== undefined && { max_eta: next.max_eta ?? old.max_eta }),
+  };
+}
+
+/* ---------- what do they want? ---------- */
+export function parseQuantity(text: string): { quantity: number; explicit: boolean; rest: string } {
+  const t = clean(text);
+  const words = Object.keys(NUMBER_WORD).filter((w) => !["a", "an", "do", "one", "single"].includes(w)).join("|");
+  const m = t.match(new RegExp(`\\bfor (\\d{1,2}|${words})(?: people| of us| persons?)?\\b`)) ?? t.match(new RegExp(`\\b(\\d{1,2}|${words})(?:\\s*x)?(?: plates?| portions?| pieces?)?(?: of)?\\b`)) ?? t.match(/\b(do) (?:plate|biryani|dosa|thali)/);
+  if (!m) return { quantity: 1, explicit: false, rest: t };
+  const n = NUMBER_WORD[m[1]!] ?? Number(m[1]);
+  return n >= 1 && n <= 99 ? { quantity: n, explicit: true, rest: t.replace(m[0], m[1] === "do" ? m[0].slice(3) : " ").replace(/\s+/g, " ").trim() } : { quantity: 1, explicit: false, rest: t };
+}
+
+export type Intent =
+  | { kind: "greet" } | { kind: "track" } | { kind: "cancel_order" } | { kind: "view_cart" } | { kind: "checkout" } | { kind: "clear_cart" } | { kind: "usual"; from?: string }
+  | { kind: "set_quantity"; quantity: number; target: string } | { kind: "add_more"; quantity: number }
+  | { kind: "swap"; target: string; wish: string; milder: boolean; hotter: boolean; cheaper: boolean }
+  | { kind: "remove"; target: string } | { kind: "pick"; index: number }
+  | { kind: "food"; text: string; raw: string; quantity: number; browse: boolean; also: boolean };
+
+const ORDINAL: Record<string, number> = { first: 0, "1st": 0, pehla: 0, pehli: 0, second: 1, "2nd": 1, doosra: 1, dusra: 1, doosri: 1, third: 2, "3rd": 2, teesra: 2, fourth: 3, "4th": 3, last: -1 };
+const num = (w: string) => NUMBER_WORD[w] ?? Number(w);
+
+export function parseIntent(rest: string, hasCart: boolean): Intent {
+  const t = clean(rest).replace(/[.!?]+/g, " ").replace(/\s+/g, " ").trim();
+  let m: RegExpMatchArray | null;
+  if (/^(?:hi|hello|hey|namaste|hii+|help|what can you do)(?: genie| there)?$/.test(t)) return { kind: "greet" };
+  if (/\b(?:track|where(?:'s| is)? (?:is )?my (?:order|food)|order status|status of my order|kaha[n]? (?:hai|pahuncha)|kab (?:aayega|tak))\b/.test(t)) return { kind: "track" };
+  if (/\bcancel\b.*\border\b|\border cancel\b|^cancel(?: it)?$/.test(t)) return { kind: "cancel_order" };
+  if (/\b(?:clear|empty|khali)\b.*\bcart\b|\bcart\b.*\b(?:clear|khali)\b|^start over$/.test(t)) return { kind: "clear_cart" };
+  if (/\b(?:check ?out|preview|place (?:the|my) order|order (?:this|that|it)|bill)\b/.test(t)) return { kind: "checkout" };
+  if (/\b(?:show|view|what's in|whats in|see|dikhao)\b.*\bcart\b|\bcart\b.*\b(?:dikhao|show)\b|^(?:my )?cart$/.test(t)) return { kind: "view_cart" };
+  if ((m = t.match(/\b(?:usual|same as last time|last order|hamesha wala|wahi wala|phir se wahi)\b(?:.*?\bfrom ([a-z0-9' ]+))?/))) return { kind: "usual", ...(m[1] && { from: m[1].replace(/'s$/, "").trim() }) };
+
+  const milder = /\b(?:less spicy|milder|mild|not (?:so |too )?spicy|kam teekha|kam tikha|less hot)\b/.test(t);
+  const hotter = !milder && /\b(?:more spicy|spicier|hotter|zyada teekha|aur teekha)\b/.test(t);
+  const cheaper = /\b(?:cheaper|less expensive|sasta|saste|sasti)\b/.test(t);
+  if ((m = t.match(/\b(?:swap|replace|change|switch|exchange|badal\w*)\b\s*(?:the |my |out )?(.*?)(?:\s+(?:for|with|to|se)\s+(.*))?$/)))
+    return { kind: "swap", target: m[1]!.replace(/\b(?:ko|do|de|kar|karo|something|less spicy|milder)\b/g, "").trim(), wish: m[2] ?? "", milder, hotter, cheaper };
+  if (hasCart && (milder || hotter || cheaper) && /\b(?:something|instead|option|one|kuch|make it|want)\b/.test(t)) return { kind: "swap", target: "", wish: "", milder, hotter, cheaper };
+  if ((m = t.match(/\b(?:remove|delete|take out|drop|hatao|hata do|nikalo)\b\s*(?:the |my )?(.*)$/)) || (m = t.match(/^(.*?)\s+(?:hatao|hata do|nikal do)$/))) return { kind: "remove", target: m[1]!.replace(/\bfrom (?:the |my )?cart\b/, "").trim() };
+  const N = `(\\d{1,2}|${Object.keys(NUMBER_WORD).join("|")})`;
+  if ((m = t.match(new RegExp(`\\b(?:make|set|change)\\s+(?:it|that|this|them|the (.+?)|(.+?))\\s+(?:to )?${N}$`)))) return { kind: "set_quantity", quantity: num(m[3]!), target: (m[1] ?? m[2] ?? "").trim() };
+  if ((m = t.match(new RegExp(`^(?:ise|isko|usko)?\\s*${N}\\s+(?:kar do|kardo|kar de|karo)$`)))) return { kind: "set_quantity", quantity: num(m[1]!), target: "" };
+  if ((m = t.match(new RegExp(`^(?:add )?(?:${N} more|ek aur|one more|another(?: one)?)(?: of (?:those|that|it))?$`)))) return { kind: "add_more", quantity: m[1] ? num(m[1]) : 1 };
+  if ((m = t.match(/\b(?:the |option |number |no\.? )?(first|second|third|fourth|last|1st|2nd|3rd|4th|pehla|pehli|doosra|dusra|doosri|teesra)\b(?: (?:one|option|wala|wali))?/))) return { kind: "pick", index: ORDINAL[m[1]!]! };
+  if ((m = t.match(/^(?:option|number|no\.?|#)\s*(\d)$/)) || (m = t.match(/^(\d)$/))) return { kind: "pick", index: Number(m[1]) - 1 };
+
+  const q = parseQuantity(t);
+  return {
+    kind: "food", text: q.rest, raw: t, quantity: q.quantity,
+    browse: !/\bwhatever\b/.test(t) && /\b(?:show|find|suggest|recommend|what|which|options|any good|browse|dikhao|list)\b/.test(t),
+    also: /\b(?:also|add|too|along with|aur|bhi|plus)\b/.test(t),
+  };
+}

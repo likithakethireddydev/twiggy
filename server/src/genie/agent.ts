@@ -1,0 +1,136 @@
+import type { ModelMessage } from "ai";
+import { getProfile } from "../commerce/profile.js";
+import { one, pool, rows } from "../db/pool.js";
+import { TwiggyError } from "../errors.js";
+import { consent, extractConstraints, isHinglish, mergeConstraints } from "./nlu.js";
+import { getModel, modelName, runModel } from "./model.js";
+import { acceptOffer, runRules, type Turn } from "./rules.js";
+import { freshState, Toolbox, type GenieEvent, type State, type Usage } from "./toolbox.js";
+
+export interface ChatInput { conversation_id?: string; message: string; dish_id?: string; engine?: "auto" | "rules" }
+const running = new Set<string>();
+
+/**
+ * One turn. The order of steps is the safety argument:
+ *  1. limits and allergens in the message are extracted by code and attached to every tool call;
+ *  2. a "yes" is recognised by code, and only for a preview shown in an earlier turn;
+ *  3. only this function ever calls place_order. The model isn't given that tool.
+ */
+export async function chat(userId: string, input: ChatInput, emit: (e: GenieEvent) => void): Promise<void> {
+  const started = performance.now();
+  const profile = await getProfile(pool, userId);
+  const message = input.message.trim();
+  const conversation = input.conversation_id
+    ? await one<{ id: string; state: Partial<State> }>(pool, "select id, state from conversations where id = $1 and user_id = $2", [input.conversation_id, userId])
+    : await one<{ id: string; state: Partial<State> }>(pool, "insert into conversations (user_id, title) values ($1, $2) returning id, state", [userId, message.slice(0, 60)]);
+  if (!conversation) throw new TwiggyError("NOT_FOUND", "That conversation doesn't exist");
+  if (running.has(conversation.id)) throw new TwiggyError("CONFLICT", "Genie is still answering your last message");
+  running.add(conversation.id);
+  const state: State = { ...freshState(), ...conversation.state };
+  const usage: Usage = { tool_calls: 0, input_tokens: 0, output_tokens: 0, cost_usd: 0, latency_ms: 0 };
+  const parts: GenieEvent[] = [];
+  let reply = "";
+  const send = (e: GenieEvent) => {
+    if (e.type === "text") reply += e.delta;
+    else if (e.type === "card" || e.type === "engine" || (e.type === "tool" && e.status !== "running")) parts.push(e);
+    emit(e);
+  };
+  let box: Toolbox | undefined;
+  try {
+    const history = (await rows<{ role: "user" | "assistant"; content: string }>(pool,
+      "select role, content from (select * from messages where conversation_id = $1 order by id desc limit 12) m order by id", [conversation.id])).filter((m) => m.content) as ModelMessage[];
+    await pool.query("insert into messages (conversation_id, role, content) values ($1,'user',$2)", [conversation.id, message]);
+    const hinglish = isHinglish(message) || (message.length < 12 && history.filter((m) => m.role === "user").slice(-1).some((m) => isHinglish(m.content as string)));
+    const say = (en: string, hi?: string) => send({ type: "text", delta: `${reply ? " " : ""}${(hinglish && hi ? hi : en).replace(/\s+/g, " ").trim()}` });
+    box = await Toolbox.open(userId, send, state);
+
+    const { constraints, rest } = extractConstraints(message);
+    const newConstraints = constraints.allergens.length > 0 || Boolean(constraints.diet) || constraints.max_total !== undefined || constraints.max_eta !== undefined;
+    state.constraints = mergeConstraints(state.constraints, constraints);
+    const turn: Turn = { box, state, profile, say, newConstraints };
+    const answer = input.dish_id ? null : consent(message);
+
+    if (input.dish_id) { // a tap on a dish card: same tool, same checks
+      await tapDish(turn, input.dish_id);
+    } else if (state.pending && answer === "yes") {
+      await place(turn, state.pending);
+    } else if (state.pending && answer === "unsure") {
+      say("I want to be sure before I spend your money. Reply yes to place the order, or tell me what to change.", "Order se pehle pakka kar lun. Confirm karne ke liye haan likho, ya batao kya badalna hai.");
+    } else if (answer === "no" && (state.pending || state.offer)) {
+      state.pending = null; state.offer = null;
+      say("Okay, I won't order. Your cart is still here if you want to change something.", "Theek hai, order nahi karunga. Cart waisa hi hai, kuch badalna ho toh batao.");
+    } else if (state.offer && answer === "yes") {
+      await box.call("view_cart");
+      await acceptOffer(turn, state.offer);
+    } else if (answer === "yes") {
+      await box.call("view_cart"); // "yes" with nothing pending never orders: show a preview first
+      await runRules(turn, "checkout");
+    } else {
+      if (state.pending && newConstraints) state.pending = null; // the preview was made under looser rules
+      await plan(turn, input, message, rest, history, hinglish, send, usage);
+    }
+    usage.tool_calls = box.calls;
+    usage.latency_ms = Math.round(performance.now() - started);
+    send({ type: "done", conversation_id: conversation.id, usage });
+  } finally {
+    running.delete(conversation.id);
+    await box?.close().catch(() => {});
+    await pool.query("update conversations set state = $2, updated_at = now() where id = $1", [conversation.id, JSON.stringify(state)]);
+    if (reply || parts.length) await pool.query("insert into messages (conversation_id, role, content, parts) values ($1,'assistant',$2,$3)", [conversation.id, reply, JSON.stringify(parts)]);
+  }
+}
+
+async function plan(turn: Turn, input: ChatInput, message: string, rest: string, history: ModelMessage[], hinglish: boolean, send: (e: GenieEvent) => void, usage: Usage) {
+  const model = input.engine === "rules" ? null : getModel();
+  const { box, state, say } = turn;
+  if (!model) { send({ type: "engine", engine: "rules" }); return runRules(turn, rest); }
+  send({ type: "engine", engine: "model", model: modelName() });
+  let spoke = false;
+  try {
+    Object.assign(usage, await runModel(model, { profile: turn.profile, box, history, message, hinglish, onText: (delta) => { spoke = true; send({ type: "text", delta }); } }));
+    state.offer = null; state.asked = null;
+    // The user always sees a preview after an edit, even if the model forgot to ask for one.
+    if (box.cartChanged && !box.previewed && box.cart?.items.length) {
+      const r = await box.call("preview_order");
+      say(r.ok ? "Here's the preview. Reply yes to place the order." : r.error.message, r.ok ? "Ye raha preview. Confirm karne ke liye haan likho." : undefined);
+    } else if (!spoke) say(box.previewed ? "Here's the preview. Reply yes to place the order." : "Here's what I found. Which one would you like?");
+  } catch (error) {
+    console.warn("[genie] model failed:", (error as Error).message);
+    send({ type: "engine", engine: "rules", note: "The AI model is unavailable, so Genie's built-in rules answered this one." });
+    if (box.cartChanged) { // don't apply the same edit twice
+      if (!box.previewed && box.cart?.items.length) await box.call("preview_order");
+      return say(box.previewed ? "I've updated your cart. Reply yes to place the order." : "I've updated your cart, but I couldn't finish. Check it before you order.");
+    }
+    await runRules(turn, rest);
+  }
+}
+
+async function tapDish(turn: Turn, dishId: string) {
+  const shown = turn.state.shown.find((s) => s.dish.id === dishId);
+  if (!shown) return turn.say("That option isn't on screen any more. Tell me the dish and I'll look it up.");
+  await turn.box.call("view_cart");
+  const other = turn.box.cart?.restaurant && turn.box.cart.restaurant.id !== shown.restaurant.id;
+  const quantity = turn.state.asked?.quantity ?? 1;
+  turn.state.asked = null;
+  await acceptOffer(turn, { kind: "add", dish_id: dishId, name: `${shown.dish.name} from ${shown.restaurant.name}${other ? " in place of your old cart" : ""}`, quantity, replace_cart: Boolean(other) });
+}
+
+async function place({ box, state, say }: Turn, pending: NonNullable<State["pending"]>) {
+  state.pending = null; // whatever happens next, this yes is spent
+  const r = await box.call("place_order", { confirmation_id: pending.confirmation_id, ...(pending.stage === "extra" && { confirm_extra: true }) });
+  if (r.ok) {
+    const { order } = r.data;
+    return say(`Done. ${order.restaurant.name} has your order ${order.id}, ₹${order.total.toLocaleString("en-IN")}. I'll update the tracker here as it moves.`, `Ho gaya! ${order.restaurant.name} ko order ${order.id} mil gaya, ₹${order.total.toLocaleString("en-IN")}. Yahin par live track karo.`);
+  }
+  if (r.error.code === "EXTRA_CONFIRMATION_REQUIRED") {
+    const d = r.error.details as { confirmation_id: string; total: number; reasons: string[] };
+    state.pending = { confirmation_id: d.confirmation_id, stage: "extra", total: d.total };
+    const why = d.reasons.includes("HIGH_VALUE") ? "above ₹2,000" : "over your usual budget";
+    return say(`One more check, because this is ${why}: the total is ₹${d.total.toLocaleString("en-IN")}. Reply yes again to place it, or no to stop.`, `Ek baar aur pakka karo: total ₹${d.total.toLocaleString("en-IN")} hai (${why}). Order karne ke liye phir se haan likho, warna nahi.`);
+  }
+  if (r.error.code === "CONFIRMATION_EXPIRED" || r.error.code === "CART_CHANGED") {
+    const again = await box.call("preview_order");
+    return say(again.ok ? `${r.error.message.split(".")[0]}. Here's a fresh preview. Reply yes if it still looks right.` : again.error.message);
+  }
+  say(`I couldn't place it. ${r.error.message}`);
+}
