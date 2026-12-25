@@ -8,7 +8,7 @@ import type { Card, Message, Tool } from "@/lib/genie";
 import { cn, rupees } from "@/lib/utils";
 import { DishPhoto, Rating, Spice, VegMark } from "./food";
 import { useLiveOrder } from "./order-flow";
-import { CancelOrder, RouteMap, STEPS, stepOf } from "./tracker";
+import { arrival, CancelOrder, isLive, Progress, STEPS, stepOf } from "./tracker";
 import { Tilt } from "./tilt";
 import { Button } from "./ui/button";
 
@@ -54,9 +54,9 @@ function Dishes({ title, dishes, active, send }: { title: string; dishes: Shown[
     <section aria-label={title}><h3 className="heading mb-3 text-xl">{title}</h3>
       <ul className="-mx-4 flex snap-x no-bar gap-3 overflow-x-auto px-4 pb-3 pt-1 sm:mx-0 sm:px-0">
         {dishes.map(({ dish: d, restaurant }, n) => (
-          <motion.li key={d.id} initial={still ? false : { opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: n * .07, duration: .45, ease: [.22, .8, .2, 1] }} className={cn("shrink-0 snap-start", n === 0 ? "w-72" : "w-60")}>
+          <motion.li key={d.id} initial={still ? false : { opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: n * .07, duration: .45, ease: [.22, .8, .2, 1] }} className={cn("shrink-0 snap-start", "w-[16.500rem]")}>
             <Tilt className="flex h-full flex-col overflow-hidden rounded-xl bg-raised">
-              <DishPhoto name={d.name} large className="h-40 w-full" />
+              <DishPhoto name={d.name} frame="card" className="aspect-[4/3] w-full" />
               <div className="flex flex-1 flex-col p-3.5">
                 <p className="flex items-start gap-2 text-lg leading-tight"><VegMark type={d.veg_type} className="mt-0.5" />{d.name}</p>
                 <Link href={`/restaurants/${restaurant.id}#${d.id}`} className="text-muted underline-offset-4 hover:underline">{restaurant.name}</Link>
@@ -88,8 +88,9 @@ function LiveOrder({ first }: { first: Order }) {
   return (
     <section aria-label={`Order ${o.id}`} className="w-full max-w-md overflow-hidden rounded-2xl border border-line bg-surface">
       <div className="flex items-start justify-between gap-3 p-5 pb-0" aria-live="polite"><div><h3 className="heading text-2xl">{o.status === "CANCELLED" ? "Cancelled" : STEPS[stepOf(o.status)]![1]}</h3><p className="mt-1 text-muted">{o.status === "CANCELLED" ? "You weren't charged" : STEPS[stepOf(o.status)]![2]}</p></div><Link href={`/orders/${o.id}`} className="figure shrink-0 underline underline-offset-4">{o.id}</Link></div>
-      <RouteMap order={o} className="px-3" />
-      {o.can_cancel && <div className="border-t border-line p-3"><CancelOrder order={o} onChange={setOrder} size="sm" /></div>}
+      <div className="border-y border-line px-2 py-5 sm:px-5"><Progress order={o} compact /></div>
+      {isLive(o) && <p className="flex flex-wrap justify-between gap-x-6 px-5 pt-4"><span className="text-muted">{o.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")}</span><span>Arrives about <span className="figure text-lg">{arrival(o)}</span></span></p>}
+      {o.can_cancel && <div className="p-4"><CancelOrder order={o} onChange={setOrder} size="sm" /></div>}
     </section>
   );
 }

@@ -111,7 +111,13 @@ Each order stores when its next step is due. A one-second loop moves due orders 
 
 ## The website
 
-The photographs are real and openly licensed, and `/credits` lists each one. They illustrate the kind of dish; they aren't pictures of a listed restaurant's plate, and the site says so. Six dishes have no photo we could verify, so `DishPhoto` sets the dish's name over spices instead of showing the wrong food. To add one, put it in `art/photos.json` and run `art/build_photos.py`.
+The dataset's 3,000 dishes are 46 dish types in several sizes, so the site needs 46 pictures. `art/photos.json` maps each type to one real, openly licensed photograph, or says why it has none. `art/build_photos.py` retouches them into one set: the same dark table, warm light, colour and plate size, with small photos enlarged. The food itself isn't changed. The result is `web/lib/food-registry.json`, the one place the site looks up a picture, its licence and what was edited. Ten dishes have no photo we trust, so `DishPhoto` sets the name in type: a wrong picture is worse than none.
+
+Every image address carries a fingerprint of the file (`?v=`), so a changed picture is a new address. An earlier version reused addresses with a week of caching, and browsers kept showing pictures that had been deleted.
+
+Menu labels such as "Combo" and "Special" come from the dataset, which never says what they include. The menu page writes each row's full name, points out real differences (lowest price, best rated, fastest, mildest) and says what isn't known. Each row is still its own dish with its own id.
+
+Order tracking shows the order's state, which the server owns and pushes over server-sent events. The map is an illustration and says so: the bike stops at the point that matches the state, because there is no courier position to show.
 
 The homepage carousel is 2.5D, not a 3D model of food. Each dish is a photograph with a depth map (MiDaS) and a cut-out mask (ISNet), both made offline. A shader pushes the pixels out by depth, relights them from the pointer's position and darkens the background, so the dish turns and shifts as you move. The ingredients in front of it, and the counter further down, are real 3D: CC0 photogrammetry scans from Poly Haven, compressed to about 1.2 MB in all.
 

@@ -13,6 +13,6 @@ export default {
   rewrites: async () => [{ source: "/api/:path*", destination: `${api}/api/:path*` }, { source: "/mcp", destination: `${api}/mcp` }],
   headers: async () => [
     { source: "/(.*)", headers: [{ key: "Content-Security-Policy", value: csp }, { key: "X-Content-Type-Options", value: "nosniff" }, { key: "Referrer-Policy", value: "same-origin" }, { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(self)" }] },
-    { source: "/(food|models)/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },
+    { source: "/photos/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] }, // safe: every address carries the picture's own fingerprint,
   ],
 } satisfies NextConfig;

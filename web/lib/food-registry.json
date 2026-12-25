@@ -1,0 +1,379 @@
+{
+ "dishes": {
+  "aloo-paratha": {
+   "v": "8903b796",
+   "kind": "photograph",
+   "edit": "Background darkened and colour graded",
+   "license": "Pexels License",
+   "by": "",
+   "source": "https://www.pexels.com/photo/33428723/",
+   "from": "https://github.com/rizwan-dev/dinewise"
+  },
+  "bhel-puri": {
+   "v": "4f4c5fcb",
+   "kind": "photograph",
+   "edit": "Re-plated in a dark bowl and colour graded",
+   "license": "CC BY 2.0",
+   "by": "Barry Pousman from New York, NY",
+   "source": "https://commons.wikimedia.org/wiki/File:Behael_Puri_(6105489342).jpg",
+   "from": "https://github.com/abinashspace/dishcover"
+  },
+  "butter-chicken": {
+   "v": "2d58f342",
+   "kind": "photograph",
+   "edit": "Background darkened and colour graded",
+   "license": "Unsplash License",
+   "by": "Raman",
+   "source": "https://unsplash.com/photos/sqcH2q7lkvo",
+   "from": "https://github.com/CoderWithSharingan/saffron-and-stone-restaurant"
+  },
+  "chettinad-chicken": {
+   "v": "9589cdb6",
+   "kind": "photograph",
+   "edit": "Re-plated in a dark bowl and colour graded",
+   "license": "CC BY-SA 4.0",
+   "by": "Thamizhpparithi Maari",
+   "source": "https://commons.wikimedia.org/wiki/File:Chicken_Chettinad.jpg",
+   "from": "https://github.com/abinashspace/dishcover"
+  },
+  "chilli-paneer": {
+   "v": "296a5357",
+   "kind": "photograph",
+   "edit": "Background darkened and colour graded",
+   "license": "CC BY-SA 4.0",
+   "by": "Arsonarfield",
+   "source": "https://commons.wikimedia.org/wiki/File:Chilli_Paneer.JPG",
+   "from": "https://github.com/spinorgs/VJ-s-Indian-restaurant"
+  },
+  "chocolate-brownie": {
+   "v": "c65f6bed",
+   "kind": "photograph",
+   "edit": "Placed on a dark table and colour graded",
+   "license": "CC BY-SA 3.0",
+   "by": "Ɱ",
+   "source": "https://commons.wikimedia.org/wiki/File:Chocolatebrownie.JPG",
+   "from": "https://github.com/abinashspace/dishcover"
+  },
+  "chole-bhature": {
+   "v": "a5130935",
+   "kind": "photograph",
+   "edit": "Background darkened and colour graded",
+   "license": "CC BY-SA 4.0",
+   "by": "",
+   "source": "https://commons.wikimedia.org/wiki/File:Chole_Bhature-Noida-UP-SP002.jpg",
+   "from": "https://github.com/rizwan-dev/dinewise"
+  },
+  "dabeli": {
+   "v": "95172ff9",
+   "kind": "photograph",
+   "edit": "Background darkened and colour graded",
+   "license": "CC BY-SA 4.0",
+   "by": "Kanikatwl",
+   "source": "https://commons.wikimedia.org/wiki/File:Daabeli.JPG",
+   "from": "https://github.com/abinashspace/dishcover"
+  },
+  "dal-makhani": {
+   "v": "1b2d04c8",
+   "kind": "photograph",
+   "edit": "Background darkened and colour graded",
+   "license": "Pexels License",
+   "by": "",
+   "source": "https://www.pexels.com/photo/37182514/",
+   "from": "https://github.com/rizwan-dev/dinewise"
+  },
+  "egg-biryani": {
+   "v": "70023fd7",
+   "kind": "photograph",
+   "edit": "Re-plated in a dark bowl and colour graded",
+   "license": "CC BY-SA 4.0",
+   "by": "Afsalmuttikkal",
+   "source": "https://commons.wikimedia.org/wiki/File:Egg_biriyani_kerala_style.jpg",
+   "from": "https://github.com/spinorgs/VJ-s-Indian-restaurant"
+  },
+  "gulab-jamun": {
+   "v": "6d79ecd3",
+   "kind": "photograph",
+   "edit": "Background darkened and colour graded",
+   "license": "Pexels License",
+   "by": "",
+   "source": "https://www.pexels.com/photo/7406887/",
+   "from": "https://github.com/rizwan-dev/dinewise"
+  },
+  "hyderabadi-chicken-biryani": {
+   "v": "973c8b2d",
+   "kind": "photograph",
+   "edit": "Background darkened and colour graded",
+   "license": "Unsplash License",
+   "by": "Mario Raj",
+   "source": "https://unsplash.com/photos/a-white-bowl-filled-with-rice-and-meat-ysmeQt1dzcw",
+   "from": "https://github.com/spinorgs/VJ-s-Indian-restaurant"
+  },
+  "idli-sambar": {
+   "v": "4ee1842f",
+   "kind": "photograph",
+   "edit": "Background darkened and colour graded",
+   "license": "Unsplash License",
+   "by": "Mayur Roxan",
+   "source": "https://unsplash.com/photos/idli-with-sambar-chutney-and-coffee-CBP1B46HG1I",
+   "from": "https://github.com/spinorgs/VJ-s-Indian-restaurant"
+  },
+  "jeera-rice": {
+   "v": "8d349e87",
+   "kind": "photograph",
+   "edit": "Background darkened and colour graded",
+   "license": "Pexels License",
+   "by": "",
+   "source": "https://www.pexels.com/photo/28674713/",
+   "from": "https://github.com/rizwan-dev/dinewise"
+  },
+  "kadai-paneer": {
+   "v": "be05898d",
+   "kind": "photograph",
+   "edit": "Background darkened and colour graded",
+   "license": "CC BY-SA 4.0",
+   "by": "Koynadalmia",
+   "source": "https://commons.wikimedia.org/wiki/File:Kadai_Paneer-Delhi-12.jpg",
+   "from": "https://github.com/spinorgs/VJ-s-Indian-restaurant"
+  },
+  "lemon-rice": {
+   "v": "23270be0",
+   "kind": "photograph",
+   "edit": "Re-plated in a dark bowl and colour graded",
+   "license": "CC BY-SA 4.0",
+   "by": "Radhikapavan",
+   "source": "https://commons.wikimedia.org/wiki/File:Chitranna_and_Payasa.jpg",
+   "from": "https://github.com/spinorgs/VJ-s-Indian-restaurant"
+  },
+  "masala-dosa": {
+   "v": "777b3ca9",
+   "kind": "photograph",
+   "edit": "Background darkened and colour graded",
+   "license": "Unsplash License",
+   "by": "Zoshua Colah",
+   "source": "https://unsplash.com/photos/a-crispy-dosa-with-dips-on-a-silver-tray-zKmzgVixk_I",
+   "from": "https://github.com/spinorgs/VJ-s-Indian-restaurant"
+  },
+  "medu-vada": {
+   "v": "7411d54f",
+   "kind": "photograph",
+   "edit": "Background darkened and colour graded",
+   "license": "CC BY-SA 4.0",
+   "by": "Mdsmds0",
+   "source": "https://commons.wikimedia.org/wiki/File:Medu_Vadas.JPG",
+   "from": "https://github.com/spinorgs/VJ-s-Indian-restaurant"
+  },
+  "millet-khichdi": {
+   "v": "bbfcc2e9",
+   "kind": "photograph",
+   "edit": "Placed on a dark table and colour graded",
+   "license": "CC BY-SA 4.0",
+   "by": "Rpande",
+   "source": "https://commons.wikimedia.org/wiki/File:Dall_Khichdi.jpg",
+   "from": "https://github.com/abinashspace/dishcover"
+  },
+  "mutton-biryani": {
+   "v": "25c51fc3",
+   "kind": "photograph",
+   "edit": "Background darkened and colour graded",
+   "license": "CC BY-SA 4.0",
+   "by": "Kalesh",
+   "source": "https://commons.wikimedia.org/wiki/File:Lucknowi_Mutton_Matka_Dum_Biriyani.jpg",
+   "from": "https://github.com/spinorgs/VJ-s-Indian-restaurant"
+  },
+  "mysore-masala-dosa": {
+   "v": "a2317ba6",
+   "kind": "photograph",
+   "wide": true,
+   "edit": "Background darkened and colour graded",
+   "license": "CC BY-SA 3.0",
+   "by": "Arjunm101",
+   "source": "https://commons.wikimedia.org/wiki/File:Mysore_Masala_Dosa.jpg",
+   "from": "https://github.com/spinorgs/VJ-s-Indian-restaurant"
+  },
+  "paneer-biryani": {
+   "v": "1f899ff7",
+   "kind": "photograph",
+   "edit": "Background darkened and colour graded",
+   "license": "CC BY-SA 4.0",
+   "by": "Kasyap",
+   "source": "https://commons.wikimedia.org/wiki/File:Panner_Vegetable_Hyderabad_Biryani.jpg",
+   "from": "https://github.com/spinorgs/VJ-s-Indian-restaurant"
+  },
+  "paneer-butter-masala": {
+   "v": "4e13c173",
+   "kind": "photograph",
+   "edit": "Background darkened and colour graded",
+   "license": "Pexels License",
+   "by": "",
+   "source": "https://www.pexels.com/photo/11115801/",
+   "from": "https://github.com/rizwan-dev/dinewise"
+  },
+  "pani-puri": {
+   "v": "7d6b2e71",
+   "kind": "photograph",
+   "edit": "Background darkened and colour graded",
+   "license": "Unsplash License",
+   "by": "Rimsha Noor",
+   "source": "https://unsplash.com/photos/ojbPCoo4I20",
+   "from": "https://github.com/CoderWithSharingan/saffron-and-stone-restaurant"
+  },
+  "pav-bhaji": {
+   "v": "6ab2c689",
+   "kind": "photograph",
+   "edit": "Background darkened and colour graded",
+   "license": "Pexels License",
+   "by": "",
+   "source": "https://www.pexels.com/photo/5410400/",
+   "from": "https://github.com/rizwan-dev/dinewise"
+  },
+  "prawn-curry": {
+   "v": "aa3784ef",
+   "kind": "photograph",
+   "edit": "Re-plated in a dark bowl and colour graded",
+   "license": "CC BY-SA 4.0",
+   "by": "Krishna Pradhan",
+   "source": "https://commons.wikimedia.org/wiki/File:Bengali_Prawn_Curry.jpg",
+   "from": "https://github.com/spinorgs/VJ-s-Indian-restaurant"
+  },
+  "rasmalai": {
+   "v": "348ee5ed",
+   "kind": "photograph",
+   "edit": "Background darkened and colour graded",
+   "license": "Pexels License",
+   "by": "",
+   "source": "https://www.pexels.com/photo/39973385/",
+   "from": "https://github.com/rizwan-dev/dinewise"
+  },
+  "rava-upma": {
+   "v": "6dfadee9",
+   "kind": "photograph",
+   "edit": "Re-plated in a dark bowl and colour graded",
+   "license": "CC BY-SA 4.0",
+   "by": "Thamizhpparithi Maari",
+   "source": "https://commons.wikimedia.org/wiki/File:A_photo_of_Upma.jpg",
+   "from": "https://github.com/nextvibes7-code/replate-3"
+  },
+  "rogan-josh": {
+   "v": "2cf60d5b",
+   "kind": "photograph",
+   "edit": "Background darkened and colour graded",
+   "license": "Pexels License",
+   "by": "",
+   "source": "https://www.pexels.com/photo/9609846/",
+   "from": "https://github.com/rizwan-dev/dinewise"
+  },
+  "schezwan-fried-rice": {
+   "v": "bb476a12",
+   "kind": "photograph",
+   "edit": "Re-plated in a dark bowl and colour graded",
+   "license": "CC BY-SA 4.0",
+   "by": "Nundhaa",
+   "source": "https://commons.wikimedia.org/wiki/File:Vegetable_Fried_Rice.JPG",
+   "from": "https://github.com/spinorgs/VJ-s-Indian-restaurant"
+  },
+  "sprouts-chaat": {
+   "v": "c5426f9b",
+   "kind": "photograph",
+   "edit": "Re-plated in a dark bowl and colour graded",
+   "license": "CC BY-SA 4.0",
+   "by": "Abhijit Patil",
+   "source": "https://commons.wikimedia.org/wiki/File:Sprouted_Moong_Salad.JPG",
+   "from": "https://github.com/nextvibes7-code/replate-3"
+  },
+  "vada-pav": {
+   "v": "d15b227f",
+   "kind": "photograph",
+   "edit": "Background darkened and colour graded",
+   "license": "CC BY-SA 4.0",
+   "by": "Rutvi Mistry",
+   "source": "https://commons.wikimedia.org/wiki/File:Vada_Pav-Indian_street_food.JPG",
+   "from": "https://github.com/abinashspace/dishcover"
+  },
+  "veg-dum-biryani": {
+   "v": "670cbae3",
+   "kind": "photograph",
+   "edit": "Re-plated in a dark bowl and colour graded",
+   "license": "CC0",
+   "by": "Miansari66",
+   "source": "https://commons.wikimedia.org/wiki/File:Vegetable_Biryani.JPG",
+   "from": "https://github.com/spinorgs/VJ-s-Indian-restaurant"
+  },
+  "veg-hakka-noodles": {
+   "v": "d212b6ab",
+   "kind": "photograph",
+   "edit": "Re-plated in a dark bowl and colour graded",
+   "license": "CC BY-SA 3.0",
+   "by": "Hoitintungs",
+   "source": "https://commons.wikimedia.org/wiki/File:HK_Arena_Sunday_AsiaWorld_Expo_Food_Soy_Sauce_Fried_Noodles_%E8%B1%89%E6%B2%B9%E7%9A%87%E7%82%92%E9%BA%B5.JPG",
+   "from": "https://github.com/spinorgs/VJ-s-Indian-restaurant"
+  },
+  "veg-manchurian": {
+   "v": "ba6cad4d",
+   "kind": "photograph",
+   "edit": "Re-plated in a dark bowl and colour graded",
+   "license": "CC BY 3.0",
+   "by": "Biswarup Ganguly",
+   "source": "https://commons.wikimedia.org/wiki/File:Vegetable_Manchurian_-_NUJS_-_Kolkata_20170806133419.jpg",
+   "from": "https://github.com/spinorgs/VJ-s-Indian-restaurant"
+  },
+  "veg-thali": {
+   "v": "b01f6041",
+   "kind": "photograph",
+   "edit": "Background darkened and colour graded",
+   "license": "Pexels License",
+   "by": "",
+   "source": "https://www.pexels.com/photo/36885763/",
+   "from": "https://github.com/rizwan-dev/dinewise"
+  }
+ },
+ "scenes": {
+  "thali-table": {
+   "v": "83ba3c3f",
+   "kind": "photograph",
+   "edit": "Colour graded",
+   "license": "Unsplash License",
+   "by": "Outcast India",
+   "source": "https://unsplash.com/photos/aVCyDXjU5rs",
+   "from": "https://github.com/CoderWithSharingan/saffron-and-stone-restaurant"
+  },
+  "spices": {
+   "v": "35617e24",
+   "kind": "photograph",
+   "edit": "Colour graded",
+   "license": "Unsplash License",
+   "by": "Anju Ravindranath",
+   "source": "https://unsplash.com/photos/Nihdo084Yos",
+   "from": "https://github.com/CoderWithSharingan/saffron-and-stone-restaurant"
+  },
+  "chai-pour": {
+   "v": "1ee5fec7",
+   "kind": "photograph",
+   "edit": "Colour graded",
+   "license": "Unsplash License",
+   "by": "AJOY DAS",
+   "source": "https://unsplash.com/photos/gXYwwTQ_tZw",
+   "from": "https://github.com/CoderWithSharingan/saffron-and-stone-restaurant"
+  },
+  "dining-room": {
+   "v": "16a827a7",
+   "kind": "photograph",
+   "edit": "Colour graded",
+   "license": "Unsplash License",
+   "by": "takahiro taguchi",
+   "source": "https://unsplash.com/photos/8l_RuuZrOyY",
+   "from": "https://github.com/CoderWithSharingan/saffron-and-stone-restaurant"
+  }
+ },
+ "text": {
+  "kung-pao-chicken": "no licensed photo found",
+  "egg-fried-rice": "no licensed photo found",
+  "grilled-chicken-bowl": "no licensed photo found",
+  "quinoa-salad": "no licensed photo found",
+  "fruit-custard": "no licensed photo found",
+  "crab-masala": "no licensed photo found",
+  "fish-fry": "the only photo was out of focus",
+  "chicken-kathi-roll": "the photo showed a vegetable roll",
+  "paneer-tikka-salad": "the photo showed skewers, not a salad",
+  "peanut-chikki": "the photo was too blurry"
+ }
+}

@@ -39,16 +39,19 @@ export async function getSuggestions(profile: Profile) {
   let filters: SearchInput = {}, reason = `Good for ${meal}`, order = cuisines;
   if (weather?.raining) { filters = { min_spice: 3 }; order = ["Street Food", ...cuisines]; reason = `It's raining in ${profile.city}, so something hot and spicy`; }
   else if (weather && weather.temperature_c >= 33) { filters = { max_spice: 1 }; order = ["Healthy", "Desserts", ...cuisines]; reason = `It's ${weather.temperature_c}°C in ${profile.city}, so something light`; }
-  const picks = [];
+  type Found = Awaited<ReturnType<typeof searchRestaurants>>["results"];
+  const picks: { dish: Found[number]["dishes"][number]; restaurant: { id: string; name: string } }[] = [], kinds = new Set<string>();
+  // Four different dishes, not four sizes of one.
+  const take = (results: Found) => { for (const r of results) { const dish = r.dishes.find((d) => !kinds.has(d.name.split(" (")[0]!)); if (dish) { kinds.add(dish.name.split(" (")[0]!); picks.push({ dish, restaurant: { id: r.id, name: r.name } }); } } };
   for (const cuisine of new Set(order)) {
-    const { results } = await searchRestaurants(pool, profile, { ...filters, cuisine, limit: 2, dishes_per_restaurant: 1, ...(profile.budget && { max_price: profile.budget }) });
-    for (const r of results) picks.push({ dish: r.dishes[0]!, restaurant: { id: r.id, name: r.name } });
+    const { results } = await searchRestaurants(pool, profile, { ...filters, cuisine, limit: 2, dishes_per_restaurant: 5, ...(profile.budget && { max_price: profile.budget }) });
+    take(results);
     if (picks.length >= 4) break;
   }
   if (!picks.length) { // some cities have none of these cuisines
     reason = "Well rated near you";
-    const { results } = await searchRestaurants(pool, profile, { limit: 4, dishes_per_restaurant: 1 });
-    for (const r of results) picks.push({ dish: r.dishes[0]!, restaurant: { id: r.id, name: r.name } });
+    const { results } = await searchRestaurants(pool, profile, { limit: 4, dishes_per_restaurant: 5 });
+    take(results);
   }
   return { reason, meal, weather, usuals, picks: picks.slice(0, 4) };
 }

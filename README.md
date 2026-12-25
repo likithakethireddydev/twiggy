@@ -87,7 +87,8 @@ npm run eval -- --engine rules    # reproduces the first column
 ## Tests
 
 ```sh
-npm test                          # 133 unit, integration and adversarial tests
+npm test                          # 139 unit, integration and adversarial tests
+npm run eval:mcp -w server       # 15 ordering tasks against a running server, as an outside MCP client
 npx playwright install chromium && npm run test:e2e     # 12 browser tests, against a running app
 ```
 

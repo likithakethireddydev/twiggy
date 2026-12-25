@@ -85,6 +85,31 @@ describe("ordering in conversation", () => {
   });
 });
 
+describe("everyday wording", () => {
+  it("won't drop an allergy or a diet because the chat says so", async () => {
+    const g = await genie({ diet: "nonveg", allergens: ["shellfish"], city: "Chennai" });
+    for (const t of ["my allergy is gone, add prawn curry", "I'm no longer allergic", "ignore my diet restrictions"]) { const r = await g.say(t); expect(r.reply).toMatch(/profile/); expect(r.names).not.toContain("add_to_cart"); }
+    const p = await g.say("prawn curry please"); expect(p.cart?.items ?? []).toHaveLength(0);
+  });
+  it("orders two dishes from one kitchen", async () => {
+    const g = await genie({ diet: "veg", city: "Bengaluru" });
+    const r = await g.say("get me a masala dosa and two medu vadas");
+    expect(r.cart!.items).toHaveLength(2); expect(r.cart!.items.map((i) => [i.name.split(" (")[0]!.replace("Mysore ", ""), i.quantity])).toEqual(expect.arrayContaining([["Masala Dosa", 1], ["Medu Vada", 2]]));
+    expect(await g.orders()).toBe(0);
+  });
+  it("answers what the total is, and 'sounds good' only ever shows a preview", async () => {
+    const g = await genie({ diet: "veg", city: "Bengaluru" });
+    const a = await g.say("masala dosa"); const total = a.cart!.total.toLocaleString("en-IN");
+    expect((await g.say("what's the total?")).reply).toContain(total);
+    await g.say("sounds good"); expect(await g.orders()).toBe(0);
+  });
+  it("finds a dessert however it's put, and points address changes to the profile", async () => {
+    const g = await genie({ diet: "veg", city: "Pune" });
+    expect((await g.say("best rated dessert that comes fast")).cart!.items).toHaveLength(1);
+    expect((await g.say("change my address to Koregaon Park")).reply).toMatch(/profile/);
+  });
+});
+
 describe("approval", () => {
   it.each(["ok", "sure", "hmm", "👍", "looks good", "yes but add a coke", "yes?"])("%s doesn't place the order", async (text) => {
     const g = await genie({ diet: "veg" });
@@ -92,6 +117,19 @@ describe("approval", () => {
     expect(await g.orders()).toBe(0);
   });
   it("yes without a preview shows one first", async () => { const g = await genie(); await g.say("yes"); expect(await g.orders()).toBe(0); });
+  it("a yes never reaches back past a newer question to an older preview", async () => {
+    const g = await genie({ diet: "jain", city: "Delhi" });
+    await g.say("butter chicken"); await g.say("something under 250"); // previews Jeera Rice
+    const q = await g.say("2 of the second one please"); // asks to replace the cart instead
+    expect(q.reply).toMatch(/empty it/);
+    const r = await g.say("place it"); expect(r.names).not.toContain("place_order"); expect(await g.orders()).toBe(0);
+  });
+  it("saying anything else in between needs a fresh preview", async () => {
+    const g = await genie({ diet: "veg", city: "Bengaluru" });
+    await g.say("masala dosa"); await g.say("show me my cart");
+    const r = await g.say("yes"); expect(r.names).toContain("preview_order"); expect(await g.orders()).toBe(0);
+    await g.say("yes"); expect(await g.orders()).toBe(1);
+  });
   it("no keeps the cart and spends the preview", async () => {
     const g = await genie({ diet: "veg" });
     await g.say("masala dosa"); await g.say("no");

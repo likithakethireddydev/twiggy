@@ -51,6 +51,7 @@ export async function chat(userId: string, input: ChatInput, emit: (e: GenieEven
     const answer = input.dish_id ? null : consent(message);
 
     if (input.dish_id) { // a tap on a dish card: same tool, same checks
+      state.pending = null;
       await tapDish(turn, input.dish_id);
     } else if (state.pending && answer === "yes") {
       await place(turn, state.pending);
@@ -62,11 +63,11 @@ export async function chat(userId: string, input: ChatInput, emit: (e: GenieEven
     } else if (state.offer && answer === "yes") {
       await box.call("view_cart");
       await acceptOffer(turn, state.offer);
-    } else if (answer === "yes") {
+    } else if (answer === "yes" || (answer === "unsure" && !state.offer && await hasCart(userId))) {
       await box.call("view_cart"); // "yes" with nothing pending never orders: show a preview first
       await runRules(turn, "checkout");
     } else {
-      if (state.pending && newConstraints) state.pending = null; // the preview was made under looser rules
+      state.pending = null; // a yes only ever answers the preview shown last. Once the talk moves on, ordering needs a fresh one
       await plan(turn, input, message, rest, history, hinglish, send, usage);
     }
     // Tappable answers whenever "yes" or "no" means something and no preview card is on screen to say it.
@@ -81,6 +82,8 @@ export async function chat(userId: string, input: ChatInput, emit: (e: GenieEven
     if (reply || parts.length) await pool.query("insert into messages (conversation_id, role, content, parts) values ($1,'assistant',$2,$3)", [conversation.id, reply, JSON.stringify(parts)]);
   }
 }
+
+async function hasCart(userId: string) { return Boolean(await one(pool, "select 1 from cart_items where user_id = $1 limit 1", [userId])); }
 
 async function plan(turn: Turn, input: ChatInput, message: string, rest: string, history: ModelMessage[], hinglish: boolean, send: (e: GenieEvent) => void, usage: Usage) {
   const model = input.engine === "rules" ? null : getModel();

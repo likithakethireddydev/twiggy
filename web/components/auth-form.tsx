@@ -6,11 +6,13 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { mutate } from "swr";
 import { api, forgetAll, type Profile } from "@/lib/api";
+import { photoUrl } from "@/lib/photos";
 import { cn } from "@/lib/utils";
 import { Logo } from "./shell";
 import { Button } from "./ui/button";
 
-const PHOTOS = { login: [["masala-chai", "The chai's already on."], ["curry-naan", "Someone kept a naan warm for you."]], signup: [["tandoori", "Tell us what you can't eat. We'll remember."], ["samosa", "Four questions, then dinner."]] } as const;
+/** photo, line, and where to centre the crop */
+const PHOTOS = { login: [["chai-pour", "The chai's already on.", "46% 50%"], ["rogan-josh", "Someone kept it warm for you.", "50% 50%"]], signup: [["pani-puri", "Tell us what you can't eat. We'll remember.", "50% 50%"], ["thali-table", "Four questions, then dinner.", "38% 60%"]] } as const;
 const safeNext = (n: string | null) => (n && /^\/(?![/\\])/.test(n) ? n : "/restaurants"); // only ever a path on this site
 type Field = "name" | "email" | "password";
 const EASE = [.7, 0, .2, 1] as const;
@@ -20,16 +22,16 @@ export function AuthStage() {
   const still = useReducedMotion(), next = useSearchParams().get("next");
   const [shot, setShot] = useState(0);
   useEffect(() => { setShot(0); if (still) return; const t = setInterval(() => setShot((s) => s + 1), 6500); return () => clearInterval(t); }, [mode, still]);
-  const [photo, line] = PHOTOS[mode][shot % 2]!;
+  const [photo, line, focus] = PHOTOS[mode][shot % 2]!;
   const slide = { duration: still ? 0 : .85, ease: EASE };
   return (
     <div className="relative min-h-dvh overflow-hidden lg:h-dvh lg:min-h-[44rem]">
-      <motion.div aria-hidden className="grain relative h-44 overflow-hidden bg-raised lg:absolute lg:inset-y-0 lg:left-0 lg:h-auto lg:w-[54%]" initial={false} animate={{ x: signup ? "var(--far)" : "0%" }} transition={slide} style={{ "--far": "0%" } as React.CSSProperties} ref={(el) => { el?.style.setProperty("--far", matchMedia("(min-width: 1024px)").matches ? "85.2%" : "0%"); }}>
+      <motion.div aria-hidden className="grain relative h-44 overflow-hidden bg-coal lg:absolute lg:inset-y-0 lg:left-0 lg:h-auto lg:w-[54%]" initial={false} animate={{ x: signup ? "var(--far)" : "0%" }} transition={slide} style={{ "--far": "0%" } as React.CSSProperties} ref={(el) => { el?.style.setProperty("--far", matchMedia("(min-width: 1024px)").matches ? "85.2%" : "0%"); }}>
         <AnimatePresence initial={false}>
           <motion.div key={photo} className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: still ? 0 : 1.1 }}>
-            <motion.img src={`/scenes/${photo}.webp`} alt="" className="size-full object-cover" initial={still ? false : { scale: 1.14 }} animate={{ scale: 1.02 }} transition={{ duration: 8, ease: "linear" }} />
-            <div className="absolute inset-0 bg-gradient-to-t from-coal/90 via-coal/10 to-coal/30" />
-            <p className="display absolute bottom-10 left-10 right-10 hidden max-w-[14ch] text-[clamp(2.4rem,3.6vw,3.6rem)] text-ivory lg:block">{line}</p>
+            <motion.img src={photoUrl(photo)} alt="" style={{ objectPosition: focus }} className="size-full object-cover lg:h-[80%]" initial={still ? false : { scale: 1.06 }} animate={{ scale: 1 }} transition={{ duration: 8, ease: "linear" }} />
+            <div className="absolute inset-x-0 bottom-0 h-full bg-gradient-to-t from-coal from-0% to-transparent to-60% lg:from-20% lg:to-46%" />
+            <p className="display absolute bottom-[5.5%] left-12 right-12 hidden max-w-[20ch] text-[clamp(2rem,3vw,3.1rem)] text-ivory lg:block">{line}</p>
           </motion.div>
         </AnimatePresence>
       </motion.div>

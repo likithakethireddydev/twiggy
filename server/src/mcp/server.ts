@@ -84,7 +84,7 @@ export function createMcpServer(userId: string) {
       max_spice: z.number().int().min(0).max(5).optional().describe("Use 1 for \"mild\""),
       include_closed: z.boolean().optional(),
       sort: z.enum(["relevance", "rating", "price", "eta"]).optional(),
-      limit: z.number().int().min(1).max(20).optional(), dishes_per_restaurant: z.number().int().min(1).max(10).optional(),
+      limit: z.number().int().min(1).max(20).optional(), dishes_per_restaurant: z.number().int().min(1).max(25).optional(),
     },
     outputSchema: {
       results: z.array(z.object({ ...restaurant, dishes: z.array(z.object(dish)), matching_dish_count: z.number().int() })),

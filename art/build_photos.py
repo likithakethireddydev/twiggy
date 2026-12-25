@@ -1,12 +1,13 @@
-"""Turns the source photographs into web images, hero layers and a credits file.
-   python -I art/build_photos.py SRC_DIR MODEL_DIR WEB_DIR
-SRC_DIR holds clones of the repositories in REPOS. MODEL_DIR holds two ONNX files:
-   github.com/isl-org/MiDaS     model-f6b98070.onnx     (MIT)         depth from a single photo
-   github.com/danielgatis/rembg isnet-general-use.onnx  (Apache-2.0)  cut the dish out of its background
+"""Turns the source photographs into the site's food photography, and writes the registry the site reads.
+   python art/build_photos.py SRC_DIR MODEL_DIR WEB_DIR [slug ...]
+SRC_DIR holds clones of the repositories in REPOS. MODEL_DIR holds three files:
+   github.com/isl-org/MiDaS          model-f6b98070.onnx       (MIT)           depth from a single photo
+   github.com/danielgatis/rembg      isnet-general-use.onnx    (Apache-2.0)    cuts a dish out of its background
+   github.com/xinntao/Real-ESRGAN    realesr-general-x4v3.pth  (BSD-3-Clause)  enlarges small photos
 """
-import json, os, re, subprocess, sys, urllib.parse
+import hashlib, json, os, re, subprocess, sys, urllib.parse
 import cv2, numpy as np, onnxruntime as ort
-SRC, MODELS, WEB = sys.argv[1:4]
+SRC, MODELS, WEB = sys.argv[1:4]; ONLY = sys.argv[4:]
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPOS = {'dinewise': ('dinewise', 'web/public/menu/{}.webp', 'rizwan-dev/dinewise'), 'vj': ('VJ-s-Indian-restaurant', 'public/images/{}.jpg', 'spinorgs/VJ-s-Indian-restaurant'),
          'saffron': ('saffron-and-stone-restaurant', 'src/assets/images/{}.webp', 'CoderWithSharingan/saffron-and-stone-restaurant'),
@@ -35,28 +36,37 @@ def credit(slug, entry):
     else:
         k = next(k for k in rp if k.split('/')[-1] == name); x = rp[k]; lic, who, src = x['license'], x['artist'], 'https://commons.wikimedia.org/wiki/File:' + urllib.parse.quote(x['file'].replace(' ', '_'))
     return {'slug': slug.replace('scene:', ''), 'license': lic, 'by': who, 'source': src, 'from': f'https://github.com/{REPOS[repo][2]}'}
-webp = lambda p, im, q=80: cv2.imwrite(p, im, [cv2.IMWRITE_WEBP_QUALITY, q])
-def fit(im, w): h0, w0 = im.shape[:2]; return im if w0 <= w else cv2.resize(im, (w, round(h0*w/w0)), interpolation=cv2.INTER_AREA)
-def crop(im, ar, cy=.5):
-    h, w = im.shape[:2]
-    if w/h > ar: nw = round(h*ar); x = (w-nw)//2; return im[:, x:x+nw]
-    nh = round(w/ar); y = round((h-nh)*cy); return im[y:y+nh]
 
-manifest = {k: v for k, v in json.load(open(f'{HERE}/photos.json')).items() if k[0] != '_'}
-credits = []
-for slug, entry in manifest.items():
-    im = load(entry[0]); credits.append(credit(slug, entry))
-    if slug.startswith('scene:'): webp(f'{WEB}/public/scenes/{slug[6:]}.webp', fit(im, 1600), 80)
-    else:
-        if slug == 'fish-fry': im = im[int(im.shape[0]*.42):]  # the top half is out of focus
-        im = crop(im, 4/3); webp(f'{WEB}/public/food/{slug}.webp', fit(im, 1100)); webp(f'{WEB}/public/food/{slug}-sm.webp', fit(im, 440), 76)
-json.dump(credits, open(f'{WEB}/lib/photo-credits.json', 'w'), indent=1, ensure_ascii=False)
+sys.path.insert(0, HERE); import studio; studio.init(MODELS)
+book = json.load(open(f'{HERE}/photos.json')); os.makedirs(f'{WEB}/public/photos', exist_ok=True)
+webp = lambda p, im, q=82: cv2.imwrite(p, im, [cv2.IMWRITE_WEBP_QUALITY, q])
+fit = lambda im, w: im if im.shape[1] <= w else cv2.resize(im, (w, round(im.shape[0]*w/im.shape[1])), interpolation=cv2.INTER_AREA)
+NOTE = {'plate': 'Background darkened and colour graded', 'cut': 'Placed on a dark table and colour graded', 'bowl': 'Re-plated in a dark bowl and colour graded', 'scene': 'Colour graded'}
+def tall(im, look):
+    """A 4:5 version for upright panels. Bowls and cut-outs keep the whole dish, with more table above and below."""
+    if look not in ('bowl', 'cut'): return cv2.resize(im[:, 320:1280], (1000, 1250), interpolation=cv2.INTER_AREA)
+    im = cv2.resize(im, (1250, 938), interpolation=cv2.INTER_AREA)[:, 125:1125].astype(np.float32); y = np.arange(1250)
+    t = cv2.resize(studio.light(studio.table()*1.15), (1000, 1250), interpolation=cv2.INTER_AREA); f = np.zeros_like(t); f[156:1094] = im; k = np.clip(np.minimum(y-156, 1093-y)/90, 0, 1)[:, None, None]
+    return (f*k+t*(1-k)).clip(0, 255).astype(np.uint8)
+reg = json.load(open(f'{WEB}/lib/food-registry.json')) if ONLY else {'dishes': {}, 'scenes': {}, 'text': {}}
+for key, v in book.items():
+    if key[0] == '_': continue
+    v = dict(v); src = v.pop('src'); scene = key.startswith('scene:'); slug = key.replace('scene:', '')
+    if ONLY and slug not in ONLY: continue
+    im = load(src[0]); c = credit(key, src)
+    wide = im.shape[1] >= 900 and v.get('look') == 'plate'
+    if scene: im = fit(studio.enlarge(im, 1600), 1920); sizes = {'l': im, 's': fit(im, 800)}; q = {'l': 80, 's': 76}
+    else: im = studio.make(im, **v); sizes = {'l': im, 'm': fit(im, 960), 's': fit(im, 480), 'p': tall(im, v.get('look'))}; q = {'l': 82, 'm': 80, 's': 78, 'p': 80}
+    for n, x in sizes.items(): webp(f'{WEB}/public/photos/{slug}-{n}.webp', x, q[n])
+    look = 'scene' if scene else v.get('look', 'plate')
+    reg['scenes' if scene else 'dishes'][slug] = {'v': hashlib.sha256(open(f'{WEB}/public/photos/{slug}-l.webp', 'rb').read()).hexdigest()[:8], 'kind': 'photograph', **({'wide': True} if wide else {}), 'edit': NOTE[look], 'license': c['license'], 'by': c['by'], 'source': c['source'], 'from': c['from']}
+reg['text'] = book['_text']; json.dump(reg, open(f'{WEB}/lib/food-registry.json', 'w'), indent=1, ensure_ascii=False)
 
-# True where the cut-out is clean. It then lifts the dish forward and lets the scene light it separately from its background.
-HERO = {'hyderabadi-chicken-biryani': True, 'masala-dosa': True, 'paneer-tikka-salad': True, 'rogan-josh': True, 'pav-bhaji': False, 'gulab-jamun': False}
-depth = ort.InferenceSession(f'{MODELS}/model-f6b98070.onnx'); cut = ort.InferenceSession(f'{MODELS}/isnet-general-use.onnx')
+HERO = {'hyderabadi-chicken-biryani': True, 'masala-dosa': True, 'paneer-butter-masala': True, 'rogan-josh': True, 'pav-bhaji': False, 'gulab-jamun': False}
+depth = ort.InferenceSession(f'{MODELS}/model-f6b98070.onnx'); cut = studio._cut
 for slug, clean in HERO.items():
-    im = fit(load(manifest[slug][0]), 1400); h, w = im.shape[:2]; rgb = im[:, :, ::-1].astype(np.float32)/255
+    if ONLY and slug not in ONLY: continue
+    im = fit(studio.enlarge(load(book[slug]['src'][0]), 1400), 1400); h, w = im.shape[:2]; rgb = im[:, :, ::-1].astype(np.float32)/255
     x = (cv2.resize(rgb, (384, 384), interpolation=cv2.INTER_CUBIC)-[.485,.456,.406])/[.229,.224,.225]
     d = depth.run(None, {depth.get_inputs()[0].name: x.transpose(2,0,1)[None].astype(np.float32)})[0].squeeze(); d = (d-d.min())/(d.max()-d.min())
     d = cv2.GaussianBlur(cv2.resize(d, (512, round(512*h/w)), interpolation=cv2.INTER_CUBIC), (0,0), 2.5)
@@ -66,4 +76,4 @@ for slug, clean in HERO.items():
     else: m[:] = 1
     webp(f'{WEB}/public/hero/{slug}.webp', im, 84)
     cv2.imwrite(f'{WEB}/public/hero/{slug}-map.png', np.dstack([np.zeros_like(d), np.clip(m,0,1)*255, np.clip(d,0,1)*255]).astype(np.uint8)) # R = depth, G = cut-out mask
-print(len(credits), 'photos')
+print(len(reg['dishes']), 'dishes', len(reg['scenes']), 'scenes')

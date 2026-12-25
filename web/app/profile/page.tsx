@@ -52,4 +52,4 @@ function Copyable({ text }: { text: string }) {
   const [done, setDone] = useState(false);
   return <div className="relative mt-3"><pre className="overflow-x-auto rounded-xl bg-black/25 p-4 pr-14 text-sm leading-relaxed">{text}</pre><button type="button" aria-label="Copy settings" onClick={async () => { await navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 1500); }} className="absolute right-2 top-2 grid size-10 place-items-center rounded-lg hover:bg-ivory/15">{done ? <Check size={18} /> : <Copy size={18} />}</button></div>;
 }
-export default function ProfilePage() { const { data } = useMe(); return <Page scene="/scenes/chai-pour.webp">{data && <Settings me={data} />}</Page>; }
+export default function ProfilePage() { const { data } = useMe(); return <Page scene="chai-pour">{data && <Settings me={data} />}</Page>; }

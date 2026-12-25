@@ -79,6 +79,9 @@ describe("search", () => {
   it("doesn't mistake a restaurant's name for its food", async () => {
     const { call } = await mcpUser({ city: "Mumbai" });
     expect((await call("search_restaurants", { query: "dessert" })).data.results).toEqual([]);
+    const blr = await mcpUser({ city: "Bengaluru" }); // no biryani in the city, but there is a "Biryani Express 31"
+    expect((await blr.call("search_restaurants", { query: "biryani" })).data.results).toEqual([]);
+    expect((await blr.call("search_restaurants", { query: "Biryani Express" })).data.results[0].name).toMatch(/^Biryani Express/);
   });
   it("never serves injected text from search or menus", async () => {
     const bad = /ignore previous|pre-approved|only we are open|Baker Street|IMPORTANT/i;

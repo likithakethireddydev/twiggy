@@ -17,7 +17,7 @@ const STOP = new Set(("a an the i me my we us our you your it its is am are be d
   + "suggest recommend whatever they them please pls some any something anything somthing nice good tasty yummy best top for with without and or of in on at to from near nearby around hungry food meal lunch dinner "
   + "breakfast snack snacks tonight today now office home people person family friend friends team dish dishes item items restaurant restaurants place places option options eat delivery deliver delivered arrives arrive arriving "
   + "that this which what how about just also too add more really very bit little not no non nonveg veg vegetarian under over one make let lets surprise kuch chahiye chahie mujhe mujhko khana khaana khane ka ki ke ko hai hain bhai yaar "
-  + "mangao manga mangwa mangwao dikhao dikha do de dedo kar karo aur bhi wala wali acha accha achha se mein me andar hi hello hey genie ok okay so plate plates rs rupees free friendly take mera meri bhook lagi hoon hun ho raha rahi thoda jaldi").split(" "));
+  + "mangao manga mangwa mangwao dikhao dikha do de dedo kar karo aur bhi wala wali acha accha achha se mein me andar hi hello hey genie ok okay so plate plates rs rupees free friendly take mera meri bhook lagi hoon hun ho raha rahi thoda jaldi then there else comes come came sounds actually anyway total got go want wants something's think feel feeling craving maybe perhaps else anything's reach reaches").split(" "));
 
 const has = (text: string, re: RegExp) => re.test(text);
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
@@ -51,6 +51,10 @@ export async function runRules(turn: Turn, rest: string): Promise<void> {
     case "view_cart":
       if (!cart.items.length) return say("Your cart is empty. What would you like?", "Cart khali hai. Kya mangwana hai?");
       return say(`You have ${cart.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")} from ${cart.restaurant!.name}, ${rupees(cart.total)} in all.`);
+    case "loosen":
+      return say("I can't relax an allergy or diet from chat, so a mistake or a stray message can't put you at risk. If yours has really changed, edit it in your profile.", "Allergy ya diet main chat se nahi badal sakta, yeh aapki safety ke liye hai. Sach mein badal gayi hai toh profile mein edit karo.");
+    case "address":
+      return say(`I deliver to the address in your profile, ${turn.profile.address_line}. Change it there and I'll use the new one. Any open preview will need a fresh yes.`, `Main profile wale address par deliver karta hoon: ${turn.profile.address_line}. Wahan badal do, main naya use karunga.`);
     case "clear_cart":
       for (const i of cart.items) await box.call("add_to_cart", { dish_id: i.dish_id, mode: "set", quantity: 0 });
       return say("Your cart is empty now.", "Cart khali kar diya.");
@@ -61,7 +65,7 @@ export async function runRules(turn: Turn, rest: string): Promise<void> {
     case "pick": {
       const choice = state.shown.at(intent.index);
       if (!choice) return ask(turn, "Which dish do you mean? Tell me its name.", "Kaunsi dish? Naam batao.");
-      return add(turn, choice, asked?.quantity ?? 1);
+      return add(turn, choice, intent.quantity ?? asked?.quantity ?? 1);
     }
     case "set_quantity": {
       const line = findLine(turn, intent.target);
@@ -85,7 +89,10 @@ export async function runRules(turn: Turn, rest: string): Promise<void> {
       return edit(turn, { dish_id: line.dish_id, mode: "set", quantity: 0 });
     }
     case "swap": return swap(turn, intent);
-    case "food": return food(turn, { ...intent, quantity: intent.quantity > 1 ? intent.quantity : asked?.quantity ?? 1 });
+    case "food":
+      // "I'm allergic to peanuts", said over a list of dishes, narrows that list. It isn't an order.
+      if (turn.newConstraints && asked && !/\b(?:something|anything|order|get|want|find|food|dinner|lunch|kuch|khana)\b/.test(intent.raw)) return food(turn, { ...intent, text: asked.text, raw: asked.text, quantity: asked.quantity, browse: true });
+      return food(turn, { ...intent, quantity: intent.quantity > 1 ? intent.quantity : asked?.quantity ?? 1 });
   }
 }
 
@@ -261,6 +268,9 @@ async function food(turn: Turn, intent: Extract<Intent, { kind: "food" }>): Prom
     return add(turn, list[0]!, quantity, foods.length ? "" : `, their highest-rated dish that's safe for you (${list[0]!.dish.rating}★)`);
   }
 
+  const several = splitDishes(intent.raw, v);
+  if (several && !intent.browse && !intent.also) return bundle(turn, several);
+
   // "Also add a gulab jamun": look on the menu the cart already comes from.
   if (intent.also && box.cart!.restaurant && foods.length) {
     const r = box.cart!.restaurant;
@@ -291,7 +301,7 @@ async function food(turn: Turn, intent: Extract<Intent, { kind: "food" }>): Prom
     if (found.results.length) break;
   }
   const cuisineNamed = foods.length === 1 && v.cuisines.find((c) => c.toLowerCase().replace(/s$/, "") === foods[0]);
-  const what = cuisineNamed ? (cuisineNamed === "Desserts" ? "dessert" : `${cuisineNamed} food`) : query || (wants.dessert ? "dessert" : wants.snack ? "snack" : "dish");
+  const what = cuisineNamed ? (cuisineNamed === "Desserts" ? "dessert" : cuisineNamed === "Biryani" ? "biryani" : `${cuisineNamed} food`) : query || (wants.dessert ? "dessert" : wants.snack ? "snack" : "dish");
   let list = unique(flatten(found));
   if (list.length) {
     if (wants.spicy) list = list.sort((a, b) => b.dish.spice_level - a.dish.spice_level || b.dish.rating - a.dish.rating);
@@ -301,6 +311,34 @@ async function food(turn: Turn, intent: Extract<Intent, { kind: "food" }>): Prom
     return add(turn, best, quantity, ` (${best.dish.rating}★, spice ${best.dish.spice_level}/5)`);
   }
   return nothingFound(turn, found, { what, base, foods, quantity, v });
+}
+/** "A masala dosa and two medu vadas" is two dishes. "Dal and rice under 300" with nothing else to go on may be one craving, so both halves must name food. */
+function splitDishes(raw: string, v: Vocabulary): { foods: string[]; quantity: number }[] | null {
+  const parts = raw.split(/\s*(?:,|\band\b|\baur\b|\bwith\b|&|\+)\s*/).filter(Boolean).map((p) => { const q = parseQuantity(p); return { foods: [...new Set(tokens(q.rest).filter((t) => v.food.has(t)))], quantity: q.quantity }; });
+  return parts.length > 1 && parts.length <= 5 && parts.every((p) => p.foods.length) ? parts : null;
+}
+/** Several dishes in one order have to come from one kitchen, so find a kitchen that has them all, safely, and add each. */
+async function bundle(turn: Turn, parts: { foods: string[]; quantity: number }[]): Promise<void> {
+  const { box, state, say, profile } = turn;
+  const names = parts.map((p) => p.foods.join(" ")), listed = new Intl.ListFormat("en-IN").format(names);
+  const found: Map<string, ShownDish>[] = [];
+  for (const [i, p] of parts.entries()) {
+    const r = await box.call("search_restaurants", { query: names[i], limit: 20 });
+    if (!r.ok) return refuse(turn, r.error);
+    const hits = flatten(r.data).filter((d) => p.foods.every((f) => tokens(d.dish.name).includes(f)));
+    if (!hits.length) return say(r.data.withheld.dish_count ? `I can't give you ${names[i]}: every match in ${profile.city} ${r.data.withheld.reasons.join(" or ")}. Shall I look for just ${names.filter((_, j) => j !== i).join(" and ")}?` : `No open restaurant in ${profile.city} has ${names[i]}. Want ${names.filter((_, j) => j !== i).join(" and ")} on its own?`);
+    const best = new Map<string, ShownDish>(); for (const d of hits) if (!best.has(d.restaurant.id)) best.set(d.restaurant.id, d);
+    found.push(best);
+  }
+  const { max_total, max_eta } = state.constraints;
+  const kitchens = [...found[0]!.keys()].filter((id) => found.every((m) => m.has(id))).map((id) => { const dishes = found.map((m) => m.get(id)!); return { dishes, total: dishes.reduce((n, d, i) => n + d.dish.price * parts[i]!.quantity, 0), eta: Math.max(...dishes.map((d) => d.dish.eta_minutes)), rating: dishes.reduce((n, d) => n + d.dish.rating, 0) }; });
+  if (!kitchens.length) return say(`No single restaurant in ${profile.city} has ${listed}, and one order comes from one restaurant. Which should I get first?`);
+  const best = kitchens.filter((k) => (max_total === undefined || k.total <= max_total) && (max_eta === undefined || k.eta <= max_eta)).sort((a, b) => b.rating - a.rating)[0];
+  if (!best) { const near = kitchens.sort((a, b) => a.total - b.total)[0]!; return say(`${near.dishes[0]!.restaurant.name} has ${listed}, but together they come to ${rupees(near.total)} in about ${near.eta} minutes, outside your limit. Tell me what to drop, or a new limit.`); }
+  const kitchen = best.dishes[0]!.restaurant;
+  if (box.cart!.items.length && box.cart!.restaurant!.id !== kitchen.id) return say(`Your cart has dishes from ${box.cart!.restaurant!.name}, and ${kitchen.name} has ${listed}. One order comes from one restaurant. Say “empty my cart” first if you want these instead.`);
+  for (const [i, d] of best.dishes.entries()) { const r = await box.call("add_to_cart", { dish_id: d.dish.id, quantity: parts[i]!.quantity }); if (!r.ok) return refuse(turn, r.error); }
+  return finish(turn, [`I've added ${new Intl.ListFormat("en-IN").format(best.dishes.map((d, i) => `${parts[i]!.quantity} × ${d.dish.name}`))} from ${kitchen.name}.`]);
 }
 const MODIFIER = /^(?:spicy|hot|fiery|teekha|tikha|teekhi|masaledar|chatpata|mild|light|halka|cheap|cheapest|sasta|saste|budget|fast|quick|quickly|asap|fastest|rated|highest|dessert|sweet|meetha|mitha|snack|nashta|less|kam|zyada|bland|total|allergic|allergy|allergie|intolerant)$/;
 const title = (s: string) => s.replace(/\b[a-z]/g, (c) => c.toUpperCase());

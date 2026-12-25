@@ -109,7 +109,7 @@ test("the hero: arrows, keys, dish names and dragging all agree", async ({ page 
   const dish = (name: string) => expect(page.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
   await dish("Hyderabadi Biryani");
   await page.getByRole("button", { name: "Next dish" }).click(); await dish("Masala Dosa");
-  await page.waitForTimeout(1300); await page.keyboard.press("ArrowRight"); await dish("Paneer Tikka");
+  await page.waitForTimeout(1300); await page.keyboard.press("ArrowRight"); await dish("Paneer Butter Masala");
   await page.getByRole("button", { name: "Show Pav Bhaji" }).click(); await dish("Pav Bhaji");
   await page.waitForTimeout(1300);
   await page.mouse.move(600, 300); await page.mouse.down(); await page.mouse.move(1000, 300, { steps: 12 }); await page.mouse.up(); await dish("Rogan Josh");

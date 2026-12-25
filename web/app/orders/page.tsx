@@ -29,4 +29,4 @@ function Orders() {
       </ul></>
   );
 }
-export default function OrdersPage() { return <Page className="max-w-5xl" scene="/scenes/thali-table.webp"><Orders /></Page>; }
+export default function OrdersPage() { return <Page className="max-w-5xl" scene="thali-table"><Orders /></Page>; }

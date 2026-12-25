@@ -1,34 +1,383 @@
 {
-  "_note": "Every photograph on the site. 'from' is the public GitHub repository the resized copy came from; 'source' is the photographer's original page.",
-  "aloo-paratha": ["dinewise:aloo-paratha", "Pexels License", "", "https://www.pexels.com/photo/33428723/"],
-  "butter-chicken": ["saffron:menu-butter-chicken", "Unsplash License", "Raman", "https://unsplash.com/photos/sqcH2q7lkvo"],
-  "chole-bhature": ["dinewise:chole-bhature", "CC BY-SA 4.0", "", "https://commons.wikimedia.org/wiki/File:Chole_Bhature-Noida-UP-SP002.jpg"],
-  "dal-makhani": ["dinewise:dal-makhani", "Pexels License", "", "https://www.pexels.com/photo/37182514/"],
-  "jeera-rice": ["dinewise:jeera-rice", "Pexels License", "", "https://www.pexels.com/photo/28674713/"],
-  "kadai-paneer": ["vj:kadai-paneer"], "lemon-rice": ["vj:lemon-rice"], "masala-dosa": ["vj:dosa"], "medu-vada": ["vj:vada"],
-  "paneer-butter-masala": ["dinewise:paneer-butter-masala", "Pexels License", "", "https://www.pexels.com/photo/11115801/"],
-  "rogan-josh": ["dinewise:mutton-rogan-josh", "Pexels License", "", "https://www.pexels.com/photo/9609846/"],
-  "idli-sambar": ["vj:idli"], "chettinad-chicken": ["vj:pepper-chicken"], "mysore-masala-dosa": ["vj:menu-010-mysore-masala-dosa"],
-  "rava-upma": ["replate:upma"], "chilli-paneer": ["vj:chilli-paneer"], "schezwan-fried-rice": ["vj:fried-rice"],
-  "veg-hakka-noodles": ["vj:noodles"], "veg-manchurian": ["vj:menu-036-veg-manchurian"], "egg-biryani": ["vj:egg-biryani"],
-  "hyderabadi-chicken-biryani": ["vj:biryani-classic"], "mutton-biryani": ["vj:goat-biryani"], "paneer-biryani": ["vj:paneer-biryani"],
-  "veg-dum-biryani": ["dinewise:veg-dum-biryani", "Pexels License", "", "https://www.pexels.com/photo/9738983/"],
-  "bhel-puri": ["dishcover:bhel-puri"], "chicken-kathi-roll": ["dishcover:kathi-roll"], "dabeli": ["dishcover:dabeli"], "vada-pav": ["dishcover:vada-pav"],
-  "pani-puri": ["saffron:menu-pani-puri", "Unsplash License", "Rimsha Noor", "https://unsplash.com/photos/ojbPCoo4I20"],
-  "pav-bhaji": ["dinewise:pav-bhaji", "Pexels License", "", "https://www.pexels.com/photo/5410400/"],
-  "millet-khichdi": ["dinewise:dal-khichdi", "Pexels License", "", "https://www.pexels.com/photo/6363498/"],
-  "paneer-tikka-salad": ["dinewise:paneer-tikka", "Pexels License", "", "https://www.pexels.com/photo/33430556/"],
-  "sprouts-chaat": ["replate:moong_salad"], "chocolate-brownie": ["dishcover:brownie"], "peanut-chikki": ["dishcover:chikki"],
-  "gulab-jamun": ["dinewise:gulab-jamun", "Pexels License", "", "https://www.pexels.com/photo/7406887/"],
-  "rasmalai": ["dinewise:rasmalai", "Pexels License", "", "https://www.pexels.com/photo/39973385/"],
-  "fish-fry": ["dinewise:amritsari-fish", "Pexels License", "", "https://www.pexels.com/photo/20258816/"],
-  "prawn-curry": ["vj:shrimp-curry"], "veg-thali": ["dinewise:tadka-lane-thali", "Pexels License", "", "https://www.pexels.com/photo/36885763/"],
-
-  "scene:curry-naan": ["vj:curry-classic"], "scene:masala-chai": ["dinewise:masala-chai", "Pexels License", "", "https://www.pexels.com/photo/20270270/"],
-  "scene:thali-table": ["saffron:hero-thali-1920", "Unsplash License", "Outcast India", "https://unsplash.com/photos/aVCyDXjU5rs"],
-  "scene:spices": ["saffron:gallery-spices", "Unsplash License", "Anju Ravindranath", "https://unsplash.com/photos/Nihdo084Yos"],
-  "scene:chai-pour": ["saffron:menu-masala-chai", "Unsplash License", "AJOY DAS", "https://unsplash.com/photos/gXYwwTQ_tZw"],
-  "scene:skewers": ["saffron:menu-tandoor-skewers", "Unsplash License", "Zayed Ahmed Zadu", "https://unsplash.com/photos/-yFswqcNxXk"],
-  "scene:dining-room": ["saffron:gallery-dining-room", "Unsplash License", "takahiro taguchi", "https://unsplash.com/photos/8l_RuuZrOyY"],
-  "scene:samosa": ["vj:samosa"], "scene:tandoori": ["dinewise:tandoori-chicken", "Pexels License", "", "https://www.pexels.com/photo/20371522/"]
+ "_note": "Every photograph on the site. src: [repo:file, licence, photographer, original page] (the last three come from the repo's own credits when missing). look: 'plate' keeps the photo and darkens its surroundings; 'cut' lifts the dish onto our table; 'bowl' re-plates the food inside `oval` [cx, cy, rx, ry, 0..1] into our dark bowl. box: the part of the photo to use [x0, y0, x1, y1]. Dishes missing here are shown as text.",
+ "aloo-paratha": {
+  "src": [
+   "dinewise:aloo-paratha",
+   "Pexels License",
+   "",
+   "https://www.pexels.com/photo/33428723/"
+  ],
+  "look": "plate"
+ },
+ "bhel-puri": {
+  "src": [
+   "dishcover:bhel-puri"
+  ],
+  "look": "bowl",
+  "oval": [
+   0.52,
+   0.5,
+   0.3
+  ]
+ },
+ "butter-chicken": {
+  "src": [
+   "saffron:menu-butter-chicken",
+   "Unsplash License",
+   "Raman",
+   "https://unsplash.com/photos/sqcH2q7lkvo"
+  ],
+  "look": "plate",
+  "keep": true
+ },
+ "chettinad-chicken": {
+  "src": [
+   "dishcover:chicken-chettinad"
+  ],
+  "look": "bowl",
+  "oval": [
+   0.5,
+   0.5,
+   0.32
+  ]
+ },
+ "chilli-paneer": {
+  "src": [
+   "vj:chilli-paneer"
+  ],
+  "look": "plate",
+  "box": [
+   0.0,
+   0.3,
+   1,
+   1
+  ],
+  "mid": 0.42
+ },
+ "chocolate-brownie": {
+  "src": [
+   "dishcover:brownie"
+  ],
+  "look": "cut",
+  "size": 0.66,
+  "mid": 0.3,
+  "colour": 0.8,
+  "top": 0.74
+ },
+ "chole-bhature": {
+  "src": [
+   "dinewise:chole-bhature",
+   "CC BY-SA 4.0",
+   "",
+   "https://commons.wikimedia.org/wiki/File:Chole_Bhature-Noida-UP-SP002.jpg"
+  ],
+  "look": "plate"
+ },
+ "dabeli": {
+  "src": [
+   "dishcover:dabeli"
+  ],
+  "look": "plate",
+  "keep": true,
+  "white": 22
+ },
+ "dal-makhani": {
+  "src": [
+   "dinewise:dal-makhani",
+   "Pexels License",
+   "",
+   "https://www.pexels.com/photo/37182514/"
+  ],
+  "look": "plate"
+ },
+ "egg-biryani": {
+  "src": [
+   "vj:egg-biryani"
+  ],
+  "look": "bowl",
+  "oval": [
+   0.48,
+   0.5,
+   0.33
+  ]
+ },
+ "gulab-jamun": {
+  "src": [
+   "dinewise:gulab-jamun",
+   "Pexels License",
+   "",
+   "https://www.pexels.com/photo/7406887/"
+  ],
+  "look": "plate",
+  "keep": true
+ },
+ "hyderabadi-chicken-biryani": {
+  "src": [
+   "vj:biryani-classic"
+  ],
+  "look": "plate"
+ },
+ "idli-sambar": {
+  "src": [
+   "vj:idli"
+  ],
+  "look": "plate",
+  "white": 3
+ },
+ "jeera-rice": {
+  "src": [
+   "dinewise:jeera-rice",
+   "Pexels License",
+   "",
+   "https://www.pexels.com/photo/28674713/"
+  ],
+  "look": "plate"
+ },
+ "kadai-paneer": {
+  "src": [
+   "vj:kadai-paneer"
+  ],
+  "look": "plate",
+  "keep": true
+ },
+ "lemon-rice": {
+  "src": [
+   "vj:lemon-rice"
+  ],
+  "look": "bowl",
+  "oval": [
+   0.305,
+   0.42,
+   0.185
+  ],
+  "white": 4
+ },
+ "masala-dosa": {
+  "src": [
+   "vj:dosa"
+  ],
+  "look": "plate"
+ },
+ "medu-vada": {
+  "src": [
+   "vj:vada"
+  ],
+  "look": "plate",
+  "mid": 0.52
+ },
+ "millet-khichdi": {
+  "src": [
+   "dishcover:khichdi"
+  ],
+  "look": "cut",
+  "size": 1.3,
+  "dy": -0.14
+ },
+ "mutton-biryani": {
+  "src": [
+   "vj:goat-biryani"
+  ],
+  "look": "plate",
+  "keep": true
+ },
+ "mysore-masala-dosa": {
+  "src": [
+   "vj:menu-010-mysore-masala-dosa"
+  ],
+  "look": "plate",
+  "mid": 0.8,
+  "top": 1,
+  "colour": 1.12
+ },
+ "paneer-biryani": {
+  "src": [
+   "vj:paneer-biryani"
+  ],
+  "look": "plate"
+ },
+ "paneer-butter-masala": {
+  "src": [
+   "dinewise:paneer-butter-masala",
+   "Pexels License",
+   "",
+   "https://www.pexels.com/photo/11115801/"
+  ],
+  "look": "plate"
+ },
+ "pani-puri": {
+  "src": [
+   "saffron:menu-pani-puri",
+   "Unsplash License",
+   "Rimsha Noor",
+   "https://unsplash.com/photos/ojbPCoo4I20"
+  ],
+  "look": "plate"
+ },
+ "pav-bhaji": {
+  "src": [
+   "dinewise:pav-bhaji",
+   "Pexels License",
+   "",
+   "https://www.pexels.com/photo/5410400/"
+  ],
+  "look": "plate",
+  "keep": true
+ },
+ "prawn-curry": {
+  "src": [
+   "vj:shrimp-curry"
+  ],
+  "look": "bowl",
+  "oval": [
+   0.5,
+   0.48,
+   0.265
+  ]
+ },
+ "rasmalai": {
+  "src": [
+   "dinewise:rasmalai",
+   "Pexels License",
+   "",
+   "https://www.pexels.com/photo/39973385/"
+  ],
+  "look": "plate"
+ },
+ "rava-upma": {
+  "src": [
+   "replate:upma"
+  ],
+  "look": "bowl",
+  "oval": [
+   0.3,
+   0.35,
+   0.24
+  ],
+  "mid": 0.36,
+  "white": 4
+ },
+ "rogan-josh": {
+  "src": [
+   "dinewise:mutton-rogan-josh",
+   "Pexels License",
+   "",
+   "https://www.pexels.com/photo/9609846/"
+  ],
+  "look": "plate"
+ },
+ "schezwan-fried-rice": {
+  "src": [
+   "vj:fried-rice"
+  ],
+  "look": "bowl",
+  "oval": [
+   0.5,
+   0.53,
+   0.27
+  ]
+ },
+ "sprouts-chaat": {
+  "src": [
+   "replate:moong_salad"
+  ],
+  "look": "bowl",
+  "oval": [
+   0.5,
+   0.5,
+   0.42
+  ]
+ },
+ "vada-pav": {
+  "src": [
+   "dishcover:vada-pav"
+  ],
+  "look": "plate"
+ },
+ "veg-dum-biryani": {
+  "src": [
+   "vj:veg-biryani"
+  ],
+  "look": "bowl",
+  "oval": [
+   0.385,
+   0.52,
+   0.225
+  ]
+ },
+ "veg-hakka-noodles": {
+  "src": [
+   "vj:noodles"
+  ],
+  "look": "bowl",
+  "oval": [
+   0.5,
+   0.55,
+   0.3
+  ]
+ },
+ "veg-manchurian": {
+  "src": [
+   "vj:menu-036-veg-manchurian"
+  ],
+  "look": "bowl",
+  "oval": [
+   0.52,
+   0.5,
+   0.36
+  ]
+ },
+ "veg-thali": {
+  "src": [
+   "dinewise:tadka-lane-thali",
+   "Pexels License",
+   "",
+   "https://www.pexels.com/photo/36885763/"
+  ],
+  "look": "plate",
+  "keep": true
+ },
+ "scene:thali-table": {
+  "src": [
+   "saffron:hero-thali-1920",
+   "Unsplash License",
+   "Outcast India",
+   "https://unsplash.com/photos/aVCyDXjU5rs"
+  ]
+ },
+ "scene:spices": {
+  "src": [
+   "saffron:gallery-spices",
+   "Unsplash License",
+   "Anju Ravindranath",
+   "https://unsplash.com/photos/Nihdo084Yos"
+  ]
+ },
+ "scene:chai-pour": {
+  "src": [
+   "saffron:menu-masala-chai",
+   "Unsplash License",
+   "AJOY DAS",
+   "https://unsplash.com/photos/gXYwwTQ_tZw"
+  ]
+ },
+ "scene:dining-room": {
+  "src": [
+   "saffron:gallery-dining-room",
+   "Unsplash License",
+   "takahiro taguchi",
+   "https://unsplash.com/photos/8l_RuuZrOyY"
+  ]
+ },
+ "_text": {
+  "kung-pao-chicken": "no licensed photo found",
+  "egg-fried-rice": "no licensed photo found",
+  "grilled-chicken-bowl": "no licensed photo found",
+  "quinoa-salad": "no licensed photo found",
+  "fruit-custard": "no licensed photo found",
+  "crab-masala": "no licensed photo found",
+  "fish-fry": "the only photo was out of focus",
+  "chicken-kathi-roll": "the photo showed a vegetable roll",
+  "paneer-tikka-salad": "the photo showed skewers, not a salad",
+  "peanut-chikki": "the photo was too blurry"
+ }
 }

@@ -1,4 +1,5 @@
 "use client";
+import { sceneUrl } from "@/lib/photos";
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -28,7 +29,7 @@ function Steps({ me }: { me: Profile }) {
   return (
     <div className="lg:grid lg:min-h-[calc(100dvh-4.25rem)] lg:grid-cols-[2fr_3fr]">
       <div aria-hidden className="grain relative h-36 overflow-hidden bg-raised lg:h-auto">
-        <AnimatePresence initial={false}><motion.img key={step} src={`/scenes/${SCENES[step]}.webp`} alt="" className="absolute inset-0 size-full object-cover" initial={{ opacity: 0, scale: 1.08 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: .8, ease: [.22, .8, .2, 1] }} /></AnimatePresence>
+        <AnimatePresence initial={false}><motion.img key={step} src={sceneUrl(SCENES[step]!)} alt="" className="absolute inset-0 size-full object-cover" initial={{ opacity: 0, scale: 1.08 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: .8, ease: [.22, .8, .2, 1] }} /></AnimatePresence>
         <div className="absolute inset-0 bg-gradient-to-t from-coal via-coal/20 to-transparent lg:bg-gradient-to-l" />
       </div>
       <form onSubmit={(e) => { e.preventDefault(); if (last) void finish(); else setStep(step + 1); }} className="mx-auto flex w-full max-w-2xl flex-col justify-center px-4 py-10 sm:px-10">

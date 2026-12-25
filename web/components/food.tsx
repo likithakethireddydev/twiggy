@@ -1,13 +1,18 @@
 import { Flame, Star } from "lucide-react";
-import { baseName, cn, hasPhoto, slug } from "@/lib/utils";
+import { dishUrl } from "@/lib/photos";
+import { baseName, cn, hasPhoto } from "@/lib/utils";
 
-/** A real photograph of the dish. Without a verified one, its name is set over spices: honest, and never a wrong picture. */
-export function DishPhoto({ name, className, large, eager, alt = "" }: { name: string; className?: string; large?: boolean; eager?: boolean; alt?: string }) {
-  if (hasPhoto(name)) return <img src={`/food/${slug(name)}${large ? "" : "-sm"}.webp`} alt={alt} loading={eager ? "eager" : "lazy"} decoding="async" className={cn("bg-raised object-cover", className)} />;
+/** How wide a photo is drawn in each place, so the browser fetches a file that stays sharp there and no larger. */
+const SIZES = { thumb: "8rem", card: "(min-width: 1024px) 26rem, (min-width: 640px) 46vw, 92vw", panel: "(min-width: 1024px) 34rem, 92vw", full: "100vw" };
+/** A photograph of the dish from the registry. Dishes without a trustworthy one get their name set in type instead: never a wrong picture. */
+export function DishPhoto({ name, className, frame = "thumb", tall, eager, alt = "" }: { name: string; className?: string; frame?: keyof typeof SIZES; tall?: boolean; eager?: boolean; alt?: string }) {
+  const common = { alt, loading: eager ? "eager" as const : "lazy" as const, decoding: "async" as const, className: cn("bg-raised object-cover", className) };
+  if (hasPhoto(name)) return tall ? <img src={dishUrl(name, "p")} {...common} /> : <img src={dishUrl(name, "m")} srcSet={`${dishUrl(name, "s")} 480w, ${dishUrl(name, "m")} 960w, ${dishUrl(name, "l")} 1600w`} sizes={SIZES[frame]} {...common} />;
   return (
-    <span aria-hidden={!alt} className={cn("@container relative grid place-items-center overflow-hidden bg-raised", className)}>
-      <img src="/scenes/spices.webp" alt="" loading="lazy" className="absolute inset-0 size-full scale-125 object-cover opacity-35" />
-      <span className="heading relative px-[8%] text-center text-[clamp(.55rem,11cqw,2.4rem)] text-[#f5ecdd]">{baseName(name)}</span>
+    <span aria-hidden={!alt} className={cn("@container relative isolate grid place-items-center overflow-hidden bg-[#1b1511]", className)}>
+      <span className="absolute inset-0 -z-10 bg-[radial-gradient(75%_75%_at_32%_28%,#4a2c1a,transparent_75%)]" />
+      <span className="absolute inset-[5cqw] rounded-[2cqw] border border-brass/25" />
+      <span className="heading relative px-[11cqw] text-center text-[clamp(.5rem,10.5cqw,3rem)] leading-[1.08] text-[#f5ecdd]">{baseName(name)}</span>
     </span>
   );
 }

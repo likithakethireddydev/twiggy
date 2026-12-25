@@ -1,3 +1,4 @@
+import { sceneUrl } from "@/lib/photos";
 import Link from "next/link";
 import { Counter } from "@/components/home/counter";
 import { Cuisines } from "@/components/home/cuisines";
@@ -13,7 +14,7 @@ export default function Home() {
       <main>
         <Hero /><Cuisines /><Counter /><GenieIntro /><Popular />
         <section className="relative isolate overflow-hidden">
-          <img src="/scenes/thali-table.webp" alt="A table laid with curries, rice and thalis" loading="lazy" className="absolute inset-0 -z-10 size-full object-cover" /><div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-coal via-coal/75 to-coal/10" /><div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-40 bg-gradient-to-b from-coal to-transparent" />
+          <img src={sceneUrl("thali-table")} alt="A table laid with curries, rice and thalis" loading="lazy" className="absolute inset-0 -z-10 size-full object-cover" /><div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-coal via-coal/75 to-coal/10" /><div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-40 bg-gradient-to-b from-coal to-transparent" />
           <div className="mx-auto max-w-[88rem] px-4 py-32 sm:px-8 lg:py-48">
             <h2 className="display max-w-[13ch] text-[clamp(2.6rem,5.6vw,5rem)]">The table's laid. What are you having?</h2>
             <div className="mt-8 flex flex-wrap gap-3"><Button asChild size="lg"><Link href="/genie">Ask Genie</Link></Button><Button asChild size="lg" variant="outline" className="border-ivory/40"><Link href="/restaurants">See restaurants</Link></Button></div>

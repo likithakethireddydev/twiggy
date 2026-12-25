@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ShoppingBag, UserRound } from "lucide-react";
 import { useEffect } from "react";
 import { useCart, useMe } from "@/lib/api";
+import { sceneUrl } from "@/lib/photos";
 import { cn } from "@/lib/utils";
 import { DishPhoto } from "./food";
 import { Button } from "./ui/button";
@@ -56,7 +57,7 @@ export function Page({ children, className, wide, bare, flush, scene }: { childr
   return (
     <>
       <Header />
-      {scene && <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[34rem] overflow-hidden"><img src={scene} alt="" className="size-full object-cover opacity-30 blur-[2px]" /><div className="absolute inset-0 bg-gradient-to-b from-ground/40 via-ground/70 to-ground" /></div>}
+      {scene && <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[34rem] overflow-hidden"><img src={sceneUrl(scene)} alt="" className="size-full object-cover opacity-30 blur-[2px]" /><div className="absolute inset-0 bg-gradient-to-b from-ground/40 via-ground/70 to-ground" /></div>}
       {bare ? (me?.onboarded ? children : null) : <main className={cn(flush ? "pb-28 sm:pb-20" : "mx-auto px-4 pb-28 pt-10 sm:px-8 sm:pb-20", !flush && (wide ? "max-w-[88rem]" : "max-w-4xl"), className)}>{me && (me.onboarded || path === "/onboarding") ? children : <div className="h-64" aria-busy="true" />}</main>}
       {!bare && path !== "/onboarding" && <TabBar />}
     </>

@@ -64,6 +64,13 @@ export interface SearchResult {
   applied: { city: string; diet: Diet; avoid_allergens: string[] };
 }
 
+let foods: Set<string> | null = null;
+/** Whether every word names something on a menu, in any city. The catalogue doesn't change while the server runs. */
+async function areFoods(db: Db, words: string[]) {
+  foods ??= new Set((await rows<{ name: string }>(db, "select distinct split_part(name, ' (', 1) as name from dishes union select distinct cuisine from restaurants")).flatMap((r) => tokens(r.name)));
+  return words.every((w) => foods!.has(w));
+}
+
 export async function searchRestaurants(db: Db, profile: Profile, input: SearchInput): Promise<SearchResult> {
   const needs = tighten(profile, { diet: input.diet ?? (input.veg_only ? "veg" : undefined), allergens: input.avoid_allergens });
   const restaurants = await rows<RestaurantRow>(db,
@@ -90,7 +97,8 @@ export async function searchRestaurants(db: Db, profile: Profile, input: SearchI
       const hits = (byRestaurant.get(r.id) ?? []).filter((d) => dishMatches(r, d));
       if (hits.length) matched.set(r.id, hits);
     }
-  if (!matched.size) for (const r of named) matched.set(r.id, byRestaurant.get(r.id) ?? []);
+  // A city can have no biryani and still have "Biryani Express". Someone asking for biryani wants the food, so say there is none.
+  if (!matched.size && !(words.length && !isExactName && await areFoods(db, words))) for (const r of named) matched.set(r.id, byRestaurant.get(r.id) ?? []);
 
   const reasons = new Set<string>();
   const closed: string[] = [];

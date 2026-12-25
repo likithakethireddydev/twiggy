@@ -1,14 +1,12 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import credits from "./photo-credits.json";
+export { hasPhoto, slug } from "./photos";
 export const cn = (...v: ClassValue[]) => twMerge(clsx(v));
 export const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
-export const slug = (dish: string) => dish.split(" (")[0]!.toLowerCase().replace(/[^a-z]+/g, "-");
-/** Dishes with a verified, licensed photograph. Add one in art/photos.json and it appears everywhere. */
-const PHOTOS = new Set(credits.map((c) => c.slug));
-export const hasPhoto = (dish: string) => PHOTOS.has(slug(dish));
 export const baseName = (dish: string) => dish.split(" (")[0]!;
-export const variant = (dish: string) => dish.match(/\(([^)]+)\)$/)?.[1] ?? "Classic";
+/** The dataset's own label: "Lemon Rice (Coastal) (Combo)" gives "Coastal, Combo". Empty when it has none. */
+export const variant = (dish: string) => [...dish.matchAll(/\(([^)]+)\)/g)].map((m) => m[1]).join(", ");
+export const SPICE = ["Not spicy", "Mild", "Medium", "Spicy", "Hot", "Very hot"];
 export const allergenName = (a: string) => ({ tree_nut: "Tree nuts", peanut: "Peanuts", egg: "Egg" })[a] ?? a[0]!.toUpperCase() + a.slice(1).replaceAll("_", " ");
 export const DIET_LABEL = { veg: "Vegetarian", jain: "Jain", eggetarian: "Eggetarian", nonveg: "Everything" } as const;
 /** The dish that stands for each cuisine, and a line about it. */

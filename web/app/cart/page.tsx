@@ -36,4 +36,4 @@ function CartView() {
     </>
   );
 }
-export default function CartPage() { return <Page className="max-w-6xl" scene="/scenes/spices.webp"><CartView /></Page>; }
+export default function CartPage() { return <Page className="max-w-6xl" scene="spices"><CartView /></Page>; }

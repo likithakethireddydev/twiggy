@@ -28,7 +28,7 @@ export function Cuisines() {
         <div className="flex w-[78vw] max-w-md shrink-0 snap-start flex-col justify-center lg:w-[27rem] lg:max-w-none"><h2 id="cuisines" className="display text-[clamp(2.4rem,4.6vw,4.2rem)]">Eight kitchens, one long table</h2><p className="mt-5 max-w-[36ch] text-lg text-muted">120 restaurants across Bengaluru, Mumbai, Delhi, Hyderabad, Chennai and Pune. Walk along it.</p></div>
         {Object.entries(CUISINE).map(([name, { dish, line }], i) => (
           <Link key={name} href={`/restaurants?cuisine=${encodeURIComponent(name)}`} draggable={false} className={cn("group relative block shrink-0 snap-start overflow-hidden rounded-[4px] max-lg:h-[62svh]! max-lg:w-[72vw]! max-lg:self-center max-lg:max-w-sm", SHAPE[i])}>
-            <div data-inner className="absolute inset-y-0 -inset-x-[12%]"><DishPhoto name={dish} large className="size-full transition-transform duration-[1200ms] ease-(--ease-pour) group-hover:scale-[1.05]" /></div>
+            <div data-inner className="absolute inset-y-0 -inset-x-[12%]"><DishPhoto name={dish} tall={i !== 3 && i !== 6} frame="panel" className="size-full transition-transform duration-[1200ms] ease-(--ease-pour) group-hover:scale-[1.05]" /></div>
             <div className="absolute inset-0 bg-gradient-to-t from-coal/95 via-coal/15 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-6"><h3 className="heading text-[2rem]">{name}</h3><p className="mt-1 text-ivory/80">{line}</p></div>
           </Link>

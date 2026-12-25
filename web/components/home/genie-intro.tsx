@@ -1,4 +1,5 @@
 "use client";
+import { sceneUrl } from "@/lib/photos";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -28,7 +29,7 @@ export function GenieIntro() {
   return (
     <section ref={root} aria-labelledby="genie" className="relative bg-coal">
       <div data-stage className="relative overflow-hidden lg:h-svh">
-        <img src="/scenes/chai-pour.webp" alt="" aria-hidden className="absolute inset-0 size-full object-cover opacity-[.16] blur-sm" />
+        <img src={sceneUrl("chai-pour")} alt="" aria-hidden className="absolute inset-0 size-full object-cover opacity-[.16] blur-sm" />
         <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-coal via-coal/80 to-coal/50" />
         <GenieWisp className="absolute bottom-[-6%] left-[17%] h-[95%] w-[62%] opacity-80 max-lg:opacity-55 max-lg:left-[38%] max-lg:top-0 max-lg:h-[34rem] max-lg:w-[90%]" busy />
         <div className="relative mx-auto grid h-full max-w-[88rem] items-center gap-12 px-4 py-24 sm:px-8 lg:grid-cols-2 lg:gap-20 lg:py-0">
@@ -36,7 +37,7 @@ export function GenieIntro() {
           <figure className="mx-auto w-full max-w-md lg:mr-[6%]">
             <p data-say className="ml-auto w-fit max-w-[90%] rounded-3xl rounded-br-md bg-raised px-5 py-3 text-lg">Something spicy under ₹300, here in 30 minutes. No peanuts.</p>
             <ol className="my-6 space-y-3 pl-1">{STEPS.map(([a, b]) => <li key={a} data-step className="flex gap-3"><span data-tick className="mt-1 grid size-5 shrink-0 place-items-center rounded-full bg-leaf text-coal"><Check size={13} strokeWidth={3} /></span><span><span className="block">{a}</span><span className="block text-muted">{b}</span></span></li>)}</ol>
-            <div data-slip className="paper slip shadow-lift"><div className="h-36 overflow-hidden"><div data-photo className="size-full"><DishPhoto name="Kadai Paneer" large className="size-full object-[50%_60%]" /></div></div><div className="px-5 pt-4"><p className="flex items-center gap-2 text-lg"><VegMark type="veg" />Kadai Paneer</p><p data-wait className="mt-3 flex items-center justify-between border-t border-dashed border-line pt-3"><span className="font-serif text-xl">Shall I place this order?</span><span className="rounded-full bg-ember px-4 py-1.5 text-ivory">Yes</span></p></div></div>
+            <div data-slip className="paper slip shadow-lift"><div className="h-36 overflow-hidden"><div data-photo className="size-full"><DishPhoto name="Kadai Paneer" frame="panel" className="size-full object-[50%_60%]" /></div></div><div className="px-5 pt-4"><p className="flex items-center gap-2 text-lg"><VegMark type="veg" />Kadai Paneer</p><p data-wait className="mt-3 flex items-center justify-between border-t border-dashed border-line pt-3"><span className="font-serif text-xl">Shall I place this order?</span><span className="rounded-full bg-ember px-4 py-1.5 text-ivory">Yes</span></p></div></div>
             <figcaption data-wait className="mt-3 text-center text-muted">An example. Genie works from live menus.</figcaption>
           </figure>
         </div>

@@ -58,7 +58,7 @@ function Discover() {
       {browsing && !!ideas?.picks.length && (
         <section className="mt-14" aria-labelledby="ideas">
           <div className="flex flex-wrap items-end justify-between gap-4"><h2 id="ideas" className="heading text-[clamp(1.7rem,2.6vw,2.3rem)]">{ideas.reason}</h2><Link href="/genie" className="text-brass underline underline-offset-4">Ask Genie for something else</Link></div>
-          <ul className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-[1.7fr_1fr_1fr_1.25fr]">{ideas.picks.map(({ dish, restaurant }) => <li key={dish.id}><Tilt className="rounded-xl"><Link href={`/restaurants/${restaurant.id}#${dish.id}`} className="relative block h-60 overflow-hidden rounded-xl lg:h-72"><DishPhoto name={dish.name} large className="size-full" /><span aria-hidden className="absolute inset-0 bg-gradient-to-t from-coal/95 via-coal/15 to-transparent" /><span className="absolute inset-x-4 bottom-3.5 block"><span className="heading block text-[1.35rem]">{dish.name}</span><span className="mt-0.5 flex justify-between gap-2 text-ivory/80"><span className="truncate">{restaurant.name}</span><span className="figure text-ivory">{rupees(dish.price)}</span></span></span></Link></Tilt></li>)}</ul>
+          <ul className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">{ideas.picks.map(({ dish, restaurant }) => <li key={dish.id}><Tilt className="h-full overflow-hidden rounded-xl bg-surface"><Link href={`/restaurants/${restaurant.id}#${dish.id}`} className="block"><DishPhoto name={dish.name} frame="card" className="aspect-[4/3] w-full" /><span className="block p-4"><span className="heading block text-[1.3rem] leading-tight">{dish.name}</span><span className="mt-1.5 flex justify-between gap-2 text-muted"><span className="truncate">{restaurant.name}</span><span className="figure text-ink">{rupees(dish.price)}</span></span></span></Link></Tilt></li>)}</ul>
         </section>
       )}
 
@@ -66,23 +66,23 @@ function Discover() {
         : data.results.length ? (
           <>
             <h2 className="heading mb-5 mt-14 text-[clamp(1.7rem,2.6vw,2.3rem)]">{cuisine ?? "All kitchens"} <span className="figure text-lg text-muted">{data.total_restaurants}</span></h2>
-            <ul className="grid gap-x-6 gap-y-11 sm:grid-cols-2 lg:grid-cols-6">
+            <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
               <AnimatePresence mode="popLayout" initial={false}>
-                {data.results.map((r, i) => { const lead = i % 5 < 2; return (
-                  <motion.li key={r.id} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .3 }} className={lead ? "lg:col-span-3" : "lg:col-span-2"}>
-                    <Link href={`/restaurants/${r.id}`} className={cn("group block", !r.is_open && "opacity-55 grayscale")}>
-                      <Tilt max={4} className="overflow-hidden rounded-xl"><Reveal><DishPhoto name={cover.get(r.id) ?? r.cuisine} large className={cn("w-full transition-transform duration-[900ms] ease-(--ease-pour) group-hover:scale-[1.04]", lead ? "aspect-[16/10]" : "aspect-[4/3]")} /></Reveal>{!r.is_open && <span className="absolute left-4 top-4 rounded-full bg-coal/85 px-3 py-1">Closed</span>}</Tilt>
-                      <div className="mt-4 flex items-baseline justify-between gap-4"><h3 className={cn("heading group-hover:text-brass", lead ? "text-[1.8rem]" : "text-2xl")}>{r.name}</h3><Rating value={r.rating} className="text-lg" /></div>
-                      <p className="mt-0.5 flex flex-wrap gap-x-4 text-muted"><span>{r.cuisine}</span><span className="figure">{Math.min(...r.dishes.map((d) => d.eta_minutes))} min</span><span className="figure">{r.distance_km} km</span></p>
-                      <ul className="mt-3 space-y-1 border-t border-line pt-3">{r.dishes.slice(0, 2).map((d) => <li key={d.id} className="flex items-center gap-2"><VegMark type={d.veg_type} /><span className="truncate">{d.name}</span><span className="figure ml-auto">{rupees(d.price)}</span></li>)}</ul>
-                      <p className="mt-2 text-muted">{r.matching_dish_count} {r.matching_dish_count === 1 ? "dish" : "dishes"} for you</p>
+                {data.results.map((r) => { const face = cover.get(r.id) ?? r.cuisine, from = Math.min(...r.dishes.map((d) => d.price)); return (
+                  <motion.li key={r.id} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .3 }}>
+                    <Link href={`/restaurants/${r.id}`} className="group block">
+                      <Tilt max={4} className="overflow-hidden rounded-xl"><Reveal><DishPhoto name={face} frame="card" className={cn("aspect-[4/3] w-full transition-transform duration-[900ms] ease-(--ease-pour) group-hover:scale-[1.04]", !r.is_open && "opacity-45 grayscale")} /></Reveal>{!r.is_open && <span className="absolute left-4 top-4 rounded-full bg-coal/90 px-3 py-1">Closed now</span>}</Tilt>
+                      <div className="mt-4 flex items-baseline justify-between gap-4"><h3 className="heading truncate text-[1.6rem] group-hover:text-brass">{r.name}</h3><Rating value={r.rating} className="text-lg" /></div>
+                      <p className="mt-1 flex justify-between gap-4 text-ivory/85"><span>{r.cuisine}</span><span className="figure">{Math.min(...r.dishes.map((d) => d.eta_minutes))} min</span></p>
+                      <p className="mt-0.5 flex justify-between gap-4 text-muted"><span>{r.matching_dish_count} {r.matching_dish_count === 1 ? "dish" : "dishes"} for you</span><span className="figure">from {rupees(from)}</span></p>
                     </Link>
                   </motion.li>); })}
               </AnimatePresence>
             </ul>
+            <p className="mt-10 text-muted">Photos show a dish each place serves, not the restaurant's own plate.</p>
           </>
         ) : <Empty dish="pani-puri" title="Nothing matches that"><p className="max-w-md text-muted">{data.withheld.dish_count ? `There are ${data.withheld.dish_count} matching dishes in ${me?.city}, but each one ${data.withheld.reasons.join(" or ")}.` : `No open kitchen in ${me?.city} has it. Try another dish, or ask Genie for something close.`}</p><Button variant="outline" onClick={() => { setText(""); router.replace(path); }}>Clear search</Button></Empty>}
     </>
   );
 }
-export default function RestaurantsPage() { return <Page wide scene="/scenes/dining-room.webp"><Suspense><Discover /></Suspense></Page>; }
+export default function RestaurantsPage() { return <Page wide scene="dining-room"><Suspense><Discover /></Suspense></Page>; }

@@ -1,4 +1,5 @@
 "use client";
+import { sceneUrl } from "@/lib/photos";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { DishPhoto, Spice, VegMark } from "@/components/food";
@@ -19,7 +20,7 @@ export default function GroupPage() {
   if (error) return <main className="mx-auto max-w-xl px-5 py-10"><Logo /><h1 className="heading mt-24 text-3xl">{error.message}</h1></main>;
   if (!data) return <div className="h-dvh" aria-busy="true" />;
   return (
-    <main className="relative mx-auto max-w-5xl px-4 pb-20 pt-6 sm:px-6"><img src="/scenes/curry-naan.webp" alt="" aria-hidden className="fixed inset-x-0 top-0 -z-10 h-[70svh] w-full object-cover opacity-25 [mask-image:linear-gradient(#000,transparent)]" /><Logo />
+    <main className="relative mx-auto max-w-5xl px-4 pb-20 pt-6 sm:px-6"><img src={sceneUrl("thali-table")} alt="" aria-hidden className="fixed inset-x-0 top-0 -z-10 h-[70svh] w-full object-cover opacity-25 [mask-image:linear-gradient(#000,transparent)]" /><Logo />
       <h1 className="display mt-16 max-w-[18ch] text-[clamp(2.4rem,6vw,4.2rem)]">{data.host} is ordering{data.restaurant ? ` from ${data.restaurant.name}` : ""}</h1><p className="mt-4 text-lg text-muted">Add what you'd like before {time(data.expires_at)}. {data.host} will place the order.</p>
       {!joined ? (
         <form onSubmit={(e) => { e.preventDefault(); setJoined(true); }} className="mt-10 max-w-xl space-y-7"><label className="block text-lg font-medium">Your name<input required maxLength={30} value={name} onChange={(e) => setName(e.target.value)} className="field mt-2 font-normal" /></label>

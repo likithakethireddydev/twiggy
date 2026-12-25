@@ -1,50 +1,69 @@
 "use client";
 import { motion, useReducedMotion } from "framer-motion";
+import { Bike, Check, ChefHat, House, ReceiptText, Store, X } from "lucide-react";
 import { api, type Order, type Status } from "@/lib/api";
 import { cn, time } from "@/lib/utils";
 import { useToast } from "./toast";
 import { Button } from "./ui/button";
 
 export const STEPS: [Status, string, string][] = [
-  ["PLACED", "Placed", "Waiting for the restaurant to accept"], ["ACCEPTED", "Accepted", "The kitchen has your order"], ["PREPARING", "Cooking", "It's on the stove"],
-  ["OUT_FOR_DELIVERY", "On the way", "Your rider has it"], ["DELIVERED", "Delivered", "Enjoy your meal"],
+  ["PLACED", "Placed", "Waiting for the restaurant to accept"], ["ACCEPTED", "Accepted", "The kitchen has your order"], ["PREPARING", "Preparing", "Your food is being cooked"],
+  ["OUT_FOR_DELIVERY", "Out for delivery", "Your order has left the kitchen"], ["DELIVERED", "Delivered", "Enjoy your meal"],
 ];
+const ICONS = [ReceiptText, Store, ChefHat, Bike, House];
 export const stepOf = (s: Status) => STEPS.findIndex(([id]) => id === s);
-const ROUTE = "M28 118 C 90 118 84 40 150 40 S 214 126 286 126 S 350 52 412 52";
+export const isLive = (o: Order) => o.status !== "DELIVERED" && o.status !== "CANCELLED";
+export const statusName = (o: Order) => (o.status === "CANCELLED" ? "Order cancelled" : STEPS[stepOf(o.status)]![1]);
+export const arrival = (o: Order) => time(new Date(new Date(o.placed_at).getTime() + o.eta_minutes * 60_000).toISOString());
 
-/** The road from kitchen to door. The scooter's place on it is the order's real progress. */
-export function RouteMap({ order, className }: { order: Order; className?: string }) {
-  const still = useReducedMotion();
-  const gone = order.status === "CANCELLED", at = gone ? 0 : .13 + order.progress * .75; // stops short of both markers so neither is covered
-  const moving = !gone && order.status !== "DELIVERED";
+/** The five real states of an order. What's lit, and the times, come from the server's own event log. */
+export function Progress({ order, compact }: { order: Order; compact?: boolean }) {
+  const still = useReducedMotion(), now = stepOf(order.status), gone = order.status === "CANCELLED";
+  const reached = gone ? order.timeline.filter((t) => t.status !== "CANCELLED").length - 1 : now;
   return (
-    <svg viewBox="0 0 440 160" className={cn("w-full", className)} role="img" aria-label={gone ? "Order cancelled" : `Order is ${STEPS[stepOf(order.status)]![1].toLowerCase()}`}>
-      <path d={ROUTE} fill="none" stroke="#f5ecdd" strokeOpacity=".28" strokeWidth="9" strokeLinecap="round" />
-      <motion.path d={ROUTE} fill="none" stroke="#dcae67" strokeWidth="9" strokeLinecap="round" initial={false} animate={{ pathLength: Math.max(at, .001) }} transition={{ duration: still ? 0 : 1.6, ease: "easeInOut" }} />
-      <g transform="translate(28 118)" fill="#f5ecdd"><circle r="17" /><path d="M-8 3h16v3H-8zM-6 1a6 6 0 0 1 12 0zM-1.200-7h2.400v3h-2.400z" fill="#5c1f04" /></g>
-      <g transform="translate(412 52)" fill="#f5ecdd"><circle r="17" /><path d="M-8 0 0-8 8 0v8H2.500V2.500h-5V8H-8z" fill="#5c1f04" /></g>
-      {!gone && <motion.g initial={false} animate={{ offsetDistance: `${at * 100}%` }} transition={{ duration: still ? 0 : 1.6, ease: "easeInOut" }} style={{ offsetPath: `path("${ROUTE}")`, offsetRotate: "0deg" }}>
-        <motion.g animate={moving && !still ? { y: [0, -1.6, 0] } : {}} transition={{ duration: .5, repeat: Infinity }}>
-          <g transform="translate(-24 -36)" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="9" cy="33" r="6.500" fill="#14100d" stroke="#f5ecdd" strokeWidth="2" /><circle cx="9" cy="33" r="2.200" fill="#f5ecdd" /><circle cx="40" cy="33" r="6.500" fill="#14100d" stroke="#f5ecdd" strokeWidth="2" /><circle cx="40" cy="33" r="2.200" fill="#f5ecdd" />
-            <path d="M3 27c0-5 4-8 10-8h7l3 7h7l5-17" fill="none" stroke="#f5ecdd" strokeWidth="5" /><path d="M35 9h6M36 13l4 14" fill="none" stroke="#f5ecdd" strokeWidth="3.500" />
-            <rect x="1" y="1" width="17" height="15" rx="2.500" fill="#f5ecdd" stroke="#14100d" strokeWidth="1.500" /><path d="M9.500 12.500V8M9.300 8.500C7 9 5.200 7.800 4.800 5.500 7.200 5 9 6 9.300 8.500ZM9.700 8.500C12 9 13.800 7.800 14.200 5.500 11.800 5 10 6 9.700 8.500Z" fill="#b9470c" stroke="#b9470c" strokeWidth="1" />
-          </g>
-        </motion.g>
-      </motion.g>}
-    </svg>
-  );
-}
-export function Timeline({ order }: { order: Order }) {
-  if (order.status === "CANCELLED") return <p className="font-medium text-chilli">Cancelled at {time(order.timeline.at(-1)!.at)}. You weren't charged.</p>;
-  const now = stepOf(order.status);
-  return (
-    <ol className="space-y-4">
-      {STEPS.map(([id, name, note], i) => {
-        const at = order.timeline.find((t) => t.status === id)?.at;
-        return <li key={id} aria-current={i === now ? "step" : undefined} className={cn("grid grid-cols-[1.5rem_1fr_auto] gap-x-3", i > now && "text-muted/70")}><span className={cn("mt-1 size-4 rounded-full border-2", i <= now ? "border-brass bg-ember" : "border-line", i === now && now < 4 && "animate-[blink_1.4s_ease-in-out_infinite]")} /><span><span className="font-medium">{name}</span>{i === now && <span className="block text-muted">{note}</span>}</span>{at && <time dateTime={at} className="figure text-muted">{time(at)}</time>}</li>;
+    <ol aria-label="Order progress" className="grid grid-cols-5">
+      {STEPS.map(([id, name], i) => {
+        const Icon = gone && i === reached + 1 ? X : i < reached ? Check : ICONS[i]!, at = order.timeline.find((t) => t.status === id)?.at, on = i <= reached, current = !gone && i === now;
+        return (
+          <li key={id} aria-current={current ? "step" : undefined} className="relative flex flex-col items-center text-center">
+            {i > 0 && <span aria-hidden className={cn("absolute right-1/2 h-[3px] w-full bg-line", compact ? "top-[14.5px]" : "top-[22.5px]")}><motion.span className={cn("block h-full origin-left", gone ? "bg-muted" : "bg-brass")} initial={false} animate={{ scaleX: on ? 1 : 0 }} transition={{ duration: still ? 0 : .9, ease: "easeInOut" }} />{!gone && !still && i === now + 1 && <span className="absolute inset-0 animate-[seek_2s_ease-in-out_infinite] bg-gradient-to-r from-transparent via-brass to-transparent" />}</span>}
+            <span className={cn("relative z-10 grid place-items-center rounded-full border-2 transition-colors duration-700", compact ? "size-8" : "size-12", current ? "border-brass bg-brass text-coal" : on ? (gone ? "border-muted bg-surface text-muted" : "border-brass bg-surface text-brass") : "border-line bg-surface text-muted")}>
+              {current && isLive(order) && !still && <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-brass/40 [animation-duration:2s]" />}
+              <Icon size={compact ? 15 : 21} className="relative" aria-hidden />
+            </span>
+            <span className={cn("mt-2.5 px-1 leading-tight", compact ? cn("text-[.88rem]", !current && "max-sm:sr-only") : "max-sm:text-[.92rem]", current ? "text-ink" : "text-muted")}>{name}</span>
+            {!compact && <span className="figure mt-0.5 min-h-6 text-muted">{at ? <time dateTime={at}>{time(at)}</time> : ""}</span>}
+          </li>
+        );
       })}
     </ol>
+  );
+}
+
+const ROUTE = "M96 262 H188 Q200 262 200 250 V170 Q200 158 212 158 H372 Q384 158 384 146 V98 Q384 86 396 86 H548";
+/** How far along the drawn route each state sits. The server knows the state, not a position, so the bike only ever stops at these. */
+const STOP: Partial<Record<Status, number>> = { OUT_FOR_DELIVERY: .56, DELIVERED: 1 };
+/** An illustration of the trip, and labelled as one: nobody's location is being tracked. */
+export function RouteMap({ order, className }: { order: Order; className?: string }) {
+  const still = useReducedMotion(), at = STOP[order.status] ?? 0, riding = order.status === "OUT_FOR_DELIVERY", gone = order.status === "CANCELLED";
+  const move = { duration: still ? 0 : 2.4, ease: [.4, 0, .2, 1] as const };
+  return (
+    <figure className={cn("relative overflow-hidden rounded-2xl border border-line bg-[#191410]", className)}>
+      <svg viewBox="0 0 640 340" preserveAspectRatio="xMidYMid slice" className={cn("size-full transition-opacity", gone && "opacity-40")} role="img" aria-label={`Illustrated route from ${order.restaurant.name} to ${order.deliver_to.address}. ${statusName(order)}.`}>
+        <defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7" /></filter></defs>
+        <g fill="#241d17">{[[-20, -20, 98, 88], [96, -20, 86, 88], [218, -20, 148, 88], [402, -20, 128, 88], [566, -20, 100, 88], [-20, 104, 98, 36], [-20, 176, 98, 68], [96, 104, 86, 140], [218, 176, 148, 68], [218, 104, 62, 36], [298, 104, 68, 36], [402, 104, 128, 140], [566, 104, 100, 60], [566, 182, 100, 62], [-20, 280, 98, 90], [96, 280, 86, 90], [218, 262, 66, 108], [302, 262, 64, 108], [402, 262, 60, 108], [480, 262, 160, 40], [480, 320, 180, 50]].map(([x, y, w, h], i) => <rect key={i} x={x} y={y} width={w} height={h} rx="7" />)}</g>
+        <g fill="#222a1b"><rect x="218" y="176" width="148" height="68" rx="7" /><rect x="566" y="-20" width="100" height="88" rx="7" /></g>
+        <path d="M-10 322 C 120 300 180 352 330 330 S 560 300 660 318" stroke="#1b2a30" strokeWidth="17" fill="none" />
+        <path d={ROUTE} fill="none" stroke="#6b5a48" strokeWidth="5" strokeLinecap="round" strokeDasharray=".1 11" />
+        <motion.path d={ROUTE} fill="none" stroke="#dcae67" strokeOpacity=".5" strokeWidth="10" strokeLinecap="round" filter="url(#glow)" initial={false} animate={{ pathLength: at || .0001, opacity: at ? 1 : 0 }} transition={move} />
+        <motion.path d={ROUTE} fill="none" stroke="#dcae67" strokeWidth="5" strokeLinecap="round" initial={false} animate={{ pathLength: at || .0001, opacity: at ? 1 : 0 }} transition={move} />
+        {([[96, 262, Store], [548, 86, House]] as const).map(([x, y, Icon], i) => <g key={i} transform={`translate(${x} ${y})`}><circle r="21" fill="#f5ecdd" /><Icon x="-10.500" y="-10.500" width="21" height="21" color="#7a2d0e" /></g>)}
+        {riding && <motion.g initial={{ offsetDistance: still ? "56%" : "4%" }} animate={{ offsetDistance: "56%" }} transition={move} style={{ offsetPath: `path("${ROUTE}")`, offsetRotate: "0deg" }}><circle r="25" fill="#dcae67" opacity=".25">{!still && <animate attributeName="r" values="22;32;22" dur="2.4s" repeatCount="indefinite" />}</circle><circle r="19" fill="#b8461f" stroke="#f5ecdd" strokeWidth="2.500" /><Bike x="-10.500" y="-10.500" width="21" height="21" color="#f5ecdd" /></motion.g>}
+      </svg>
+      <span className="absolute bottom-4 left-4 hidden max-w-[46%] rounded-lg bg-coal/90 px-3 py-1.5 leading-tight sm:block">{order.restaurant.name}</span>
+      <span className="absolute right-4 top-4 hidden max-w-[46%] rounded-lg bg-coal/90 px-3 py-1.5 text-right leading-tight sm:block">{order.deliver_to.address}</span>
+      <figcaption className="absolute bottom-2 right-2 rounded-lg bg-coal/90 px-2.5 py-1 sm:bottom-4 sm:right-4 sm:px-3 sm:py-1.5 text-right leading-tight text-muted">Illustration, not live GPS</figcaption>
+    </figure>
   );
 }
 export function CancelOrder({ order, onChange, size = "md" }: { order: Order; onChange: (o: Order) => void; size?: "sm" | "md" }) {

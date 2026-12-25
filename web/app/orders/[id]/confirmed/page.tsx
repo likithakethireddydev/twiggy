@@ -16,7 +16,7 @@ function Confirmed() {
   if (!o) return <div className="h-96" aria-busy="true" />;
   return (
     <div className="grain relative isolate flex min-h-[calc(100dvh-4.25rem)] items-center overflow-hidden">
-      <motion.div aria-hidden className="absolute inset-0 -z-20" initial={still ? false : { scale: 1.22 }} animate={{ scale: 1.03 }} transition={{ duration: 3.2, ease: [.16, 1, .3, 1] }}><DishPhoto name={o.items[0]!.name} large eager className="size-full" /></motion.div>
+      <motion.div aria-hidden className="absolute inset-0 -z-20" initial={still ? false : { scale: 1.22 }} animate={{ scale: 1.03 }} transition={{ duration: 3.2, ease: [.16, 1, .3, 1] }}><DishPhoto name={o.items[0]!.name} frame="full" eager className="size-full" /></motion.div>
       <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-coal via-coal/75 to-coal/40 lg:bg-gradient-to-r lg:to-coal/10" />
       <div className="mx-auto grid w-full max-w-[88rem] items-center gap-12 px-4 py-16 sm:px-8 lg:grid-cols-[1.3fr_1fr]">
         <div><h1 className="display max-w-[10ch] text-[clamp(3rem,7vw,6rem)]">It's in the kitchen's hands</h1><p className="mt-6 max-w-[38ch] text-xl text-ivory/85">{o.restaurant.name} has your order. It should reach you in about {o.eta_minutes} minutes.</p><div className="mt-8 flex flex-wrap gap-3"><Button asChild size="lg"><Link href={`/orders/${o.id}`}>Track order</Link></Button><Button asChild size="lg" variant="outline" className="border-ivory/40"><Link href="/restaurants">Back to restaurants</Link></Button></div></div>
