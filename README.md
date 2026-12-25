@@ -16,6 +16,8 @@ Genie finds a dish, puts it in the cart, shows the total, and waits for a yes. T
 
 You need Node 22 and Docker (or any Postgres 15+).
 
+On Windows, open Docker Desktop and double-click `start-twiggy.bat`. Otherwise:
+
 ```sh
 cp .env.example .env            # set JWT_SECRET; add LLM_API_KEY to use a model
 docker compose up -d db

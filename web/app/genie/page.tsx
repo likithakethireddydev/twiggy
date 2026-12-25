@@ -72,6 +72,8 @@ function Workspace() {
   const side = <Side chats={chats} current={conversation} open={(id) => { setPanel(null); open(id).catch((e: Error) => toast(e.message, "bad")); }} fresh={() => { setPanel(null); reset(); input.current?.focus(); }} remove={async (id) => { await api(`/genie/conversations/${id}`, "DELETE"); if (id === conversation) reset(); void refresh(); }} />;
   const starters = [ideas?.usuals[0] && ["My usual", ideas.usuals[0].dish_name], ["Something spicy under ₹300 in 35 minutes", "Kadai Paneer"], ["Kuch halka khana hai", "Idli Sambar"], ["A dessert under ₹200", "Gulab Jamun"], ["Biryani for two under ₹900", "Veg Dum Biryani"]].filter(Boolean).slice(0, 4) as [string, string][];
   const still = useReducedMotion(), fresh = !messages.length;
+  const [roomy, setRoomy] = useState(false);
+  useEffect(() => setRoomy(matchMedia("(min-width: 640px)").matches), []);
   const mood = mic.listening ? "Listening" : busy ? "Working on it" : "Ready";
 
   return (
@@ -114,7 +116,7 @@ function Workspace() {
         <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="px-3 pb-3 pt-1 sm:px-8 sm:pb-6">
           <div className="mx-auto flex max-w-3xl items-end gap-1.5 rounded-[1.75rem] border border-line bg-field/90 p-1.5 shadow-lift backdrop-blur transition-colors focus-within:border-brass">
             <label htmlFor="say" className="sr-only">Message Genie</label>
-            <textarea id="say" ref={input} rows={1} value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} placeholder={mic.listening ? "Listening" : "Ask Genie"} className="min-w-0 flex-1 resize-none bg-transparent px-3 py-2 text-lg leading-snug focus:outline-none" />
+            <textarea id="say" ref={input} rows={1} value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} placeholder={mic.listening ? "Listening" : roomy ? "Tell Genie what you want" : "Ask Genie"} className="min-w-0 flex-1 resize-none bg-transparent px-3 py-2 text-lg leading-snug focus:outline-none" />
             {mic.supported && <><button type="button" onClick={() => setLang(lang === "en-IN" ? "hi-IN" : "en-IN")} className="h-10 rounded-lg px-2 font-medium text-muted hover:bg-raised" aria-label={`Voice language: ${lang === "en-IN" ? "English" : "Hindi"}. Tap to switch`}>{lang === "en-IN" ? "EN" : "हि"}</button>
               <Button variant={mic.listening ? "primary" : "ghost"} size="icon" onClick={mic.toggle} aria-pressed={mic.listening} aria-label={mic.listening ? "Stop listening" : "Speak your order"}>{mic.listening ? <Square size={17} /> : <Mic size={20} />}</Button></>}
             <Button variant="ghost" size="icon" onClick={() => { if (voice) speechSynthesis?.cancel(); setVoice(!voice); }} aria-pressed={voice} aria-label={voice ? "Stop reading replies aloud" : "Read replies aloud"}>{voice ? <Volume2 size={20} className="text-brass" /> : <VolumeX size={20} />}</Button>
