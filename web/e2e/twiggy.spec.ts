@@ -39,6 +39,7 @@ test("the tool trace opens, and a reload keeps the chat", async ({ page }) => {
   await page.goto("/genie?q=" + encodeURIComponent("masala dosa"));
   await page.getByRole("button", { name: /Used \d+ tools/ }).click();
   await expect(page.getByText("search_restaurants", { exact: true })).toBeVisible();
+  await expect(page.getByText("Shall I place this order?")).toBeVisible(); // the answer is complete, so it has been saved
   await page.reload();
   await page.getByRole("button", { name: "masala dosa", exact: true }).click();
   await expect(page.getByRole("region", { name: "Order preview" })).toBeVisible();
