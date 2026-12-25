@@ -7,11 +7,11 @@ async function join(page: Page, { diet = "Vegetarian", allergy = "Peanuts" as st
   await page.getByLabel("Password", { exact: true }).fill("correct horse");
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByText(diet, { exact: true }).click();
-  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   if (allergy) await page.getByRole("button", { name: allergy }).click();
-  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByLabel("City").selectOption(city);
-  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "₹500" }).click();
   await page.getByRole("button", { name: "Start ordering" }).click();
   await expect(page.getByRole("heading", { name: `Eating in ${city}` })).toBeVisible();
