@@ -11,6 +11,7 @@ The website uses this. Sign-up and login set an HTTP-only session cookie, and ev
 | `GET /api/options` | Cities, diets and labelled allergens |
 | `GET /api/restaurants` | Search. Takes the same filters as `search_restaurants`, as query parameters |
 | `GET /api/restaurants/:id` | Menu |
+| `GET /api/showcase` | Well-rated open kitchens for the homepage. No login needed |
 | `GET /api/suggestions` | Ideas from the time of day, weather and past orders |
 | `GET`, `POST`, `DELETE /api/cart` | View, change (same body as `add_to_cart`) or empty the cart |
 | `POST /api/orders/preview` | Returns a confirmation id |

@@ -16,9 +16,9 @@ export function Toaster({ children }: { children: React.ReactNode }) {
   return (
     <Context value={show}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-5 z-[60] flex justify-center">
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-20 sm:bottom-6 z-[60] flex justify-center">
         <AnimatePresence>
-          {toast && <motion.p key={toast.id} initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }} className={cn("max-w-lg rounded-xl px-5 py-3 font-medium text-malai shadow-lift", toast.tone === "bad" ? "bg-chilli" : "bg-charcoal")}>{toast.message}</motion.p>}
+          {toast && <motion.p key={toast.id} initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }} className={cn("max-w-lg rounded-xl px-5 py-3 font-medium shadow-lift", toast.tone === "bad" ? "border border-chilli/40 bg-chilliwash text-chilli" : "bg-ivory text-coal")}>{toast.message}</motion.p>}
         </AnimatePresence>
       </div>
     </Context>

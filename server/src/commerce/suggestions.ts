@@ -1,5 +1,5 @@
-import { pool } from "../db/pool.js";
-import { istMinutes, searchRestaurants, type SearchInput } from "./catalog.js";
+import { pool, rows } from "../db/pool.js";
+import { isOpen, istMinutes, searchRestaurants, type SearchInput } from "./catalog.js";
 import { CITIES } from "./geo.js";
 import { getUsuals } from "./orders.js";
 import type { Profile } from "./profile.js";
@@ -51,4 +51,15 @@ export async function getSuggestions(profile: Profile) {
     for (const r of results) picks.push({ dish: r.dishes[0]!, restaurant: { id: r.id, name: r.name } });
   }
   return { reason, meal, weather, usuals, picks: picks.slice(0, 4) };
+}
+
+/** The homepage's shop window, for visitors who haven't signed in: two well-rated open kitchens per city. No free text from restaurants. */
+export async function getShowcase() {
+  const list = await rows<{ id: string; name: string; city: string; cuisine: string; rating: number; is_open: boolean; open_hours: string; dish: string; price: number; veg_type: string }>(pool,
+    `select r.id, r.name, r.city, r.cuisine, r.rating, r.is_open, r.open_hours, d.name as dish, d.price, d.veg_type
+     from (select *, row_number() over (partition by city, cuisine order by rating desc, id) c, row_number() over (partition by city order by rating desc, id) n from restaurants where is_open) r
+     cross join lateral (select name, price, veg_type from dishes where restaurant_id = r.id order by rating desc, id limit 1) d
+     where r.c = 1 order by r.n, r.city`);
+  const perCity = new Map<string, number>();
+  return list.filter((r) => isOpen(r) && (perCity.set(r.city, (perCity.get(r.city) ?? 0) + 1), perCity.get(r.city)! <= 2)).map(({ is_open: _, open_hours: __, ...r }) => r);
 }

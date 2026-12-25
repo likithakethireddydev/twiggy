@@ -4,7 +4,7 @@ async function join(page: Page, { diet = "Vegetarian", allergy = "Peanuts" as st
   await page.goto("/signup");
   await page.getByLabel("Name").fill("Asha Rao");
   await page.getByLabel("Email").fill(`e2e-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`);
-  await page.getByLabel("Password").fill("correct horse");
+  await page.getByLabel("Password", { exact: true }).fill("correct horse");
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByText(diet, { exact: true }).click();
   await page.getByRole("button", { name: "Next" }).click();
@@ -104,9 +104,40 @@ test("log out, and protected pages send you to log in", async ({ page }) => {
   await expect(page).toHaveURL(/\/login\?next=%2Forders/);
 });
 
-test("the landing page: filters answer in words too @phone", async ({ page }) => {
+test("the hero: arrows, keys, dish names and dragging all agree", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Vegetarian" }).click();
-  await page.getByRole("button", { name: "No dairy" }).click();
-  await expect(page.getByText(/4 of these seven dishes are left/)).toBeVisible();
+  const dish = (name: string) => expect(page.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
+  await dish("Hyderabadi Biryani");
+  await page.getByRole("button", { name: "Next dish" }).click(); await dish("Masala Dosa");
+  await page.waitForTimeout(1300); await page.keyboard.press("ArrowRight"); await dish("Paneer Tikka");
+  await page.getByRole("button", { name: "Show Pav Bhaji" }).click(); await dish("Pav Bhaji");
+  await page.waitForTimeout(1300);
+  await page.mouse.move(600, 300); await page.mouse.down(); await page.mouse.move(1000, 300, { steps: 12 }); await page.mouse.up(); await dish("Rogan Josh");
+  await page.waitForTimeout(1300); await page.getByRole("link", { name: "Order this" }).click();
+  await expect(page).toHaveURL(/\/login\?next=%2Fgenie%3Fq%3Drogan/);
+});
+
+test("the homepage works without motion or 3D @phone", async ({ browser }) => {
+  const page = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
+  await page.addInitScript(() => { const real = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) { return kind.startsWith("webgl") ? null : (real as (...a: unknown[]) => unknown).call(this, kind, ...rest); } as never; });
+  const errors: string[] = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Next dish" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Masala Dosa" })).toBeVisible();
+  await page.getByRole("heading", { name: "Meet Genie" }).scrollIntoViewIfNeeded();
+  await expect(page.getByText("Shall I place this order?")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Restaurants" }).getByRole("link").first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("log in and sign up: mistakes are explained, and the password can be shown", async ({ page }) => {
+  await page.goto("/login?next=%2Fcart");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByText("Enter your email")).toBeVisible();
+  await page.getByLabel("Password", { exact: true }).fill("secret");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute("type", "text");
+  await page.getByRole("link", { name: "Create an account" }).click();
+  await expect(page).toHaveURL(/signup\?next=%2Fcart/);
+  await expect(page.getByRole("heading", { name: "Pull up a chair" })).toBeVisible();
 });

@@ -7,7 +7,7 @@ import { addAsGuest, closeGroupLink, createGroupLink, viewGroup } from "../comme
 import { DIETS, KNOWN_ALLERGENS } from "../commerce/guardrails.js";
 import { cancelOrder, getOrder, listOrders, placeOrder, previewOrder, reorder } from "../commerce/orders.js";
 import { getProfile, saveProfile } from "../commerce/profile.js";
-import { getSuggestions } from "../commerce/suggestions.js";
+import { getShowcase, getSuggestions } from "../commerce/suggestions.js";
 import { config } from "../config.js";
 import { pool, rows, transaction } from "../db/pool.js";
 import { TwiggyError } from "../errors.js";
@@ -88,6 +88,7 @@ export function createApp() {
   app.delete("/api/mcp-tokens/:id", route(async (req) => { await pool.query("update mcp_tokens set revoked_at = now() where id = $1 and user_id = $2", [z.uuid().parse(req.params.id), await user(req)]); return { ok: true }; }));
 
   /* ---------- catalogue ---------- */
+  app.get("/api/showcase", rateLimit(120), route(getShowcase));
   app.get("/api/restaurants", route(async (req) => searchRestaurants(pool, await me(req), SearchQuery.parse(req.query))));
   app.get("/api/restaurants/:id", route(async (req) => getMenu(pool, await me(req), { restaurant_id: param(req, "id") })));
   app.get("/api/suggestions", route(async (req) => getSuggestions(await me(req))));

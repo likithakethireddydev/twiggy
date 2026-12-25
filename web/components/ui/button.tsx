@@ -2,13 +2,13 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
 import { cn } from "@/lib/utils";
 
-const button = cva("inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-[10px] font-semibold transition-[background,color,transform,border-color] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0", {
+const button = cva("inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium transition-[background,color,border-color,opacity] duration-200 disabled:pointer-events-none disabled:opacity-45 [&_svg]:shrink-0", {
   variants: {
     variant: {
-      primary: "bg-burnt text-malai hover:bg-ember", dark: "bg-charcoal text-malai hover:bg-kiln", cream: "bg-malai text-kiln hover:bg-white",
-      outline: "border-[1.5px] border-crust bg-paper text-charcoal hover:border-burnt hover:text-burnt", ghost: "text-charcoal hover:bg-crust/50", danger: "border-[1.5px] border-chilli/40 text-chilli hover:bg-chilliwash",
+      primary: "bg-ember text-ivory hover:bg-emberdeep", ivory: "bg-ivory text-coal hover:bg-white",
+      outline: "border border-line text-ink hover:border-brass hover:text-brass", ghost: "text-ink hover:bg-raised", danger: "border border-chilli/50 text-chilli hover:bg-chilliwash",
     },
-    size: { sm: "h-9 px-3 text-[.95rem]", md: "h-11 px-4", lg: "h-14 rounded-xl px-6 text-lg", icon: "size-10" },
+    size: { sm: "h-9 px-4 text-[.95rem]", md: "h-11 px-5", lg: "h-13 px-7 text-lg", icon: "size-10" },
   },
   defaultVariants: { variant: "primary", size: "md" },
 });

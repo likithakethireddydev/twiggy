@@ -111,4 +111,10 @@ Each order stores when its next step is due. A one-second loop moves due orders 
 
 ## The website
 
-The food is original. `art/food.py` models all 46 dishes in Blender and renders them, and exports seven lighter models (0.6 MB in total) for the landing page. That scene reads the same dietary tags as the menus: choose "No dairy" and the dishes with dairy fall away. It loads after the text, falls back to an image without WebGL, and holds still when the visitor prefers reduced motion.
+The photographs are real and openly licensed, and `/credits` lists each one. They illustrate the kind of dish; they aren't pictures of a listed restaurant's plate, and the site says so. Six dishes have no photo we could verify, so `DishPhoto` sets the dish's name over spices instead of showing the wrong food. To add one, put it in `art/photos.json` and run `art/build_photos.py`.
+
+The homepage carousel is 2.5D, not a 3D model of food. Each dish is a photograph with a depth map (MiDaS) and a cut-out mask (ISNet), both made offline. A shader pushes the pixels out by depth, relights them from the pointer's position and darkens the background, so the dish turns and shifts as you move. The ingredients in front of it, and the counter further down, are real 3D: CC0 photogrammetry scans from Poly Haven, compressed to about 1.2 MB in all.
+
+One number, `progress`, drives the carousel. Scrolling, dragging, arrows, keys and the dish names all move the page's scroll position, and the scroll position sets the number, so the controls can't disagree. WebGL scenes load after the text, stop drawing when off screen and lower their resolution if frames drop. Without WebGL the carousel crossfades photographs. With reduced motion, nothing moves unless you move it.
+
+`GET /api/showcase` is the only route the homepage needs before login. It returns well-rated open kitchens and never includes restaurant-written descriptions, which are untrusted.

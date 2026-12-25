@@ -1,13 +1,19 @@
-import Image from "next/image";
 import { Flame, Star } from "lucide-react";
-import { cn, slug } from "@/lib/utils";
+import { baseName, cn, hasPhoto, slug } from "@/lib/utils";
 
-export function DishImage({ name, className, size = 320, priority }: { name: string; className?: string; size?: number; priority?: boolean }) {
-  return <Image src={`/food/${slug(name)}.webp`} alt="" width={size} height={size} priority={priority} unoptimized className={cn("cutout object-contain", className)} />;
+/** A real photograph of the dish. Without a verified one, its name is set over spices: honest, and never a wrong picture. */
+export function DishPhoto({ name, className, large, eager, alt = "" }: { name: string; className?: string; large?: boolean; eager?: boolean; alt?: string }) {
+  if (hasPhoto(name)) return <img src={`/food/${slug(name)}${large ? "" : "-sm"}.webp`} alt={alt} loading={eager ? "eager" : "lazy"} decoding="async" className={cn("bg-raised object-cover", className)} />;
+  return (
+    <span aria-hidden={!alt} className={cn("@container relative grid place-items-center overflow-hidden bg-raised", className)}>
+      <img src="/scenes/spices.webp" alt="" loading="lazy" className="absolute inset-0 size-full scale-125 object-cover opacity-35" />
+      <span className="heading relative px-[8%] text-center text-[clamp(.55rem,11cqw,2.4rem)] text-[#f5ecdd]">{baseName(name)}</span>
+    </span>
+  );
 }
 /** India's own label: a square with a dot for vegetarian, a triangle for non-vegetarian. */
 export function VegMark({ type, className }: { type: string; className?: string }) {
-  const colour = type === "veg" ? "text-leaf" : type === "egg" ? "text-[#a86a00]" : "text-chilli";
+  const colour = type === "veg" ? "text-[#2f7a3f]" : type === "egg" ? "text-[#a86a00]" : "text-[#b3241b]";
   const label = type === "veg" ? "Vegetarian" : type === "egg" ? "Contains egg" : "Non-vegetarian";
   return (
     <svg viewBox="0 0 16 16" role="img" aria-label={label} className={cn("size-4 shrink-0", colour, className)}>
@@ -17,12 +23,8 @@ export function VegMark({ type, className }: { type: string; className?: string 
   );
 }
 export function Spice({ level, className }: { level: number; className?: string }) {
-  return (
-    <span role="img" aria-label={`Spice level ${level} of 5`} className={cn("inline-flex", className)}>
-      {[1, 2, 3, 4, 5].map((n) => <Flame key={n} size={14} aria-hidden className={n <= level ? "fill-burnt text-burnt" : "text-crust"} />)}
-    </span>
-  );
+  return <span role="img" aria-label={`Spice level ${level} of 5`} className={cn("inline-flex", className)}>{[1, 2, 3, 4, 5].map((n) => <Flame key={n} size={13} aria-hidden className={n <= level ? "fill-[#d8632f] text-[#d8632f]" : "text-line"} />)}</span>;
 }
 export function Rating({ value, className }: { value: number; className?: string }) {
-  return <span className={cn("figure inline-flex items-center gap-1", className)}><Star size={14} aria-hidden className="fill-turmeric text-turmeric" /><span className="sr-only">Rated </span>{value.toFixed(1)}</span>;
+  return <span className={cn("figure inline-flex items-center gap-1", className)}><Star size={13} aria-hidden className="fill-brass text-brass" /><span className="sr-only">Rated </span>{value.toFixed(1)}</span>;
 }

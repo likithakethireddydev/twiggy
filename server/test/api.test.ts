@@ -44,6 +44,15 @@ describe("accounts", () => {
   });
 });
 
+describe("showcase", () => {
+  it("shows open kitchens to visitors, without any restaurant-written text", async () => {
+    const list = (await (await fetch(`${base}/api/showcase`)).json()) as { id: string; city: string }[];
+    expect(new Set(list.map((r) => r.city)).size).toBe(6); expect(list.length).toBeLessThanOrEqual(12);
+    const closed = (await pool.query("select id from restaurants where not is_open")).rows.map((r) => r.id);
+    expect(list.some((r) => closed.includes(r.id))).toBe(false); expect(JSON.stringify(list)).not.toMatch(/description|ignore/i);
+  });
+});
+
 describe("orders over REST", () => {
   it("reorders through the same checks", async () => {
     const { req } = await account({ diet: "nonveg" });

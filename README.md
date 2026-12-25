@@ -85,8 +85,8 @@ npm run eval -- --engine rules    # reproduces the first column
 ## Tests
 
 ```sh
-npm test                          # 132 unit, integration and adversarial tests
-npx playwright install chromium && npm run test:e2e     # 10 browser tests, against a running app
+npm test                          # 133 unit, integration and adversarial tests
+npx playwright install chromium && npm run test:e2e     # 12 browser tests, against a running app
 ```
 
 The server tests use a database whose name must contain `test` (`TEST_DATABASE_URL`), which they wipe. The adversarial ones cover forged and revoked tokens, other users' confirmations and orders, expired and replayed confirmations, ten simultaneous `place_order` calls, a cart edited mid-order, a price changed after the preview, every kind of dish against every diet, the dataset's prompt injections and variations on them, and a scripted hostile model.
@@ -127,7 +127,7 @@ server/src/mcp        the eight tools and the /mcp route
 server/src/genie      language rules, consent, both engines, one-turn orchestration
 server/evals          the eval runner, its judge and saved results
 web                   Next.js site
-art                   Blender scripts that make every food image and 3D model
+art                   Photo manifest with licences, and the script that makes web images, depth maps and masks
 data                  the dataset, unchanged
 ```
 

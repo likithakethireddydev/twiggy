@@ -30,10 +30,10 @@ export function Checkout({ onPlaced, disabled }: { onPlaced: (o: Order) => void;
     <>
       <Button size="lg" className="w-full" onClick={open} disabled={busy || disabled}>Review order</Button>
       <Dialog open={!!preview} onOpenChange={(o) => !o && close()}>
-        {preview && <DialogContent title={extra ? "One more check" : "Does this look right?"} description={extra ? (extra.reasons.includes("HIGH_VALUE") ? `This order is ${rupees(preview.total)}, which is above ₹2,000.` : `This order is ${rupees(preview.total)}, over your usual ₹${preview.cart.budget}.`) : `From ${preview.cart.restaurant!.name} to ${preview.deliver_to.address}, in about ${preview.eta_minutes} minutes.`}>
-          {!extra && <ul className="mt-5 space-y-2 border-y border-dashed border-crust py-4">{preview.cart.items.map((i) => <li key={i.dish_id} className="flex justify-between gap-4"><span>{i.quantity} × {i.name}</span><span className="figure">{rupees(i.line_total)}</span></li>)}<li className="flex justify-between pt-2 text-lg font-bold"><span>Total</span><span className="figure">{rupees(preview.total)}</span></li></ul>}
+        {preview && <DialogContent paper title={extra ? "One more check" : "Does this look right?"} description={extra ? (extra.reasons.includes("HIGH_VALUE") ? `This order is ${rupees(preview.total)}, which is above ₹2,000.` : `This order is ${rupees(preview.total)}, over your usual ₹${preview.cart.budget}.`) : `From ${preview.cart.restaurant!.name} to ${preview.deliver_to.address}, in about ${preview.eta_minutes} minutes.`}>
+          {!extra && <ul className="mt-5 space-y-2 border-y border-dashed border-line py-4">{preview.cart.items.map((i) => <li key={i.dish_id} className="flex justify-between gap-4"><span>{i.quantity} × {i.name}</span><span className="figure">{rupees(i.line_total)}</span></li>)}<li className="flex justify-between pt-2 text-lg font-medium"><span>Total</span><span className="figure">{rupees(preview.total)}</span></li></ul>}
           {!extra && preview.cart.warnings.map((w) => <p key={w} className="mt-3 rounded-lg bg-chilliwash p-3 text-chilli">{w}</p>)}
-          <p className="mt-4 text-smoke">This is a demo, so no payment is taken.</p>
+          <p className="mt-4 text-muted">This is a demo, so no payment is taken.</p>
           <div className="mt-6 flex justify-end gap-2"><Button variant="ghost" onClick={close}>Not yet</Button><Button onClick={place} disabled={busy}>{extra ? "Yes, place it anyway" : "Place order"}</Button></div>
         </DialogContent>}
       </Dialog>
