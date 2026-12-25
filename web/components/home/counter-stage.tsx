@@ -19,7 +19,7 @@ function Counter({ turn, still }: { turn: RefObject<Turn>; still: boolean }) {
     if (g.current) g.current.rotation.y = MathUtils.damp(g.current.rotation.y, t.target + (still ? 0 : pointer.x * .12), 5, d);
     camera.position.y = MathUtils.damp(camera.position.y, 2.9 + (still ? 0 : pointer.y * .5), 3, d); camera.position.z = small ? 8.6 : 7.4; camera.lookAt(0, .5, 0);
   });
-  return <group position={[small ? 0 : 1.2, 0, 0]}><group ref={g}>{SET.map(([name, x, y, z, size, r], i) => <group key={i} position={[x, y, z]} rotation={[0, r, 0]} scale={size}><Scan name={name} rest shadows /></group>)}<ContactShadows position={[0, -.01, 0]} scale={9} resolution={512} blur={2.2} opacity={.75} far={2.4} frames={1} color="#000" /></group></group>;
+  return <group position={[small ? 0 : 1.5, 0, 0]} scale={small ? 1 : .84}><group ref={g}>{SET.map(([name, x, y, z, size, r], i) => <group key={i} position={[x, y, z]} rotation={[0, r, 0]} scale={size}><Scan name={name} rest shadows /></group>)}<ContactShadows position={[0, -.01, 0]} scale={9} resolution={512} blur={2.2} opacity={.75} far={2.4} frames={1} color="#000" /></group></group>;
 }
 export default function CounterStage({ turn, still, active }: { turn: RefObject<Turn>; still: boolean; active: boolean }) {
   const [dpr, setDpr] = useState<number | [number, number]>([1, 1.6]);
