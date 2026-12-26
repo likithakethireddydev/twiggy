@@ -1,6 +1,6 @@
 # Security audit
 
-26 December 2026, starting from commit `8b1c08e`. The person who fixed the code also tested it, with help from an AI assistant. It isn't an independent audit or a certification, and clean scans don't mean the software is secure. The protections themselves are described in [SECURITY.md](SECURITY.md).
+26 and 27 December 2026, starting from commit `8b1c08e`. The person who fixed the code also tested it, with help from an AI assistant. It isn't an independent audit or a certification, and clean scans don't mean the software is secure. The protections themselves are described in [SECURITY.md](SECURITY.md).
 
 **How it was tested.** Attacks ran against a local copy with its own database, with limits switched on. The live site only got safe checks. No denial-of-service testing was done and no outside system was tested. **The Gemini API was not called.**
 
@@ -11,10 +11,8 @@
 | Critical | 0 | 0 | 0 |
 | High | 2 | 2 | 0 |
 | Medium | 7 | 7 | 0 |
-| Low | 7 | 7 | 0 |
-| Informational and accepted risks | 11 | | 11, listed below |
-
-System packages in the container also have published problems with no fix yet: see [Scanners](#scanners).
+| Low | 8 | 8 | 0 |
+| Informational and accepted risks | 10 | | 10, listed below |
 
 ## What was found
 
@@ -38,6 +36,7 @@ System packages in the container also have published problems with no fix yet: s
 | S-11 | Low | Test users from `/api/eval/token` were kept for ever | `db/cleanup.ts` | Read | Hourly clean-up of those with no working token, and daily limits | Removes only those |
 | S-12 | Low | Missing HSTS, API headers, query time limits and a record of security events | `next.config.ts`, `app.ts`, `db/pool.ts`, `log.ts` | Shown and read | Added. Logs pass through a filter for secrets | Headers and log contents tested |
 | S-16 | Low | The website's process was given secrets it doesn't use, CI actions were pinned to movable tags, and one message could trigger unlimited tool calls | `scripts/start.mjs`, `.github`, `genie/model.ts` | Read; Semgrep | Secrets withheld, exact commits, 24 calls a message | 0 secrets in that process; 300 calls stop at 24 |
+| S-17 | Low | The container carried 213 published problems in Debian packages, 1 critical and 11 high, most with no fix to install. No way to reach them through Twiggy was found | `Dockerfile` | Trivy | Moved to Alpine, which carries far fewer packages, with its security updates applied at each build | Trivy: 0. Every test passes on the new container |
 
 One reliability problem turned up on the way. Connections reused after about six idle seconds were often dropped: up to 40 of 72 on the old settings, and 0 of 792 now. A client could have seen that as a random failure.
 
@@ -92,7 +91,7 @@ No attack was sent to Gemini in this audit, so its own resistance to jailbreaks,
 | Gitleaks, all 24 commits | 1 hit: the made-up secret the test suite uses. Not a real one |
 | Semgrep | 8 hits before the fixes, 1 after. 7 were CI actions pinned by tag (S-16). The one left is a database certificate warning: risk 9 below |
 | Trivy, source | 0 problems, misconfigurations or secrets |
-| Trivy, container | npm packages: 0. Debian packages: 213, of which 1 critical and 11 high, **none with a fixed version available**. They are in tools such as `perl`, `gzip` and `dpkg` that Twiggy never runs, and in `glibc` and `zlib`. For the critical one, Debian's position is that it won't be fixed. We don't know of a way to reach them through Twiggy, but haven't proved there is none |
+| Trivy, container | 0 problems in system and npm packages, 0 secrets. Before S-17: 213 in Debian packages. New ones will be published, so this result ages |
 | OWASP ZAP baseline, local, passive | 64 checks passed, 0 failed, 4 warnings: inline scripts (known), cacheable public pages (they hold no private data), an optional isolation header, and a note that the site is a modern web app |
 
 ## The live site
@@ -116,8 +115,7 @@ Checked gently on 26 December 2026 with commit `5f249a1`, without calling Gemini
 7. Inline scripts are allowed by the content security policy.
 8. The free database has one all-powerful login and no backups, and is deleted about 25 January 2027. [How to move it](SECURITY.md#backup-and-moving-the-database).
 9. `DATABASE_SSL=no-verify` encrypts without checking the database's certificate (Semgrep's last hit). It is off unless someone chooses it, and Twiggy's own setup doesn't: on Render the connection stays on a private network.
-10. The Debian packages above.
-11. Gemini's own behaviour under attack.
+10. Gemini's own behaviour under attack.
 
 ## Commands
 
@@ -135,7 +133,7 @@ docker run --rm -v "$SRC:/src" ghcr.io/google/osv-scanner:latest scan source -r 
 docker run --rm -v "$REPO:/repo" zricethezav/gitleaks:latest git /repo -v --redact
 docker run --rm -v "$SRC:/src" semgrep/semgrep semgrep scan --metrics=off --config p/owasp-top-ten --config p/nodejs --config p/typescript --config p/react --config p/secrets --config p/dockerfile --config p/github-actions --config p/jwt --exclude '*.glb' --exclude data /src
 docker run --rm -v "$SRC:/src" aquasec/trivy fs --scanners vuln,misconfig,secret --skip-dirs web/public --timeout 15m /src
-docker build -t twiggy-sec . && docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy image --scanners vuln,secret twiggy-sec
+docker build --pull -t twiggy-sec . && docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy image --scanners vuln,secret twiggy-sec
 docker run --rm --user root -v "$OUT:/zap/wrk" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://host.docker.internal:3000 -m 2 -J zap.json -I
 
 # The production container, with no extra privileges

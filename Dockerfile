@@ -1,6 +1,6 @@
 # Everything on one address: website, API and /mcp in one container. Used by Render (render.yaml) and docker compose.
 #   docker build -t twiggy . && docker run -p 3000:3000 --env-file .env twiggy
-FROM node:22-slim AS build
+FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY server/package.json server/
@@ -14,11 +14,12 @@ RUN npm run build -w server && npm run build -w web
 # The website carries its own packages in .next/standalone, so only the API's are needed from here on.
 RUN rm -rf node_modules && npm ci --omit=dev -w server
 
-FROM node:22-slim
+FROM node:22-alpine
 ENV NODE_ENV=production PORT=3000
 WORKDIR /app
-# Nothing is installed at run time, so the package managers and their own dependencies go.
-RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* /usr/local/bin/yarn*
+# Alpine because it carries few system packages. Its security updates are applied at each build. Nothing is installed at run time,
+# so the package managers and their own dependencies go.
+RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* /usr/local/bin/yarn*
 COPY --from=build /app/node_modules node_modules
 COPY --from=build /app/server/dist server/dist
 COPY --from=build /app/server/package.json server/package.json

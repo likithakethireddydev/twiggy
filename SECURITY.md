@@ -42,7 +42,7 @@ Out of scope: someone who controls the hosting, GitHub or Google account, or the
 - **Database**: parameters everywhere, constraints on quantities and prices, unique confirmations, row-level security with no public policies, a time limit per query.
 - **Browser**: a content security policy, HSTS, `nosniff`, no framing, a narrow permissions policy, and no storing of private replies.
 - **Logs**: one JSON line per request with an id, plus sign-ins, refusals and orders. Emails, passwords, tokens, confirmation ids, addresses and messages are left out, and a filter removes any that arrive inside a library's error.
-- **Supply chain**: a lock file, CI actions pinned to exact commits, a read-only CI token, and a container that runs as an ordinary user with no package manager.
+- **Supply chain**: a lock file, CI actions pinned to exact commits, a read-only CI token, and a small Alpine container that takes security updates when it is built, and runs as an ordinary user with no npm.
 
 ## Known limitations
 

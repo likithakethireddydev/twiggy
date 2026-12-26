@@ -92,7 +92,7 @@ Read from the saved transcripts in `server/evals/results/model.json`. No new mod
 
 ## Bugs this audit found and fixed
 
-0. **The security audit's findings**, 16 of them, are in [SECURITY_AUDIT.md](SECURITY_AUDIT.md).
+0. **The security audit's findings**, 17 of them, are in [SECURITY_AUDIT.md](SECURITY_AUDIT.md).
 
 0. **"Don't cancel my order" cancelled it**, in the built-in rules. It now shows the order instead.
 
