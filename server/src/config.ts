@@ -27,7 +27,7 @@ export const config = {
   trustProxy: int("TRUST_PROXY", 1),
   jwtSecret: secret(),
   /** Browser origins allowed to make state-changing requests. */
-  webOrigins: (env.WEB_ORIGIN ?? "http://localhost:3000").split(",").map((s) => s.trim()).filter(Boolean),
+  webOrigins: [env.WEB_ORIGIN, env.RENDER_EXTERNAL_URL].filter(Boolean).join(",").concat(env.WEB_ORIGIN || env.RENDER_EXTERNAL_URL ? "" : "http://localhost:3000").split(",").map((s) => s.trim()).filter(Boolean),
   /** Where Genie reaches the MCP server. It is a real MCP client, over HTTP, like any other. */
   mcpUrl: env.MCP_URL ?? `http://127.0.0.1:${int("PORT", 4000)}/mcp`,
   evalTokenEnabled: env.EVAL_TOKEN_ENABLED !== "false",
@@ -42,6 +42,10 @@ export const config = {
     model: env.LLM_MODEL,
     apiKey: env.LLM_API_KEY ?? env.GEMINI_API_KEY ?? env.GROQ_API_KEY ?? env.OPENROUTER_API_KEY,
     baseUrl: env.LLM_BASE_URL,
+    /** Most requests we send the provider in any minute; more wait their turn. Free tiers cut you off beyond theirs. 0 = no limit. */
+    requestsPerMinute: int("LLM_RPM", 10),
+    timeoutMs: int("LLM_TIMEOUT_MS", 45_000),
+    retries: int("LLM_RETRIES", 1),
     /** USD per million tokens, used only for the cost estimate. Look these up for your model. */
     inputPrice: int("LLM_INPUT_USD_PER_MTOK", 0),
     outputPrice: int("LLM_OUTPUT_USD_PER_MTOK", 0),

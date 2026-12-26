@@ -35,8 +35,23 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: results, path: "server/evals/results\nweb/test-results", if-no-files-found: ignore }
-  images:
+  # The production container, started from nothing: build, migrate, seed, serve, then order through it.
+  container:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -f server/Dockerfile . && docker build -f web/Dockerfile .
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: node scripts/make-env.mjs
+      - run: docker compose up --build --wait --wait-timeout 180
+      - run: docker compose logs app
+      - run: npm ci
+      - name: MCP tasks against the container
+        run: npm run eval:mcp -w server -- http://localhost:3000
+      - name: Browser tests against the container
+        run: npx playwright install --with-deps chromium && npm run test:e2e
+      - name: A second start keeps the data
+        run: docker compose restart app && sleep 10 && curl -fsS http://localhost:3000/api/health
+      - if: failure()
+        run: docker compose logs

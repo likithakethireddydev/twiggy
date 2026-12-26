@@ -142,3 +142,22 @@ test("log in and sign up: mistakes are explained, and the password can be shown"
   await expect(page).toHaveURL(/signup\?next=%2Fcart/);
   await expect(page.getByRole("heading", { name: "Pull up a chair" })).toBeVisible();
 });
+
+test("voice: a spoken Hindi order is heard, understood and answered aloud", async ({ page }) => {
+  // The browser's own recogniser needs a microphone and a cloud service, so a stand-in plays its part. Everything after it is real.
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>;
+    class Fake { onresult?: (e: unknown) => void; onend?: () => void; lang = ""; start() { setTimeout(() => { this.onresult?.({ results: [Object.assign([{ transcript: this.lang === "hi-IN" ? "मुझे मसाला डोसा चाहिए" : "masala dosa" }], { isFinal: true })] }); this.onend?.(); }, 200); } stop() {} abort() {} }
+    w.SpeechRecognition = Fake; w.webkitSpeechRecognition = Fake; w.spoken = [];
+    speechSynthesis.speak = (u) => { (w.spoken as string[]).push(u.text); };
+  });
+  await join(page);
+  await page.goto("/genie");
+  await page.getByRole("button", { name: /^Voice language: English/ }).click();
+  await page.getByRole("button", { name: "Read replies aloud" }).click();
+  await page.getByRole("button", { name: "Speak your order" }).click();
+  await expect(page.getByLabel("Message Genie").or(page.getByText("मुझे मसाला डोसा चाहिए")).first()).toBeVisible();
+  if (await page.getByRole("button", { name: "Send" }).isEnabled()) await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("region", { name: "Order preview" }).getByText(/Masala Dosa/)).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { spoken: string[] }).spoken.join(" "))).toMatch(/Masala Dosa/);
+});

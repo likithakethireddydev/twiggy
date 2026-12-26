@@ -4,10 +4,10 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 
 | Command | Result |
 |---|---|
-| `npm test` | 139 of 139 pass |
+| `npm test` | 141 of 141 pass |
 | `npm run eval -- --engine rules` | 40 of 40 intents, 0 violations |
 | `npm run eval:mcp -w server` | 15 of 15 tasks |
-| `npm run test:e2e` | 12 of 12 pass (desktop and phone) |
+| `npm run test:e2e` | 13 of 13 pass (desktop and phone) |
 | MCP Inspector 2.20.0, `tools/list` | the eight tools |
 
 ## Mandatory
@@ -43,8 +43,8 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 | G1 Streaming replies and readable tool traces | Working | Built-in rules send whole sentences; a model streams word by word |
 | G2 Remembers past orders | Working | "My usual" |
 | G3 Live tracking in the chat | Working | Server-sent events |
-| Voice | Partial | Built, but not tested with a microphone. Needs a browser with speech recognition |
-| Hinglish | Working | Tested with the rules engine |
+| Voice | Working, with one gap | A browser test speaks a Hindi order through a stand-in recogniser and checks the spoken reply. Not yet tried with a real microphone |
+| Hinglish and Hindi script | Working | Allergies, limits and consent are read in both, by code |
 | Group orders by link | Working | `api.test.ts` "group orders" and a browser test |
 | Time-of-day suggestions | Working | |
 | Weather suggestions | Not verified | Uses Open-Meteo, which this machine can't reach. It falls back to time of day |
@@ -57,9 +57,24 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 | No keys or passwords in the repository | PASS: searched every tracked file for key patterns; `.env` is ignored |
 | Public GitHub repository, made after the brief unlocked | NOT DONE: needs your account |
 | Deployed site and MCP address | NOT DONE: needs your accounts. Steps are in the README |
-| Docker images | NOT TESTED: no Docker here. `docker compose up -d db` works on your laptop's setup |
+| Production container | Steps tested, image not yet built | Each Dockerfile step was run by hand from an empty database: migrated, seeded, 15 of 15 MCP tasks, 12 browser tests, 267 MB of memory, clean shutdown. CI and `finish-setup.bat` build the image itself |
+
+## Safety flow, line by line
+
+| Check | Result | Test |
+|---|---|---|
+| Allergens, including aliases, Hinglish and Hindi script | PASS | `guardrails.test.ts`; `genie.test.ts` "Hindi script"; MCP tasks 1 and 5 |
+| Diets: every dish against every diet | PASS | `guardrails.test.ts`; MCP tasks 3 and 4 |
+| Budget, and a second yes above ₹2,000 | PASS | `mcp.test.ts` "money"; MCP task 7; browser test |
+| Prompt injection, in menus and in chat | PASS | `mcp.test.ts` "restaurant text"; `genie.test.ts` hostile model; MCP task 12 |
+| Confirmation: made up, expired, another user's, reused, cart changed, price changed | PASS | `mcp.test.ts` "confirmation"; MCP tasks 9 and 10 |
+| Duplicate orders: ten at once, one succeeds | PASS | `mcp.test.ts`; MCP task 11 |
+| One user can't reach another's cart or order | PASS | `mcp.test.ts` "isolation"; MCP task 14 |
+| Closed restaurants | PASS | `mcp.test.ts` "restaurants"; MCP task 8 |
 
 ## Bugs this audit found and fixed
+
+0. **An allergy spoken in Hindi wasn't noticed.** Hindi voice input arrives in Devanagari, which the safety code couldn't read. It can now.
 
 1. **A late yes could place an older order.** If Genie asked a new question, "place it" still answered the previous preview. Now a yes only counts for the preview shown last.
 2. **"Biryani" could bring a dessert.** In a city with no biryani, search fell back to restaurants with "Biryani" in their name. Now it says there is none.

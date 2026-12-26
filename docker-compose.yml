@@ -1,23 +1,20 @@
-# The whole stack: docker compose up --build, then open http://localhost:3000
+# The whole stack, as it runs in production: docker compose up --build, then open http://localhost:3000
 # Only the database, for development: docker compose up -d db
 services:
   db:
     image: postgres:17-alpine
     environment: { POSTGRES_USER: twiggy, POSTGRES_PASSWORD: twiggy, POSTGRES_DB: twiggy }
-    ports: ["127.0.0.1:5432:5432"]
+    ports: ["127.0.0.1:${DB_PORT:-5432}:5432"]
     volumes: ["pgdata:/var/lib/postgresql/data"]
     healthcheck: { test: ["CMD-SHELL", "pg_isready -U twiggy"], interval: 3s, timeout: 3s, retries: 20 }
-  server:
-    build: { context: ., dockerfile: server/Dockerfile }
+  app:
+    build: .
     env_file: [{ path: .env, required: false }]
     environment:
+      PORT: 3000
       DATABASE_URL: postgres://twiggy:twiggy@db:5432/twiggy
-      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env. Make one with openssl rand -base64 48}
-      WEB_ORIGIN: http://localhost:3000
-    ports: ["4000:4000"]
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env. node scripts/make-env.mjs makes one}
+      WEB_ORIGIN: http://localhost:${WEB_PORT:-3000}
+    ports: ["${WEB_PORT:-3000}:3000"]
     depends_on: { db: { condition: service_healthy } }
-  web:
-    build: { context: ., dockerfile: web/Dockerfile, args: { API_URL: "http://server:4000" } }
-    ports: ["3000:3000"]
-    depends_on: { server: { condition: service_healthy } }
 volumes: { pgdata: {} }

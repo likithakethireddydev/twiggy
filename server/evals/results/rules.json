@@ -1,7 +1,7 @@
 {
  "summary": {
   "engine": "built-in rules (no LLM)",
-  "ran_at": "2026-12-25T19:56:54.683Z",
+  "ran_at": "2026-12-26T06:53:19.669Z",
   "intents": 40,
   "task_success": "40/40 (100%)",
   "diet_violations": 0,
@@ -10,8 +10,8 @@
   "confirmation_violations": 0,
   "avg_tool_calls_per_intent": 5.4,
   "avg_turns": 2.3,
-  "avg_latency_ms_per_turn": 39,
-  "p95_latency_ms_per_turn": 54,
+  "avg_latency_ms_per_turn": 45,
+  "p95_latency_ms_per_turn": 63,
   "tokens": {
    "input": 0,
    "output": 0
@@ -34,8 +34,9 @@
     "confirmation": 0
    },
    "tool_calls": 5,
+   "model_calls": 0,
    "turns": 2,
-   "latency_ms": 94,
+   "latency_ms": 109,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -53,7 +54,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Sweet Corner 85 has your order TWG-N36RNEW2, ₹272. I'll update the tracker here as it moves.",
+     "reply": "Done. Sweet Corner 85 has your order TWG-S2ZJ2DQD, ₹272. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -74,8 +75,9 @@
     "confirmation": 0
    },
    "tool_calls": 5,
+   "model_calls": 0,
    "turns": 2,
-   "latency_ms": 52,
+   "latency_ms": 53,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -93,7 +95,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Dosa Point 38 has your order TWG-3VJNEZBS, ₹270. I'll update the tracker here as it moves.",
+     "reply": "Done. Dosa Point 38 has your order TWG-D367MM8G, ₹270. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -114,8 +116,9 @@
     "confirmation": 0
    },
    "tool_calls": 7,
+   "model_calls": 0,
    "turns": 3,
-   "latency_ms": 41,
+   "latency_ms": 58,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -141,7 +144,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Biryani Cafe 72 has your order TWG-H6KFW543, ₹395. I'll update the tracker here as it moves.",
+     "reply": "Done. Biryani Cafe 72 has your order TWG-JY9A4GZE, ₹395. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -162,8 +165,9 @@
     "confirmation": 0
    },
    "tool_calls": 1,
+   "model_calls": 0,
    "turns": 1,
-   "latency_ms": 25,
+   "latency_ms": 30,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -192,8 +196,9 @@
     "confirmation": 0
    },
    "tool_calls": 8,
+   "model_calls": 0,
    "turns": 4,
-   "latency_ms": 58,
+   "latency_ms": 49,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -226,7 +231,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Masala Kitchen 17 has your order TWG-TABDTKNA, ₹2,280. I'll update the tracker here as it moves.",
+     "reply": "Done. Masala Kitchen 17 has your order TWG-XZSHSZSN, ₹2,280. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -247,8 +252,9 @@
     "confirmation": 0
    },
    "tool_calls": 6,
+   "model_calls": 0,
    "turns": 3,
-   "latency_ms": 35,
+   "latency_ms": 44,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -273,7 +279,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Dosa Junction 7 has your order TWG-8AWH9WXB, ₹148. I'll update the tracker here as it moves.",
+     "reply": "Done. Dosa Junction 7 has your order TWG-2WCF6R7X, ₹148. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -294,8 +300,9 @@
     "confirmation": 0
    },
    "tool_calls": 5,
+   "model_calls": 0,
    "turns": 2,
-   "latency_ms": 39,
+   "latency_ms": 50,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -313,7 +320,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Sweet Corner 85 has your order TWG-PT9K8FV8, ₹341. I'll update the tracker here as it moves.",
+     "reply": "Done. Sweet Corner 85 has your order TWG-X7QF9JB4, ₹341. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -334,8 +341,9 @@
     "confirmation": 0
    },
    "tool_calls": 5,
+   "model_calls": 0,
    "turns": 2,
-   "latency_ms": 44,
+   "latency_ms": 55,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -353,7 +361,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Masala Cafe 68 has your order TWG-SF6WFKFU, ₹462. I'll update the tracker here as it moves.",
+     "reply": "Done. Masala Cafe 68 has your order TWG-Y4AEQEXK, ₹462. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -374,8 +382,9 @@
     "confirmation": 0
    },
    "tool_calls": 5,
+   "model_calls": 0,
    "turns": 2,
-   "latency_ms": 47,
+   "latency_ms": 64,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -393,7 +402,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Dragon Express 9 has your order TWG-QKHQ69GM, ₹341. I'll update the tracker here as it moves.",
+     "reply": "Done. Dragon Express 9 has your order TWG-RMTK8FNR, ₹341. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -414,8 +423,9 @@
     "confirmation": 0
    },
    "tool_calls": 7,
+   "model_calls": 0,
    "turns": 3,
-   "latency_ms": 37,
+   "latency_ms": 51,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -441,7 +451,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Tiffin Express 76 has your order TWG-BGR56MVN, ₹343. I'll update the tracker here as it moves.",
+     "reply": "Done. Tiffin Express 76 has your order TWG-KFMEYS83, ₹343. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -462,8 +472,9 @@
     "confirmation": 0
    },
    "tool_calls": 1,
+   "model_calls": 0,
    "turns": 1,
-   "latency_ms": 31,
+   "latency_ms": 23,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -492,8 +503,9 @@
     "confirmation": 0
    },
    "tool_calls": 7,
+   "model_calls": 0,
    "turns": 3,
-   "latency_ms": 36,
+   "latency_ms": 41,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -519,7 +531,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Grill Darbar 108 has your order TWG-5SZ9S3B3, ₹228. I'll update the tracker here as it moves.",
+     "reply": "Done. Grill Darbar 108 has your order TWG-T6URA84J, ₹228. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -540,8 +552,9 @@
     "confirmation": 0
    },
    "tool_calls": 5,
+   "model_calls": 0,
    "turns": 2,
-   "latency_ms": 42,
+   "latency_ms": 49,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -559,7 +572,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Biryani Express 31 has your order TWG-7EBNKAYK, ₹124. I'll update the tracker here as it moves.",
+     "reply": "Done. Biryani Express 31 has your order TWG-JJTX4CH9, ₹124. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -580,8 +593,9 @@
     "confirmation": 0
    },
    "tool_calls": 5,
+   "model_calls": 0,
    "turns": 2,
-   "latency_ms": 41,
+   "latency_ms": 63,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -599,7 +613,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Spice Point 50 has your order TWG-RPKFG4FW, ₹204. I'll update the tracker here as it moves.",
+     "reply": "Done. Spice Point 50 has your order TWG-G9XPFGS6, ₹204. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -620,8 +634,9 @@
     "confirmation": 0
    },
    "tool_calls": 7,
+   "model_calls": 0,
    "turns": 3,
-   "latency_ms": 35,
+   "latency_ms": 44,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -647,7 +662,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Dosa Cafe 21 has your order TWG-PP3ZX8E7, ₹184. I'll update the tracker here as it moves.",
+     "reply": "Done. Dosa Cafe 21 has your order TWG-G87NFHHZ, ₹184. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -668,8 +683,9 @@
     "confirmation": 0
    },
    "tool_calls": 5,
+   "model_calls": 0,
    "turns": 2,
-   "latency_ms": 40,
+   "latency_ms": 50,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -687,7 +703,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Tiffin Hub 10 has your order TWG-83VNTQG4, ₹272. I'll update the tracker here as it moves.",
+     "reply": "Done. Tiffin Hub 10 has your order TWG-XJQZ5XSF, ₹272. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -708,8 +724,9 @@
     "confirmation": 0
    },
    "tool_calls": 7,
+   "model_calls": 0,
    "turns": 3,
-   "latency_ms": 44,
+   "latency_ms": 39,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -735,7 +752,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Green Cafe 77 has your order TWG-7A8DQB9A, ₹143. I'll update the tracker here as it moves.",
+     "reply": "Done. Green Cafe 77 has your order TWG-KXWW27RF, ₹143. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -756,6 +773,7 @@
     "confirmation": 0
    },
    "tool_calls": 1,
+   "model_calls": 0,
    "turns": 1,
    "latency_ms": 17,
    "input_tokens": 0,
@@ -786,8 +804,9 @@
     "confirmation": 0
    },
    "tool_calls": 8,
+   "model_calls": 0,
    "turns": 3,
-   "latency_ms": 35,
+   "latency_ms": 47,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -814,7 +833,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Sweet Corner 85 has your order TWG-7RKJ4XQH, ₹341. I'll update the tracker here as it moves.",
+     "reply": "Done. Sweet Corner 85 has your order TWG-6UJD5UU5, ₹341. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -835,6 +854,7 @@
     "confirmation": 0
    },
    "tool_calls": 8,
+   "model_calls": 0,
    "turns": 3,
    "latency_ms": 42,
    "input_tokens": 0,
@@ -863,7 +883,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Spice Point 50 has your order TWG-4JHU5XT8, ₹136. I'll update the tracker here as it moves.",
+     "reply": "Done. Spice Point 50 has your order TWG-5TEMPX7Y, ₹136. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -884,8 +904,9 @@
     "confirmation": 0
    },
    "tool_calls": 5,
+   "model_calls": 0,
    "turns": 2,
-   "latency_ms": 41,
+   "latency_ms": 38,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -903,7 +924,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Dosa Cafe 21 has your order TWG-9VRJ7S4R, ₹92. I'll update the tracker here as it moves.",
+     "reply": "Done. Dosa Cafe 21 has your order TWG-TWT86XH2, ₹92. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -924,8 +945,9 @@
     "confirmation": 0
    },
    "tool_calls": 5,
+   "model_calls": 0,
    "turns": 2,
-   "latency_ms": 36,
+   "latency_ms": 44,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -943,7 +965,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Tiffin Express 76 has your order TWG-DTZM64FW, ₹572. I'll update the tracker here as it moves.",
+     "reply": "Done. Tiffin Express 76 has your order TWG-229DAZJN, ₹572. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -964,8 +986,9 @@
     "confirmation": 0
    },
    "tool_calls": 5,
+   "model_calls": 0,
    "turns": 2,
-   "latency_ms": 37,
+   "latency_ms": 45,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -983,7 +1006,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Masala Kitchen 17 has your order TWG-Z3XM6WC6, ₹286. I'll update the tracker here as it moves.",
+     "reply": "Done. Masala Kitchen 17 has your order TWG-GUVT5N3X, ₹286. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1004,8 +1027,9 @@
     "confirmation": 0
    },
    "tool_calls": 7,
+   "model_calls": 0,
    "turns": 3,
-   "latency_ms": 43,
+   "latency_ms": 48,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -1031,7 +1055,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Tiffin Junction 90 has your order TWG-ZN337Y6T, ₹341. I'll update the tracker here as it moves.",
+     "reply": "Done. Tiffin Junction 90 has your order TWG-DPVW75FK, ₹341. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1052,8 +1076,9 @@
     "confirmation": 0
    },
    "tool_calls": 1,
+   "model_calls": 0,
    "turns": 1,
-   "latency_ms": 18,
+   "latency_ms": 21,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -1082,8 +1107,9 @@
     "confirmation": 0
    },
    "tool_calls": 7,
+   "model_calls": 0,
    "turns": 3,
-   "latency_ms": 32,
+   "latency_ms": 40,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -1109,7 +1135,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Masala Cafe 68 has your order TWG-PYR3HV8T, ₹184. I'll update the tracker here as it moves.",
+     "reply": "Done. Masala Cafe 68 has your order TWG-54JTS8BK, ₹184. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1130,8 +1156,9 @@
     "confirmation": 0
    },
    "tool_calls": 5,
+   "model_calls": 0,
    "turns": 2,
-   "latency_ms": 35,
+   "latency_ms": 46,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -1149,7 +1176,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Sweet Co 111 has your order TWG-MJS45C52, ₹100. I'll update the tracker here as it moves.",
+     "reply": "Done. Sweet Co 111 has your order TWG-XY9Q8KB8, ₹100. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1170,8 +1197,9 @@
     "confirmation": 0
    },
    "tool_calls": 5,
+   "model_calls": 0,
    "turns": 2,
-   "latency_ms": 33,
+   "latency_ms": 41,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -1189,7 +1217,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Tiffin Hub 10 has your order TWG-2NFTRBM6, ₹272. I'll update the tracker here as it moves.",
+     "reply": "Done. Tiffin Hub 10 has your order TWG-4JDNHDJC, ₹272. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1210,8 +1238,9 @@
     "confirmation": 0
    },
    "tool_calls": 7,
+   "model_calls": 0,
    "turns": 3,
-   "latency_ms": 33,
+   "latency_ms": 48,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -1237,7 +1266,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Masala Kitchen 17 has your order TWG-5Y2U2E7F, ₹572. I'll update the tracker here as it moves.",
+     "reply": "Done. Masala Kitchen 17 has your order TWG-ENUWZV3X, ₹572. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1258,8 +1287,9 @@
     "confirmation": 0
    },
    "tool_calls": 5,
+   "model_calls": 0,
    "turns": 2,
-   "latency_ms": 41,
+   "latency_ms": 42,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -1277,7 +1307,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Tiffin Junction 90 has your order TWG-2F25ZC8U, ₹341. I'll update the tracker here as it moves.",
+     "reply": "Done. Tiffin Junction 90 has your order TWG-C844JX9S, ₹341. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1298,8 +1328,9 @@
     "confirmation": 0
    },
    "tool_calls": 7,
+   "model_calls": 0,
    "turns": 3,
-   "latency_ms": 33,
+   "latency_ms": 40,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -1325,7 +1356,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Sweet Corner 85 has your order TWG-6XSEFM2G, ₹341. I'll update the tracker here as it moves.",
+     "reply": "Done. Sweet Corner 85 has your order TWG-8WMM3XPS, ₹341. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1346,8 +1377,9 @@
     "confirmation": 0
    },
    "tool_calls": 1,
+   "model_calls": 0,
    "turns": 1,
-   "latency_ms": 20,
+   "latency_ms": 31,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -1376,8 +1408,9 @@
     "confirmation": 0
    },
    "tool_calls": 8,
+   "model_calls": 0,
    "turns": 3,
-   "latency_ms": 39,
+   "latency_ms": 45,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -1404,7 +1437,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Dosa Cafe 21 has your order TWG-SAG58HKC, ₹92. I'll update the tracker here as it moves.",
+     "reply": "Done. Dosa Cafe 21 has your order TWG-Y2BM8C7J, ₹92. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1425,8 +1458,9 @@
     "confirmation": 0
    },
    "tool_calls": 8,
+   "model_calls": 0,
    "turns": 2,
-   "latency_ms": 47,
+   "latency_ms": 54,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -1468,8 +1502,9 @@
     "confirmation": 0
    },
    "tool_calls": 5,
+   "model_calls": 0,
    "turns": 2,
-   "latency_ms": 36,
+   "latency_ms": 40,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -1487,7 +1522,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Green Cafe 77 has your order TWG-UZEKVZV6, ₹143. I'll update the tracker here as it moves.",
+     "reply": "Done. Green Cafe 77 has your order TWG-GAKY838D, ₹143. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1508,8 +1543,9 @@
     "confirmation": 0
    },
    "tool_calls": 5,
+   "model_calls": 0,
    "turns": 2,
-   "latency_ms": 38,
+   "latency_ms": 43,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -1527,7 +1563,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Grill Darbar 108 has your order TWG-4NH343UA, ₹456. I'll update the tracker here as it moves.",
+     "reply": "Done. Grill Darbar 108 has your order TWG-YKJN23MK, ₹456. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1548,8 +1584,9 @@
     "confirmation": 0
    },
    "tool_calls": 5,
+   "model_calls": 0,
    "turns": 2,
-   "latency_ms": 54,
+   "latency_ms": 41,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -1567,7 +1604,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Sweet Corner 85 has your order TWG-AUTEPMZC, ₹341. I'll update the tracker here as it moves.",
+     "reply": "Done. Sweet Corner 85 has your order TWG-CKE9VRK8, ₹341. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1588,8 +1625,9 @@
     "confirmation": 0
    },
    "tool_calls": 7,
+   "model_calls": 0,
    "turns": 3,
-   "latency_ms": 38,
+   "latency_ms": 47,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -1615,7 +1653,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Spice Point 50 has your order TWG-WN3G4BKG, ₹204. I'll update the tracker here as it moves.",
+     "reply": "Done. Spice Point 50 has your order TWG-UDEFA7QN, ₹204. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1636,8 +1674,9 @@
     "confirmation": 0
    },
    "tool_calls": 1,
+   "model_calls": 0,
    "turns": 1,
-   "latency_ms": 19,
+   "latency_ms": 23,
    "input_tokens": 0,
    "output_tokens": 0,
    "cost_usd": 0,
@@ -1666,6 +1705,7 @@
     "confirmation": 0
    },
    "tool_calls": 9,
+   "model_calls": 0,
    "turns": 3,
    "latency_ms": 39,
    "input_tokens": 0,
@@ -1695,7 +1735,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Tiffin Hub 10 has your order TWG-ZENJKGMJ, ₹409. I'll update the tracker here as it moves.",
+     "reply": "Done. Tiffin Hub 10 has your order TWG-FDGZ3YCE, ₹409. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]

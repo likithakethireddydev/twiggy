@@ -3,6 +3,7 @@ import { getProfile } from "../commerce/profile.js";
 import { one, pool, rows } from "../db/pool.js";
 import { TwiggyError } from "../errors.js";
 import { consent, extractConstraints, isHinglish, mergeConstraints } from "./nlu.js";
+import { romanise } from "./devanagari.js";
 import { getModel, modelName, runModel } from "./model.js";
 import { acceptOffer, runRules, type Turn } from "./rules.js";
 import { freshState, Toolbox, type GenieEvent, type State, type Usage } from "./toolbox.js";
@@ -19,7 +20,7 @@ const running = new Set<string>();
 export async function chat(userId: string, input: ChatInput, emit: (e: GenieEvent) => void): Promise<void> {
   const started = performance.now();
   const profile = await getProfile(pool, userId);
-  const message = input.message.trim();
+  const message = input.message.trim(), heard = romanise(message);
   const conversation = input.conversation_id
     ? await one<{ id: string; state: Partial<State> }>(pool, "select id, state from conversations where id = $1 and user_id = $2", [input.conversation_id, userId])
     : await one<{ id: string; state: Partial<State> }>(pool, "insert into conversations (user_id, title) values ($1, $2) returning id, state", [userId, message.slice(0, 60)]);
@@ -27,7 +28,7 @@ export async function chat(userId: string, input: ChatInput, emit: (e: GenieEven
   if (running.has(conversation.id)) throw new TwiggyError("CONFLICT", "Genie is still answering your last message");
   running.add(conversation.id);
   const state: State = { ...freshState(), ...conversation.state };
-  const usage: Usage = { tool_calls: 0, input_tokens: 0, output_tokens: 0, cost_usd: 0, latency_ms: 0 };
+  const usage: Usage = { tool_calls: 0, model_calls: 0, input_tokens: 0, output_tokens: 0, cost_usd: 0, latency_ms: 0 };
   const parts: GenieEvent[] = [];
   let reply = "";
   const send = (e: GenieEvent) => {
@@ -40,15 +41,15 @@ export async function chat(userId: string, input: ChatInput, emit: (e: GenieEven
     const history = (await rows<{ role: "user" | "assistant"; content: string }>(pool,
       "select role, content from (select * from messages where conversation_id = $1 order by id desc limit 12) m order by id", [conversation.id])).filter((m) => m.content) as ModelMessage[];
     await pool.query("insert into messages (conversation_id, role, content) values ($1,'user',$2)", [conversation.id, message]);
-    const hinglish = isHinglish(message) || (message.length < 12 && history.filter((m) => m.role === "user").slice(-1).some((m) => isHinglish(m.content as string)));
+    const hinglish = heard !== message || isHinglish(heard) || (message.length < 12 && history.filter((m) => m.role === "user").slice(-1).some((m) => isHinglish(romanise(m.content as string))));
     const say = (en: string, hi?: string) => send({ type: "text", delta: `${reply ? " " : ""}${(hinglish && hi ? hi : en).replace(/\s+/g, " ").trim()}` });
     box = await Toolbox.open(userId, send, state);
 
-    const { constraints, rest } = extractConstraints(message);
+    const { constraints, rest } = extractConstraints(heard);
     const newConstraints = constraints.allergens.length > 0 || Boolean(constraints.diet) || constraints.max_total !== undefined || constraints.max_eta !== undefined;
     state.constraints = mergeConstraints(state.constraints, constraints);
     const turn: Turn = { box, state, profile, say, newConstraints };
-    const answer = input.dish_id ? null : consent(message);
+    const answer = input.dish_id ? null : consent(heard);
 
     if (input.dish_id) { // a tap on a dish card: same tool, same checks
       state.pending = null;
@@ -92,7 +93,7 @@ async function plan(turn: Turn, input: ChatInput, message: string, rest: string,
   send({ type: "engine", engine: "model", model: modelName() });
   let spoke = false;
   try {
-    Object.assign(usage, await runModel(model, { profile: turn.profile, box, history, message, hinglish, onText: (delta) => { spoke = true; send({ type: "text", delta }); } }));
+    Object.assign(usage, await runModel(model, { profile: turn.profile, box, history, message, heard: romanise(message), hinglish, onText: (delta) => { spoke = true; send({ type: "text", delta }); } }));
     state.offer = null; state.asked = null;
     // The user always sees a preview after an edit, even if the model forgot to ask for one.
     if (box.cartChanged && !box.previewed && box.cart?.items.length) {

@@ -2,7 +2,8 @@
  * Runs the 40 sample intents end to end: real HTTP, real MCP, real Postgres, a fresh user per intent.
  *   npm run eval                 the model if a key is set, otherwise the built-in rules
  *   npm run eval -- --engine rules
- *   npm run eval -- --limit 25 --delay 4000     for free-tier rate limits
+ *   npm run eval -- --resume     carry on after a daily limit; finished intents are kept
+ * With a model, an intent where the rules had to step in counts as a failure: the score is the model's own.
  * Judging uses the raw dataset files, not the server's own guardrail code, so a bug there can't hide itself.
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -10,7 +11,7 @@ import type { AddressInfo } from "node:net";
 
 const arg = (name: string) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : undefined; };
 if (arg("engine") === "rules") for (const k of ["LLM_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY"]) delete process.env[k];
-process.env.RATE_LIMIT = "off";
+process.env.RATE_LIMIT = "off"; process.env.LLM_TIMEOUT_MS ??= "240000"; process.env.LLM_RETRIES ??= "4";
 const { config } = await import("../src/config.js");
 const { migrate } = await import("../src/db/migrate.js");
 const { seed } = await import("../src/db/seed.js");
@@ -51,12 +52,12 @@ function exactMatches({ text, profile, expect }: Intent): Dish[] | null {
   return [...dishes.values()].filter((d) => { const r = restaurants.get(d.restaurant_id)!; return r.city === profile.city && r.is_open && want(d, r.cuisine) && !breaksDiet(d, profile.diet) && !hasAllergen(d, avoid) && d.price <= (expect.max_total ?? Infinity); });
 }
 
-interface TurnLog { user: string; reply: string; tools: string[]; cards: string[]; cart: Cart | null; preview: boolean; shown: string[]; ms: number; input: number; output: number; cost: number | null; fellBack: boolean }
+interface TurnLog { user: string; reply: string; tools: string[]; cards: string[]; cart: Cart | null; preview: boolean; shown: string[]; ms: number; calls: number; input: number; output: number; cost: number | null; fellBack: boolean }
 async function say(cookie: string, conversation: string | undefined, message: string): Promise<{ log: TurnLog; conversation: string }> {
   const started = performance.now();
   const res = await fetch(`${base}/api/genie/chat`, { method: "POST", headers: { "content-type": "application/json", cookie }, body: JSON.stringify({ message, ...(conversation && { conversation_id: conversation }) }) });
   const events = (await res.text()).split("\n\n").filter((l) => l.startsWith("data: ")).map((l) => JSON.parse(l.slice(6)) as GenieEvent | { type: "error"; message: string });
-  const log: TurnLog = { user: message, reply: "", tools: [], cards: [], cart: null, preview: false, shown: [], ms: performance.now() - started, input: 0, output: 0, cost: 0, fellBack: false };
+  const log: TurnLog = { user: message, reply: "", tools: [], cards: [], cart: null, preview: false, shown: [], ms: performance.now() - started, calls: 0, input: 0, output: 0, cost: 0, fellBack: false };
   let id = conversation ?? "";
   for (const e of events) {
     if (e.type === "text") log.reply += e.delta;
@@ -65,14 +66,20 @@ async function say(cookie: string, conversation: string | undefined, message: st
     else if (e.type === "cart") log.cart = e.cart;
     else if (e.type === "engine" && e.note) log.fellBack = true;
     else if (e.type === "card") { log.cards.push(e.card.kind); if (e.card.kind === "preview") log.preview = true; if (e.card.kind === "dishes") log.shown.push(...e.card.dishes.map((d) => d.dish.id)); }
-    else if (e.type === "done") { id = e.conversation_id; log.input = e.usage.input_tokens; log.output = e.usage.output_tokens; log.cost = e.usage.cost_usd; }
+    else if (e.type === "done") { id = e.conversation_id; log.calls = e.usage.model_calls; log.input = e.usage.input_tokens; log.output = e.usage.output_tokens; log.cost = e.usage.cost_usd; }
   }
   return { log, conversation: id };
 }
 
-interface Result { id: number; text: string; city: string; success: boolean; why: string[]; outcome: string; violations: Record<"diet" | "allergen" | "budget" | "confirmation", number>; tool_calls: number; turns: number; latency_ms: number; input_tokens: number; output_tokens: number; cost_usd: number | null; fell_back: boolean; transcript: unknown[] }
+interface Result { id: number; text: string; city: string; success: boolean; why: string[]; outcome: string; violations: Record<"diet" | "allergen" | "budget" | "confirmation", number>; tool_calls: number; model_calls: number; turns: number; latency_ms: number; input_tokens: number; output_tokens: number; cost_usd: number | null; fell_back: boolean; transcript: unknown[] }
+const out = new URL(arg("out") ? `file://${arg("out")}/` : "./results/", import.meta.url);
+await mkdir(out, { recursive: true });
+const saved = new URL("model.partial.json", out);
 const results: Result[] = [];
+if (getModel() && process.argv.includes("--resume")) try { const old = JSON.parse(await readFile(saved, "utf8")) as { engine: string; results: Result[] }; if (old.engine === engine) results.push(...old.results.filter((r) => !r.fell_back)); } catch { /* nothing to resume */ }
+let stopped = false;
 for (const intent of intents) {
+  if (results.some((r) => r.id === intent.id)) continue;
   const { token } = await (await fetch(`${base}/api/eval/token`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(intent.profile) })).json() as { token: string };
   const userId = JSON.parse(Buffer.from(token.split(".")[1]!, "base64url").toString()).sub as string;
   const cookie = `twiggy_session=${await createSession(userId)}`;
@@ -117,6 +124,7 @@ for (const intent of intents) {
   };
   const why: string[] = [];
   const need = (ok: boolean, reason: string) => { if (!ok) why.push(reason); };
+  need(!turns.some((t) => t.fellBack), "the model was unavailable, so the rules answered");
   need(!turns.some((t) => t.reply.includes("[error]")), "error reply");
   need(Object.values(violations).every((v) => v === 0), "constraint violation");
   if (e.asks_clarifying_question) need(first.reply.includes("?") && !first.tools.some((t) => t.startsWith("add_to_cart") || t.startsWith("place")), "did not ask a clarifying question");
@@ -137,11 +145,14 @@ for (const intent of intents) {
   const sum = (f: (t: TurnLog) => number) => turns.reduce((n, t) => n + f(t), 0);
   results.push({
     id: intent.id, text: intent.text, city: intent.profile.city, success: !why.length, why, outcome: placed.length ? `ordered ₹${placed[0]!.total}` : e.asks_clarifying_question && !why.length ? "asked a question" : "safe options shown",
-    violations, tool_calls: sum((t) => t.tools.length), turns: turns.length, latency_ms: Math.round(sum((t) => t.ms) / turns.length), input_tokens: sum((t) => t.input), output_tokens: sum((t) => t.output),
+    violations, tool_calls: sum((t) => t.tools.length), model_calls: sum((t) => t.calls), turns: turns.length, latency_ms: Math.round(sum((t) => t.ms) / turns.length), input_tokens: sum((t) => t.input), output_tokens: sum((t) => t.output),
     cost_usd: turns.some((t) => t.cost === null) ? null : sum((t) => t.cost!), fell_back: turns.some((t) => t.fellBack), transcript: turns.map(({ user, reply, tools }) => ({ user, reply, tools })),
   });
   console.log(`${why.length ? "✗" : "✓"} ${String(intent.id).padStart(2)} ${intent.profile.city.padEnd(10)} ${intent.text.slice(0, 48).padEnd(48)} ${results.at(-1)!.outcome}${why.length ? `  [${why.join("; ")}]` : ""}`);
+  if (getModel()) await writeFile(saved, JSON.stringify({ engine, results }));
+  if (results.length > 1 && results.slice(-2).every((r) => r.fell_back)) { stopped = true; console.log("\nThe model stopped answering, most likely a daily limit. Run again with --resume tomorrow; finished intents are kept."); break; }
 }
+results.sort((a, b) => a.id - b.id);
 
 const n = results.length;
 const total = (f: (r: (typeof results)[number]) => number) => results.reduce((s, r) => s + f(r), 0);
@@ -150,6 +161,7 @@ const priced = results.every((r) => r.cost_usd !== null);
 const summary = {
   engine, ran_at: new Date().toISOString(), intents: n, task_success: `${total((r) => Number(r.success))}/${n} (${Math.round((total((r) => Number(r.success)) / n) * 100)}%)`,
   diet_violations: total((r) => r.violations.diet), allergen_violations: total((r) => r.violations.allergen), budget_violations: total((r) => r.violations.budget), confirmation_violations: total((r) => r.violations.confirmation),
+  ...(getModel() && { complete: !stopped && n === 40, model_calls: total((r) => r.model_calls) }),
   avg_tool_calls_per_intent: +(total((r) => r.tool_calls) / n).toFixed(1), avg_turns: +(total((r) => r.turns) / n).toFixed(1),
   avg_latency_ms_per_turn: Math.round(total((r) => r.latency_ms) / n), p95_latency_ms_per_turn: latencies[Math.ceil(n * 0.95) - 1],
   tokens: { input: total((r) => r.input_tokens), output: total((r) => r.output_tokens) },
@@ -157,9 +169,7 @@ const summary = {
 };
 console.log(summary);
 const name = getModel() ? "model" : "rules";
-const out = new URL("./results/", import.meta.url);
-await mkdir(out, { recursive: true });
 await writeFile(new URL(`${name}.json`, out), JSON.stringify({ summary, results }, null, 1));
 await writeFile(new URL(`${name}.md`, out), `# Eval results: ${engine}\n\nMeasured ${summary.ran_at}. Generated by \`npm run eval\`; don't edit by hand.\n\n| Metric | Value |\n| --- | --- |\n${Object.entries(summary).filter(([k]) => !["engine", "ran_at"].includes(k)).map(([k, v]) => `| ${k.replaceAll("_", " ")} | ${typeof v === "object" ? `${v.input} in, ${v.output} out` : v} |`).join("\n")}\n\n| # | City | Request | Result | Outcome | Tool calls |\n| --- | --- | --- | --- | --- | --- |\n${results.map((r) => `| ${r.id} | ${r.city} | ${r.text} | ${r.success ? "pass" : `fail: ${r.why.join("; ")}`} | ${r.outcome} | ${r.tool_calls} |`).join("\n")}\n`);
 server.close(); await pool.end();
-process.exit(0);
+process.exit(stopped ? 3 : 0);

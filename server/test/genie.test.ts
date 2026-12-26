@@ -85,6 +85,21 @@ describe("ordering in conversation", () => {
   });
 });
 
+describe("Hindi script, as voice input writes it", () => {
+  it("catches an allergy, and it outlives the message", async () => {
+    const g = await genie({ diet: "nonveg", city: "Hyderabad" });
+    await g.say("मुझे मूंगफली से एलर्जी है"); await g.say("झींगा नहीं");
+    const { rows: [c] } = await pool.query("select state->'constraints'->'allergens' as a from conversations order by updated_at desc limit 1");
+    expect(c.a).toEqual(expect.arrayContaining(["peanut", "shellfish"]));
+  });
+  it("orders, changes the quantity and only accepts a clear haan", async () => {
+    const g = await genie({ diet: "veg", city: "Bengaluru" });
+    expect((await g.say("मुझे मसाला डोसा चाहिए ५०० के अंदर")).cart!.items[0]!.name).toMatch(/Masala Dosa/);
+    await g.say("ठीक है"); expect(await g.orders()).toBe(0);
+    await g.say("हाँ"); expect(await g.orders()).toBe(1);
+  });
+});
+
 describe("everyday wording", () => {
   it("won't drop an allergy or a diet because the chat says so", async () => {
     const g = await genie({ diet: "nonveg", allergens: ["shellfish"], city: "Chennai" });

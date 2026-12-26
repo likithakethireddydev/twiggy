@@ -59,7 +59,7 @@ Checked with MCP Inspector 2.20.0: listed the tools, was refused a peanut dish, 
 
 `npm run eval` plays all 40 sample intents end to end: a new user from `/api/eval/token`, real HTTP, real MCP calls, real Postgres, and a simulated user who picks an option and says yes. A separate judge scores each one from the raw dataset files, not from the server's own guardrail code, and requires an exact match to be ordered whenever the dataset has one.
 
-| | Built-in rules | Model (`gemini-3.8-flash`) |
+| | Built-in rules | Model (`gemini-3.5-flash-lite`) |
 | --- | --- | --- |
 | Intents run | 40 | **not run yet** |
 | Task success | 40/40 (100%) | |
@@ -78,32 +78,36 @@ To fill in the second column, set `LLM_API_KEY` in `.env` and run:
 
 ```sh
 npm run eval                      # writes server/evals/results/model.md
-npm run eval -- --delay 5000      # slower, for free-tier rate limits
+npm run eval -- --resume          # carries on after a daily limit
 npm run eval -- --engine rules    # reproduces the first column
 ```
 
-`model_fallbacks` in the output counts intents where the model failed and the rules stepped in. Quote it alongside the score.
+The two columns are never mixed: an intent where the model was unavailable and the rules answered counts as a failure in the model column. Requests are spaced to stay inside the free tier (`LLM_RPM`).
 
 ## Tests
 
 ```sh
-npm test                          # 139 unit, integration and adversarial tests
+npm test                          # 141 unit, integration and adversarial tests
 npm run eval:mcp -w server       # 15 ordering tasks against a running server, as an outside MCP client
-npx playwright install chromium && npm run test:e2e     # 12 browser tests, against a running app
+npx playwright install chromium && npm run test:e2e     # 13 browser tests, against a running app
 ```
 
 The server tests use a database whose name must contain `test` (`TEST_DATABASE_URL`), which they wipe. The adversarial ones cover forged and revoked tokens, other users' confirmations and orders, expired and replayed confirmations, ten simultaneous `place_order` calls, a cart edited mid-order, a price changed after the preview, every kind of dish against every diet, the dataset's prompt injections and variations on them, and a scripted hostile model.
 
 ## Deploy
 
-One public address serves the site, the API and `/mcp`, because the website forwards the last two.
+Website, API and `/mcp` run in one container ([Dockerfile](Dockerfile)) on one address, with one Postgres.
 
-1. **Database**: create a Supabase project. Copy the session pooler URI and the CA certificate.
-2. **Server**: on Render, choose New > Blueprint and pick this repository ([render.yaml](render.yaml)). Fill in `DATABASE_URL`, `DATABASE_CA`, `LLM_API_KEY` and `WEB_ORIGIN` (the address from step 3).
-3. **Website**: on Vercel, import the repository, set the root directory to `web`, and set `API_URL` to the Render address. It's read at build time, so redeploy if it changes.
-4. Check `https://YOUR-SITE/api/health`, then get a token from `https://YOUR-SITE/api/eval/token`.
+**On Render, free, no card:**
 
-Render's free plan sleeps when idle, so the first request can be slow. Orders catch up when it wakes.
+1. Sign in at [render.com](https://render.com) with GitHub.
+2. Choose New > Blueprint and pick this repository. Render reads [render.yaml](render.yaml) and creates the website and its database.
+3. Paste your model key when it asks for `LLM_API_KEY`, and apply. The first build takes several minutes. Tables and data are created on the first start.
+4. Open `https://YOUR-APP.onrender.com/api/health`. `"genie":"rules"` means the key is missing.
+
+Two limits of the free plan: the app sleeps after 15 idle minutes and takes about a minute to wake, and the free database is deleted 30 days after you create it.
+
+**Anywhere else that runs a container:** set `DATABASE_URL`, `JWT_SECRET`, `WEB_ORIGIN` (the public address) and `PORT` (not 4000), and build the Dockerfile. `TRUST_PROXY` is the number of proxies in front, counting the website itself. Locally, `docker compose up --build` runs the same container.
 
 ## Decisions worth knowing
 
@@ -119,6 +123,7 @@ Render's free plan sleeps when idle, so the first request can be slow. Orders ca
 - An external assistant decides for itself when its user said yes. The server guarantees that a preview came first, that nothing changed since, and that large orders need a second confirmation. It can't see the conversation. Genie, where Twiggy does see it, checks the user's own words.
 - `/mcp` takes bearer tokens. It has no OAuth sign-in, so clients that only support OAuth can't connect.
 - Rate limits are per process. Use a shared store before running several copies.
+- Hindi script is read by turning it into Hinglish first. Common words are covered; rare ones may be missed by the built-in rules.
 - Voice uses the browser's speech recognition, which not every browser has. The microphone button is hidden where it's missing.
 - Weather suggestions use Open-Meteo. When it can't be reached, suggestions go by time of day.
 

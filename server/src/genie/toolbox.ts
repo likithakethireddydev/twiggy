@@ -21,7 +21,7 @@ export type GenieEvent =
   | { type: "cart"; cart: Cart }
   | { type: "engine"; engine: "model" | "rules"; model?: string; note?: string }
   | { type: "done"; conversation_id: string; usage: Usage };
-export interface Usage { tool_calls: number; input_tokens: number; output_tokens: number; cost_usd: number | null; latency_ms: number }
+export interface Usage { model_calls: number; tool_calls: number; input_tokens: number; output_tokens: number; cost_usd: number | null; latency_ms: number }
 
 export interface State {
   constraints: Constraints;

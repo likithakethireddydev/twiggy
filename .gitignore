@@ -11,3 +11,5 @@ coverage
 .DS_Store
 next-env.d.ts
 web/AGENTS.md
+server/evals/results/model.partial.json
+finish-report
