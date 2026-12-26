@@ -4,7 +4,7 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 
 | Command | Result |
 |---|---|
-| `npm test` | 154 of 154 pass, with scripted models only |
+| `npm test` | 158 of 158 pass, with scripted models only |
 | `npm run eval -- --engine rules` | 40 of 40 intents, 0 violations |
 | `npm run eval` (`gemini-3.5-flash-lite`) | 38 of 40 intents, 0 violations, no fallbacks to the rules. Measured before the Genie changes listed below; **not rerun since** |
 | `npm run eval:mcp -w server` | 15 of 15 tasks |
@@ -51,7 +51,7 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 | Hinglish and Hindi script | Working | Allergies, limits and consent are read in both, by code. Whole conversations are tested in `genie.test.ts` "Hinglish, over several turns" |
 | Group orders by link | Working | A random link, stored only as a hash, that expires after 3 hours or when closed. Guests can only add, and the host sees it within 5 seconds. `api.test.ts` "group orders" and a browser test |
 | Time-of-day suggestions | Working | |
-| Weather suggestions | Service reached | Open-Meteo answered with live weather for Bengaluru. The suggestion itself wasn't checked against real rain. Without it, suggestions go by time of day |
+| Time and weather suggestions | Working | `api.test.ts` "time and weather suggestions" uses stand-in replies for rain, heat and no service, and checks the picks stay safe. Open-Meteo itself also answered with live weather for Bengaluru. Not seen during real rain |
 
 ## Submission
 
@@ -62,6 +62,7 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 | Public GitHub repository | https://github.com/likithakethireddydev/twiggy, created 26 December 2026. CI passes |
 | Deployed site and MCP address | https://twiggy-72vi.onrender.com and `/mcp`, on Render's free plan. A Genie order was placed there with the real model |
 | Rate limits on the live site | PASS: with one address blocked, another got every answer, and a forged `X-Forwarded-For` didn't get round the limit |
+| Live site after the menu update (`20bcba0`) | PASS: all 120 menus opened in a browser with 0 problems, 15 of 15 MCP tasks, and no failed health checks during the switch. A token, an order and a cart made before the deployment still worked after it. Genie's chat wasn't used, to save the model's quota |
 | Production container | PASS | Built from nothing and started on an empty database: 15 of 15 MCP tasks, 13 of 13 browser tests, and it survives a restart |
 
 ## Safety flow, line by line
@@ -115,7 +116,7 @@ Our own estimate, not a judge's score.
 | Guardrails | 15 | 14 to 15 | |
 | Evaluations | 10 | 7 to 9 | The rules engine was written with these 40 intents in view, and the model's fixes came from failures among them |
 | Engineering | 10 | 7 to 9 | One free instance, rate limits held in memory |
-| Bonus | 30 | 18 to 25 | Weather suggestions not checked against real rain |
+| Bonus | 30 | 18 to 25 | The model hasn't been rerun since the Genie changes |
 
 ## What could fail the 15 hidden MCP tasks
 

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { mealFor } from "../src/commerce/suggestions.js";
 import { pool } from "../src/db/pool.js";
 import { createSession } from "../src/http/auth.js";
 import { base, evalUser, useServer } from "./helpers.js";
@@ -87,6 +88,29 @@ describe("reorder suggestions", () => {
     expect((await call("/api/suggestions")).usuals).toMatchObject([{ dish_id: "D0001", times: 1 }]);
     await call("/api/me", "PUT", { diet: "jain" });
     expect((await call("/api/suggestions")).usuals).toEqual([]);
+  });
+});
+
+describe("time and weather suggestions", () => {
+  it("follows the clock in India", () => expect([8, 13, 17, 20, 1].map((h) => mealFor(h * 60).meal)).toEqual(["breakfast", "lunch", "an evening snack", "dinner", "a late-night bite"]));
+  // Stand-in weather replies, one city each because replies are cached. Everything else is real.
+  it.each([
+    ["rain", "Mumbai", { temperature_2m: 26.2, precipitation: 1.4 }, /^It's raining in Mumbai/, (spice: number) => spice >= 3],
+    ["heat", "Chennai", { temperature_2m: 36.4, precipitation: 0 }, /^It's 36°C in Chennai/, (spice: number) => spice <= 1],
+    ["no weather service", "Delhi", null, /^Good for /, () => true],
+  ])("%s", async (_, city, current, reason, spiceFits) => {
+    const real = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string | URL | Request, init?: RequestInit) => {
+      if (!String(url).startsWith("https://api.open-meteo.com/")) return real(url, init);
+      if (!current) throw new Error("offline");
+      return Response.json({ current });
+    });
+    try {
+      const u = await evalUser({ diet: "veg", allergens: ["peanut"], city });
+      const s = (await (await fetch(`${base}/api/suggestions`, { headers: { cookie: `twiggy_session=${await createSession(u.userId)}` } })).json()) as { reason: string; picks: { dish: { spice_level: number; veg_type: string; allergens: string[] } }[] };
+      expect(s.reason).toMatch(reason); expect(s.picks.length).toBeGreaterThan(0);
+      for (const { dish } of s.picks) { expect(spiceFits(dish.spice_level)).toBe(true); expect(dish.veg_type).toBe("veg"); expect(dish.allergens).not.toContain("peanut"); }
+    } finally { vi.unstubAllGlobals(); }
   });
 });
 

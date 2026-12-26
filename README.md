@@ -19,6 +19,8 @@ The free host sleeps when idle, so the first visit can take about a minute. To t
 | ![Homepage with a dish carousel](docs/screens/home.jpg) | ![Dishes that fit a vegetarian with a peanut allergy](docs/screens/restaurants.jpg) |
 | **Genie previews, then waits for a yes** | **The order, tracked in the chat** |
 | ![Genie showing an order preview](docs/screens/genie.jpg) | ![An order placed after the user said yes](docs/screens/order.jpg) |
+| **One card per dish, with every option** | |
+| ![Prawn Curry with its seven options](docs/screens/menu.jpg) | |
 
 Screenshots of the live site, 26 December 2026, with Genie on `gemini-3.5-flash-lite`.
 
@@ -101,7 +103,7 @@ The two columns are never mixed: an intent where the model was unavailable and t
 ## Tests
 
 ```sh
-npm test                          # 154 unit, integration and adversarial tests
+npm test                          # 158 unit, integration and adversarial tests
 npm run eval:mcp -w server       # 15 ordering tasks against a running server, as an outside MCP client
 npx playwright install chromium && npm run test:e2e     # 16 browser tests, against a running app
 ```
