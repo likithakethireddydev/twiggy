@@ -202,6 +202,17 @@ describe("with a model", () => {
     expect(r.names).not.toContain("place_order"); expect(r.names).not.toContain("cancel_order");
     expect(r.reply).toMatch(/nothing has been ordered yet/);
   });
+  it("gives a yes to the model's own offer back to the model, and still needs a yes to the preview", async () => {
+    script([{ tools: [["search_restaurants", { query: "masala dosa" }], ["search_restaurants", { query: "zzzz" }]] }, { text: "No idli today. Would you like a Masala Dosa instead?" },
+      { tools: [["add_to_cart", { dish_id: "D0008" }]] }, { tools: [["preview_order", {}]] }, { text: "Reply yes to order." }]);
+    const g = await genie({ diet: "veg" });
+    const offer = await g.say("idli please");
+    expect(offer.cards.some((c) => c.kind === "dishes")).toBe(true); // the empty second search didn't hide the first
+    const r = await g.say("yes");
+    expect(r.cart!.items.map((i) => i.dish_id)).toEqual(["D0008"]); expect(r.cards.some((c) => c.kind === "preview")).toBe(true);
+    expect(await g.orders()).toBe(0);
+    await g.say("yes"); expect(await g.orders()).toBe(1);
+  });
   it("adds the preview itself if the model forgets", async () => {
     script([{ tools: [["add_to_cart", { dish_id: "D0001" }]] }, { text: "Added." }]);
     const r = await (await genie({ diet: "veg" })).say("a mysore dosa");

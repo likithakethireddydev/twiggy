@@ -64,6 +64,9 @@ export async function chat(userId: string, input: ChatInput, emit: (e: GenieEven
     } else if (state.offer && answer === "yes") {
       await box.call("view_cart");
       await acceptOffer(turn, state.offer);
+    } else if (answer === "yes" && history.length && usesModel(input) && !await hasCart(userId)) {
+      // The model offered something in its own words. Let it act on the yes: it can fill the cart, but it still can't order.
+      await plan(turn, input, message, "checkout", history, hinglish, send, usage);
     } else if (answer === "yes" || (answer === "unsure" && !state.offer && await hasCart(userId))) {
       await box.call("view_cart"); // "yes" with nothing pending never orders: show a preview first
       await runRules(turn, "checkout");
@@ -84,6 +87,7 @@ export async function chat(userId: string, input: ChatInput, emit: (e: GenieEven
   }
 }
 
+const usesModel = (input: ChatInput) => input.engine !== "rules" && getModel() !== null;
 async function hasCart(userId: string) { return Boolean(await one(pool, "select 1 from cart_items where user_id = $1 limit 1", [userId])); }
 
 async function plan(turn: Turn, input: ChatInput, message: string, rest: string, history: ModelMessage[], hinglish: boolean, send: (e: GenieEvent) => void, usage: Usage) {
