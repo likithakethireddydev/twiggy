@@ -20,5 +20,5 @@ jobs:
       - name: This address's own rate limit (use up another address's meanwhile)
         run: for i in $(seq 20); do echo "$(date -u +%T) $(curl -s -m 10 -o /dev/null -w '%{http_code}' "$SITE/api/showcase")"; sleep 3; done
       - run: npm ci
-      - name: Every MCP task: orders, hostile clients, and the allergen, budget and injection traps
+      - name: Every MCP task, with the allergen, budget and injection traps
         run: npm run eval:mcp -w server -- "$SITE"
