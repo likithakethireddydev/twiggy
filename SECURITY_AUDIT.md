@@ -36,9 +36,9 @@
 | S-11 | Low | Test users from `/api/eval/token` were kept for ever | `db/cleanup.ts` | Read | Hourly clean-up of those with no working token, and daily limits | Removes only those |
 | S-12 | Low | Missing HSTS, API headers, query time limits and a record of security events | `next.config.ts`, `app.ts`, `db/pool.ts`, `log.ts` | Shown and read | Added. Logs pass through a filter for secrets | Headers and log contents tested |
 | S-16 | Low | The website's process was given secrets it doesn't use, CI actions were pinned to movable tags, and one message could trigger unlimited tool calls | `scripts/start.mjs`, `.github`, `genie/model.ts` | Read; Semgrep | Secrets withheld, exact commits, 24 calls a message | 0 secrets in that process; 300 calls stop at 24 |
-| S-17 | Low | The container carried 213 published problems in Debian packages, 1 critical and 11 high, most with no fix to install. No way to reach them through Twiggy was found | `Dockerfile` | Trivy | Moved to Alpine, which carries far fewer packages, with its security updates applied at each build | Trivy: 0. Every test passes on the new container |
+| S-17 | Low | The container carried 213 published problems in Debian packages, 1 critical and 11 high, none with a fix to install. No way to reach them through Twiggy was found | `Dockerfile` | Trivy | Moved to Alpine, which carries far fewer packages, with its security updates applied at each build | Trivy: 0. Every test passes on the new container |
 
-One reliability problem turned up on the way. Connections reused after about six idle seconds were often dropped: up to 40 of 72 on the old settings, and 0 of 792 now. A client could have seen that as a random failure.
+One reliability problem turned up on the way, and isn't counted above. Connections reused after about six idle seconds were often dropped: up to 40 of 72 on the old settings, and 0 of 792 now. A client could have seen that as a random failure.
 
 ## What held already
 
@@ -96,13 +96,13 @@ No attack was sent to Gemini in this audit, so its own resistance to jailbreaks,
 
 ## The live site
 
-Checked gently on 26 December 2026 with commit `5f249a1`, without calling Gemini:
+Checked gently on 27 December 2026 with commit `844c864`, the last one that changes the application, without calling Gemini:
 
 - **Working:** sign-up, login, a refused peanut dish, a made-up price ignored, an order placed through Genie's chat, live tracking and cancelling.
 - **Refused:** a weak password, a cart change from another site, an MCP call from another site's page, and an old cookie after logging out.
 - **Headers:** present on the website and the API.
-- **MCP tasks:** 51 of 51 three times in a row, twice from a laptop and once from GitHub. The two runs before those had failures. In both, Render's firewall blocked an SQL-looking string in task 51 before it reached Twiggy; that string is no longer sent there, and task 21 still covers SQL. In one, task 43 also got a web page that wasn't Twiggy's. The cause isn't known: it didn't happen again in 360 repeats of the same burst or in the three later runs.
-- **Cost of stronger password hashing:** a login took 1.6 seconds the one time it was timed, against 0.75 to 1.05 before.
+- **MCP tasks:** 51 of 51 on this version. The version before, `5f249a1`, passed 51 of 51 three times in a row, twice from a laptop and once from GitHub, after two runs with failures. In both, Render's firewall blocked an SQL-looking string in task 51 before it reached Twiggy; that string is no longer sent there, and task 21 still covers SQL. In one, task 43 also got a web page that wasn't Twiggy's. The cause isn't known: it didn't happen again in 360 repeats of the same burst or in the three later runs.
+- **Cost of stronger password hashing:** a login took 1.6 and 1.8 seconds the two times it was timed, against 0.75 to 1.05 before.
 
 ## Remaining risks
 
