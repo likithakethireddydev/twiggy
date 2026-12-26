@@ -1,11 +1,12 @@
 # Requirement audit
 
-Checked on 26 December 2026 against the assignment brief. "Tested" means a command below was run and passed on this version. Everything ran on one Linux machine with a local Postgres.
+Checked on 26 December 2026 against the assignment brief. "Tested" means a command below was run and passed on this version. The first pass ran on one Linux machine with a local Postgres. The server tests, both evals, the MCP tasks, the browser tests and the container were run again on a Windows laptop with Docker.
 
 | Command | Result |
 |---|---|
-| `npm test` | 141 of 141 pass |
+| `npm test` | 142 of 142 pass |
 | `npm run eval -- --engine rules` | 40 of 40 intents, 0 violations |
+| `npm run eval` (`gemini-3.5-flash-lite`) | 38 of 40 intents, 0 violations, no fallbacks to the rules |
 | `npm run eval:mcp -w server` | 15 of 15 tasks |
 | `npm run test:e2e` | 13 of 13 pass (desktop and phone) |
 | MCP Inspector 2.20.0, `tools/list` | the eight tools |
@@ -27,14 +28,14 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 | M3 Connection steps documented | PASS | `docs/MCP.md`, `README.md` | |
 | M3 Public MCP address | NOT DONE | `render.yaml` | Needs your hosting account |
 | **M4** Ordering in plain language through the same MCP tools | PASS (rules) | `genie/` | `genie.test.ts`; every quoted request in the brief was tried |
-| M4 With a real language model | NOT TESTED | `genie/model.ts` | No API key here. Tested with scripted models, including a hostile one |
+| M4 With a real language model | PASS | `genie/model.ts` | 38 of 40 intents with `gemini-3.5-flash-lite`; also scripted models, including a hostile one |
 | M4 Clarifying questions, edits, preview, explicit yes | PASS | `genie/nlu.ts`, `agent.ts` | "approval", "everyday wording" |
 | **M5** Allergen, diet, budget and closed-restaurant rules in code | PASS | `commerce/guardrails.ts` | every dish against every diet |
 | M5 Second confirmation above ₹2,000 | PASS | `commerce/orders.ts` | "money"; MCP task 7 |
 | M5 Prompt injection in restaurant text | PASS | `guardrails.ts` | "restaurant text"; MCP task 12 reads all 120 menus |
 | M5 Prices worked out on the server | PASS | `commerce/cart.ts` | "dies when a price changes underneath it" |
 | **M6** 25 or more evals from the 40 intents | PASS (rules) | `server/evals/run.ts` | 40 of 40. Average 5.4 tool calls, no LLM cost |
-| M6 LLM success rate and cost | NOT TESTED | same | Run `npm run eval` with a key |
+| M6 LLM success rate and cost | PASS | `server/evals/results/model.md` | 38 of 40, 6.3 tool calls and $0.0047 per intent at list price. The first run scored 29 of 40; see the bugs below |
 
 ## Good to have and bonus
 
@@ -47,7 +48,7 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 | Hinglish and Hindi script | Working | Allergies, limits and consent are read in both, by code |
 | Group orders by link | Working | `api.test.ts` "group orders" and a browser test |
 | Time-of-day suggestions | Working | |
-| Weather suggestions | Not verified | Uses Open-Meteo, which this machine can't reach. It falls back to time of day |
+| Weather suggestions | Service reached | Open-Meteo answered with live weather for Bengaluru. The suggestion itself wasn't checked against real rain. Without it, suggestions go by time of day |
 
 ## Submission
 
@@ -57,7 +58,7 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 | No keys or passwords in the repository | PASS: searched every tracked file for key patterns; `.env` is ignored |
 | Public GitHub repository, made after the brief unlocked | NOT DONE: needs your account |
 | Deployed site and MCP address | NOT DONE: needs your accounts. Steps are in the README |
-| Production container | Steps tested, image not yet built | Each Dockerfile step was run by hand from an empty database: migrated, seeded, 15 of 15 MCP tasks, 12 browser tests, 267 MB of memory, clean shutdown. CI and `finish-setup.bat` build the image itself |
+| Production container | PASS | Built from nothing and started on an empty database: 15 of 15 MCP tasks, 13 of 13 browser tests, and it survives a restart |
 
 ## Safety flow, line by line
 
@@ -73,6 +74,8 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 | Closed restaurants | PASS | `mcp.test.ts` "restaurants"; MCP task 8 |
 
 ## Bugs this audit found and fixed
+
+0. **A yes to the model's own suggestion was lost.** When the model offered another dish in its own words, "yes" got "your cart is empty". It also offered dishes it had never searched for. Found by the first real-model run (29 of 40). A yes now goes back to the model, which can fill the cart but still can't order.
 
 0. **An allergy spoken in Hindi wasn't noticed.** Hindi voice input arrives in Devanagari, which the safety code couldn't read. It can now.
 
@@ -91,11 +94,11 @@ Our own estimate, not a judge's score.
 | Authentication and data model | 10 | 9 to 10 | |
 | Commerce API | 15 | 14 to 15 | |
 | MCP server | 20 | 17 to 19 | 0 for anything judged on a public address until it is deployed |
-| Agent quality | 20 | 12 to 17 | The rules engine is limited on unusual wording; a real model is untested |
+| Agent quality | 20 | 12 to 17 | The rules engine is limited on unusual wording; the real model misses 2 of 40 |
 | Guardrails | 15 | 14 to 15 | |
-| Evaluations | 10 | 7 to 9 | No real-model run. The rules engine was written with these 40 intents in view |
-| Engineering | 10 | 7 to 9 | Not deployed; Docker images not built |
-| Bonus | 30 | 15 to 22 | Voice and weather not verified |
+| Evaluations | 10 | 7 to 9 | The rules engine was written with these 40 intents in view, and the model's fixes came from failures among them |
+| Engineering | 10 | 7 to 9 | Not deployed |
+| Bonus | 30 | 15 to 22 | Voice not tried with a real microphone |
 
 ## What could fail the 15 hidden MCP tasks
 

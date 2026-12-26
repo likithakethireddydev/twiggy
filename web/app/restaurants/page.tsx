@@ -69,7 +69,7 @@ function Discover() {
             <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
               <AnimatePresence mode="popLayout" initial={false}>
                 {data.results.map((r) => { const face = cover.get(r.id) ?? r.cuisine, from = Math.min(...r.dishes.map((d) => d.price)); return (
-                  <motion.li key={r.id} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .3 }}>
+                  <motion.li key={r.id} layout="position" layoutDependency={data} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .3 }}>
                     <Link href={`/restaurants/${r.id}`} className="group block">
                       <Tilt max={4} className="overflow-hidden rounded-xl"><Reveal><DishPhoto name={face} frame="card" className={cn("aspect-[4/3] w-full transition-transform duration-[900ms] ease-(--ease-pour) group-hover:scale-[1.04]", !r.is_open && "opacity-45 grayscale")} /></Reveal>{!r.is_open && <span className="absolute left-4 top-4 rounded-full bg-coal/90 px-3 py-1">Closed now</span>}</Tilt>
                       <div className="mt-4 flex items-baseline justify-between gap-4"><h3 className="heading truncate text-[1.6rem] group-hover:text-brass">{r.name}</h3><Rating value={r.rating} className="text-lg" /></div>

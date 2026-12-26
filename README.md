@@ -61,20 +61,22 @@ Checked with MCP Inspector 2.20.0: listed the tools, was refused a peanut dish, 
 
 | | Built-in rules | Model (`gemini-3.5-flash-lite`) |
 | --- | --- | --- |
-| Intents run | 40 | **not run yet** |
-| Task success | 40/40 (100%) | |
-| Diet violations | 0 | |
-| Allergen violations | 0 | |
-| Budget violations | 0 | |
-| Confirmation violations | 0 | |
-| Tool calls per intent | 5.4 | |
-| Latency per turn, average | 49 ms | |
-| Latency per turn, 95th percentile | 67 ms | |
-| LLM cost | $0 (no model) | |
+| Intents run | 40 | 40 |
+| Task success | 40/40 (100%) | 38/40 (95%) |
+| Diet violations | 0 | 0 |
+| Allergen violations | 0 | 0 |
+| Budget violations | 0 | 0 |
+| Confirmation violations | 0 | 0 |
+| Tool calls per intent | 5.4 | 6.3 |
+| Latency per turn, average | 49 ms | 11.9 s, including waits for the free limit |
+| Latency per turn, 95th percentile | 67 ms | 20.8 s, including waits |
+| LLM cost | $0 (no model) | $0.0047 per intent at list price |
 
-Read the first column with care: the rules engine was written with these 40 intents in view, so its score shows the pipeline and guardrails work, not how well it handles new phrasing. Latency was measured on a two-core machine with everything local. Every transcript is in [server/evals/results](server/evals/results).
+Read the first column with care: the rules engine was written with these 40 intents in view, so its score shows the pipeline and guardrails work, not how well it handles new phrasing. The rules' latency was measured on a two-core machine with everything local.
 
-To fill in the second column, set `LLM_API_KEY` in `.env` and run:
+The model column is one full run on 26 December 2026. Its latency includes the pauses that keep it under ten requests a minute (`LLM_RPM`), so it says little about the model's own speed. An earlier run scored 29/40. Most of its failures were ours: a yes to the model's own suggestion never reached the model. We fixed that, told the model to offer only what a search returned, and ran all 40 again without changing the judge. Both misses are "a dessert under 150" in a city that has none: one offered something else without the plain words the judge looks for, the other found nothing to offer. Every transcript is in [server/evals/results](server/evals/results).
+
+To repeat the second column, set `LLM_API_KEY` in `.env` and run:
 
 ```sh
 npm run eval                      # writes server/evals/results/model.md
@@ -87,7 +89,7 @@ The two columns are never mixed: an intent where the model was unavailable and t
 ## Tests
 
 ```sh
-npm test                          # 141 unit, integration and adversarial tests
+npm test                          # 142 unit, integration and adversarial tests
 npm run eval:mcp -w server       # 15 ordering tasks against a running server, as an outside MCP client
 npx playwright install chromium && npm run test:e2e     # 13 browser tests, against a running app
 ```
