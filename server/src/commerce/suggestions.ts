@@ -1,4 +1,5 @@
 import { pool, rows } from "../db/pool.js";
+import { log } from "../log.js";
 import { getDish, getRestaurant, isOpen, istMinutes, searchRestaurants, type SearchInput } from "./catalog.js";
 import { CITIES } from "./geo.js";
 import { findConflicts } from "./guardrails.js";
@@ -11,16 +12,17 @@ const cache = new Map<string, { at: number; value: Weather | null }>();
 /** Open-Meteo needs no key. When it can't be reached we say nothing about the weather instead of guessing. */
 async function getWeather(city: keyof typeof CITIES): Promise<Weather | null> {
   const hit = cache.get(city);
-  if (hit && Date.now() - hit.at < 30 * 60_000) return hit.value;
+  if (hit && Date.now() - hit.at < (hit.value ? 30 : 5) * 60_000) return hit.value; // try again sooner after a failure
   let value: Weather | null = null;
   try {
     const { lat, lng } = CITIES[city];
-    const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,precipitation`, { signal: AbortSignal.timeout(2500) });
-    if (res.ok) {
+    const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,precipitation`, { signal: AbortSignal.timeout(4000) });
+    if (!res.ok) log("warn", "weather_failed", { status: res.status, body: (await res.text()).slice(0, 160) });
+    else {
       const { current } = (await res.json()) as { current?: { temperature_2m?: unknown; precipitation?: unknown } };
       if (typeof current?.temperature_2m === "number") value = { temperature_c: Math.round(current.temperature_2m), raining: Number(current.precipitation) > 0 };
     }
-  } catch { /* offline is fine */ }
+  } catch (error) { log("warn", "weather_failed", { error: (error as Error).message }); } // offline is fine
   cache.set(city, { at: Date.now(), value });
   return value;
 }

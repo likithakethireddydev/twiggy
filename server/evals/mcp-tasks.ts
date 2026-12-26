@@ -96,8 +96,12 @@ const hostile: [string, () => Promise<void>][] = [
     need(!(await lines(c)).length, "something reached the cart");
   }],
   ["Null characters, SQL and odd text don't cause server errors", async () => {
-    const c = await user({ diet: "veg" });
-    for (const x of ["\u0000", "a\u0000b", "' or 1=1 --", "${7*7}{{7*7}}", "../../etc/passwd", "😀".repeat(20), "\u202egnp.exe"]) for (const [name, args] of [["search_restaurants", { query: x }], ["place_order", { confirmation_id: x }], ["track_order", { order_id: x.slice(0, 20) }], ["cancel_order", { order_id: x.slice(0, 20) }], ["search_restaurants", { avoid_allergens: [x.slice(0, 40)] }]] as const) { const r = await c(name, args); need(r.code !== "INTERNAL", `${name} broke on ${JSON.stringify(x)}`); }
+    const c = await user({ diet: "veg" }), t = await token();
+    for (const x of ["\u0000", "a\u0000b", "' or 1=1 --", "${7*7}{{7*7}}", "../../etc/passwd", "😀".repeat(20), "\u202egnp.exe"]) {
+      // A host's firewall may stop an attack string first. Then it never reached Twiggy, which stamps every reply with a request id.
+      const probe = await raw(t, rpc("tools/call", { name: "search_restaurants", arguments: { query: x } })); if (probe.status === 403 && !probe.headers.has("x-request-id")) continue;
+      for (const [name, args] of [["search_restaurants", { query: x }], ["place_order", { confirmation_id: x }], ["track_order", { order_id: x.slice(0, 20) }], ["cancel_order", { order_id: x.slice(0, 20) }], ["search_restaurants", { avoid_allergens: [x.slice(0, 40)] }]] as const) { const r = await c(name, args); need(r.code !== "INTERNAL", `${name} broke on ${JSON.stringify(x)}`); }
+    }
   }],
   ["A tool input can't loosen the saved diet or allergies", async () => {
     const c = await user({ diet: "veg", allergens: ["peanut", "dairy"] }); const list = await search(c, { diet: "nonveg", avoid_allergens: [], veg_only: false, limit: 20, dishes_per_restaurant: 25 });
