@@ -246,7 +246,7 @@ const tally = new Map<string, { passed: number; total: number }>(), report: stri
 let passed = 0;
 for (const [i, { category, name, expected, run }] of all.entries()) {
   const at = performance.now(), t = tally.get(category) ?? { passed: 0, total: 0 }; let failure = "";
-  try { await run(); passed++; t.passed++; } catch (e) { failure = [(e as Error).message, ((e as Error).cause as Error | undefined)?.message].filter(Boolean).join(": "); }
+  try { await run(); passed++; t.passed++; } catch (e) { failure = [(e as Error).message, ((e as Error).cause as Error | undefined)?.message].filter(Boolean).join(": ").replace(/<!DOCTYPE html>[^]*/i, (page) => `a web page, not from Twiggy: ${(page.match(/<title>([^<]*)/i)?.[1] ?? "untitled").trim()} ${page.match(/\b(?:4\d\d|5\d\d)\b/)?.[0] ?? ""} ${(e as { code?: number }).code ?? ""}`); }
   t.total++; tally.set(category, t);
   console.log(`${failure ? "✗" : "✓"} ${String(i + 1).padStart(2)} ${name}${failure ? `: ${failure}` : ` (${Math.round(performance.now() - at)} ms)`}`);
   if (!["Ordering", "Hostile clients"].includes(category)) report.push(`| ${i + 1} | ${category} | ${name} | ${expected} | ${failure || "As expected"} | ${failure ? "FAIL" : "PASS"} |`);
