@@ -123,6 +123,12 @@ export class Toolbox {
       this.emit({ type: "card", card: { kind: "order", order } });
     }
   }
+  /** Searches with the price and time limits off, only to explain a miss. The limits go straight back on. */
+  async searchWithoutLimits(args: Record<string, unknown>): Promise<ShownDish[]> {
+    const saved = this.state.constraints;
+    this.state.constraints = { ...saved, max_total: undefined, max_eta: undefined };
+    try { const r = await this.call("search_restaurants", args); return r.ok ? distinct(flatten(r.data)) : []; } finally { this.state.constraints = saved; }
+  }
   show(title: string, dishes: ShownDish[]) {
     this.state.shown = dishes;
     this.emit({ type: "card", card: { kind: "dishes", title, dishes } });
@@ -139,4 +145,6 @@ function summarise(name: ToolName, data: Results[ToolName]): string {
     default: { const { order } = data as { order: OrderView }; return `${order.id} is ${order.status.toLowerCase().replaceAll("_", " ")}`; }
   }
 }
+/** A menu can list the same name several times. One of each is enough to choose from in a chat. */
+export const distinct = (list: ShownDish[]) => list.filter((d, i) => list.findIndex((x) => x.dish.name === d.dish.name && x.restaurant.id === d.restaurant.id) === i);
 export const flatten = (r: SearchResult): ShownDish[] => r.results.flatMap((x) => x.dishes.map((dish) => ({ dish, restaurant: { id: x.id, name: x.name } })));

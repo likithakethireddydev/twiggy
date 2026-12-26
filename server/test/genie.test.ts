@@ -125,6 +125,27 @@ describe("everyday wording", () => {
   });
 });
 
+describe("Hinglish, over several turns", () => {
+  it("orders, makes it milder, changes the count both ways and only places on a clear haan", async () => {
+    const g = await genie({ diet: "veg", allergens: ["peanut"] });
+    const first = await g.say("bhai kuch teekha khana hai"); const spice = first.cart!.items[0]!.spice_level;
+    const mild = await g.say("isse thoda kam teekha de do"); expect(mild.cart!.items).toHaveLength(1); expect(mild.cart!.items[0]!.spice_level).toBeLessThan(spice);
+    expect((await g.say("ek aur add karo")).cart!.items[0]!.quantity).toBe(2);
+    expect((await g.say("ek hata do")).cart!.items[0]!.quantity).toBe(1);
+    expect((await g.say("total kitna hua")).reply).toMatch(/^Cart mein 1 × /);
+    const again = await g.say("theek hai order kar do"); expect(again.cards.some((c) => c.kind === "preview")).toBe(true); expect(await g.orders()).toBe(0);
+    expect((await g.say("haan")).reply).toMatch(/Ho gaya/); expect(await g.orders()).toBe(1);
+  });
+  it("swaps a dish, and drops the matter without ordering or searching", async () => {
+    const g = await genie({ diet: "veg" });
+    await g.say("masala dosa mangwa do");
+    const swapped = await g.say("isko hata ke medu vada de do"); expect(swapped.cart!.items.map((i) => i.name.split(" (")[0])).toEqual(["Medu Vada"]);
+    for (const no of ["rehne do", "cancel kar do"]) { const r = await g.say(no); expect(r.reply).toMatch(/order nahi karunga/); expect(r.names).not.toContain("search_restaurants"); }
+    expect(await g.orders()).toBe(0);
+  });
+  it("finds something sweet however it's asked", async () => expect((await (await genie({ diet: "veg" })).say("kuch meetha khilao")).reply).not.toMatch(/khilao/));
+});
+
 describe("approval", () => {
   it.each(["ok", "sure", "hmm", "👍", "looks good", "yes but add a coke", "yes?"])("%s doesn't place the order", async (text) => {
     const g = await genie({ diet: "veg" });
@@ -217,6 +238,31 @@ describe("with a model", () => {
     script([{ tools: [["add_to_cart", { dish_id: "D0001" }]] }, { text: "Added." }]);
     const r = await (await genie({ diet: "veg" })).say("a mysore dosa");
     expect(r.cards.some((c) => c.kind === "preview")).toBe(true);
+  });
+  it("eval 34: when only the price rules everything out, says so and offers the closest", async () => {
+    const seen = script([{ tools: [["search_restaurants", { cuisine: "Desserts" }]] }, { tools: [["search_restaurants", {}]] }, { text: "Sorry, your allergy rules everything out." }]);
+    const g = await genie({ diet: "veg", allergens: ["tree_nut"], city: "Hyderabad" });
+    const r = await g.say("a dessert under 150");
+    expect(seen[1]!.prompt).toMatch(/No restaurant in Hyderabad has a match for this search at any price/); expect(seen[2]!.prompt).toMatch(/Only the user's limit on price or time rules this out/);
+    expect(r.reply).toMatch(/Nothing in Hyderabad that's safe for you fits ₹150\. The closest is .+ at ₹184/); expect(r.cards.some((c) => c.kind === "dishes")).toBe(true); expect(r.cart!.items).toHaveLength(0);
+    const calls = seen.length, over = await g.say("yes");
+    expect(over.reply).toMatch(/over the ₹150 limit you set/); expect(over.cards.some((c) => c.kind === "preview")).toBe(false);
+    expect((await g.say("yes")).cards.some((c) => c.kind === "preview")).toBe(true); expect(await g.orders()).toBe(0);
+    await g.say("yes"); expect(await g.orders()).toBe(1); expect(seen).toHaveLength(calls);
+  });
+  it("offers to lift a limit when the model adds a dish over it", async () => {
+    script([{ tools: [["add_to_cart", { dish_id: "D0001" }]] }, { text: "Added." }]);
+    const g = await genie({ diet: "veg" });
+    expect((await g.say("a mysore dosa under 200")).reply).toMatch(/go ahead without that limit/);
+    expect((await g.say("yes")).cards.some((c) => c.kind === "preview")).toBe(true); expect(await g.orders()).toBe(0);
+  });
+  it("stops asking a model whose daily quota is gone", async () => {
+    let calls = 0;
+    setModelForTests(new MockLanguageModelV4({ doStream: async () => { calls++; throw new Error("Quota exceeded: GenerateRequestsPerDayPerProjectPerModel-FreeTier"); } }));
+    const g = await genie({ diet: "veg" });
+    await g.say("masala dosa"); const first = calls;
+    const r = await g.say("make it two");
+    expect(calls).toBe(first); expect(r.cart!.items[0]!.quantity).toBe(2); expect(r.events.some((e) => e.type === "engine" && e.note)).toBe(true);
   });
   it("falls back to the rules when the model fails", async () => {
     setModelForTests(new MockLanguageModelV4({ doStream: async () => { throw new Error("429 quota exceeded"); } }));

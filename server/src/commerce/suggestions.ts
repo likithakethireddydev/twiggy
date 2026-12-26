@@ -1,6 +1,7 @@
 import { pool, rows } from "../db/pool.js";
-import { isOpen, istMinutes, searchRestaurants, type SearchInput } from "./catalog.js";
+import { getDish, getRestaurant, isOpen, istMinutes, searchRestaurants, type SearchInput } from "./catalog.js";
 import { CITIES } from "./geo.js";
+import { findConflicts } from "./guardrails.js";
 import { getUsuals } from "./orders.js";
 import type { Profile } from "./profile.js";
 
@@ -33,9 +34,19 @@ export function mealFor(minute: number): { meal: string; cuisines: string[] } {
   return { meal: "a late-night bite", cuisines: ["Desserts", "Street Food", "Chinese"] };
 }
 
+/** Past favourites they could order right now: still safe for them, open, and in their city. */
+async function safeUsuals(profile: Profile) {
+  const usuals = await getUsuals(pool, profile.user_id, 12), fits: typeof usuals = [];
+  for (const u of usuals) {
+    const [r, d] = await Promise.all([getRestaurant(pool, u.restaurant_id), getDish(pool, u.dish_id)]);
+    if (r.city === profile.city && isOpen(r) && !findConflicts(d, profile).length && fits.push(u) === 3) break;
+  }
+  return fits;
+}
+
 export async function getSuggestions(profile: Profile) {
   const { meal, cuisines } = mealFor(istMinutes());
-  const [weather, usuals] = await Promise.all([getWeather(profile.city), getUsuals(pool, profile.user_id, 3)]);
+  const [weather, usuals] = await Promise.all([getWeather(profile.city), safeUsuals(profile)]);
   let filters: SearchInput = {}, reason = `Good for ${meal}`, order = cuisines;
   if (weather?.raining) { filters = { min_spice: 3 }; order = ["Street Food", ...cuisines]; reason = `It's raining in ${profile.city}, so something hot and spicy`; }
   else if (weather && weather.temperature_c >= 33) { filters = { max_spice: 1 }; order = ["Healthy", "Desserts", ...cuisines]; reason = `It's ${weather.temperature_c}°C in ${profile.city}, so something light`; }

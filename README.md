@@ -86,7 +86,7 @@ After a deployment, `gh workflow run live.yml` runs the fifteen MCP tasks agains
 
 Read the first column with care: the rules engine was written with these 40 intents in view, so its score shows the pipeline and guardrails work, not how well it handles new phrasing. The rules' latency was measured on a two-core machine with everything local.
 
-The model column is one full run on 26 December 2026. Its latency includes the pauses that keep it under ten requests a minute (`LLM_RPM`), so it says little about the model's own speed. An earlier run scored 29/40. Most of its failures were ours: a yes to the model's own suggestion never reached the model. We fixed that, told the model to offer only what a search returned, and ran all 40 again without changing the judge. Both misses are "a dessert under 150" in a city that has none: one offered something else without the plain words the judge looks for, the other found nothing to offer. Every transcript is in [server/evals/results](server/evals/results).
+The model column is one full run on 26 December 2026. Its latency includes the pauses that keep it under ten requests a minute (`LLM_RPM`), so it says little about the model's own speed. An earlier run scored 29/40. Most of its failures were ours: a yes to the model's own suggestion never reached the model. We fixed that, told the model to offer only what a search returned, and ran all 40 again without changing the judge. Both misses are "a dessert under 150" in a city that has none: one offered something else without the plain words the judge looks for, the other found nothing to offer. We have since fixed the cause of the second in code (see [AUDIT.md](AUDIT.md)), but **haven't rerun the model**, so 38/40 is still the only measured score. Every transcript is in [server/evals/results](server/evals/results).
 
 To repeat the second column, set `LLM_API_KEY` in `.env` and run:
 
@@ -101,9 +101,9 @@ The two columns are never mixed: an intent where the model was unavailable and t
 ## Tests
 
 ```sh
-npm test                          # 142 unit, integration and adversarial tests
+npm test                          # 154 unit, integration and adversarial tests
 npm run eval:mcp -w server       # 15 ordering tasks against a running server, as an outside MCP client
-npx playwright install chromium && npm run test:e2e     # 13 browser tests, against a running app
+npx playwright install chromium && npm run test:e2e     # 16 browser tests, against a running app
 ```
 
 The server tests use a database whose name must contain `test` (`TEST_DATABASE_URL`), which they wipe. The adversarial ones cover forged and revoked tokens, other users' confirmations and orders, expired and replayed confirmations, ten simultaneous `place_order` calls, a cart edited mid-order, a price changed after the preview, every kind of dish against every diet, the dataset's prompt injections and variations on them, and a scripted hostile model.
@@ -128,6 +128,7 @@ Two limits of the free plan: the app sleeps after 15 idle minutes and takes abou
 - **Prices include taxes and delivery.** The dataset has no fees, so the total is the sum of the dishes. "Under ₹300" means the whole order.
 - **`is_open` decides whether a restaurant is closed**, as the dataset's README says. `open_hours` is shown, and enforced only with `ENFORCE_OPEN_HOURS=true`.
 - **Going over the profile budget asks twice**, the same as going over ₹2,000. A limit stated in the chat is stricter: the preview fails until the user lifts it.
+- **Menus are grouped for the screen only.** The dataset lists the same dish name up to four times on one menu. The website shows one card per dish with its options; the API and MCP tools still return every row with its own id.
 - **One order comes from one restaurant**, and restaurants deliver only within their own city.
 - **Delivery time** is the slowest dish's `prep_minutes` plus travel: straight-line distance × 1.3, at 24 km/h, from the address or the city centre.
 - **Allergens the menus don't label**, such as sesame, can't be checked. Twiggy says so before every order instead of staying quiet.

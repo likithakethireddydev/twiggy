@@ -3,7 +3,7 @@ import { Minus, Plus, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useState } from "react";
 import { changeCart, useMe, type Cart } from "@/lib/api";
-import { cn, DIET_LABEL, rupees } from "@/lib/utils";
+import { cn, DIET_LABEL, rupees, SPICE } from "@/lib/utils";
 import { DishPhoto, VegMark } from "./food";
 import { useToast } from "./toast";
 
@@ -21,6 +21,7 @@ export function CartLines({ cart, compact, locked }: { cart: Cart; compact?: boo
             <DishPhoto name={i.name} className={cn("shrink-0 rounded-lg", compact ? "size-14" : "h-24 w-28")} />
             <div className="min-w-0 flex-1">
               <p className={cn("flex items-start gap-2 font-medium leading-tight", !compact && "text-lg")}><VegMark type={i.veg_type} className="mt-0.5" />{i.name}</p>
+              <p className="text-muted">{SPICE[i.spice_level]}<span className="figure">, {rupees(i.unit_price)}{i.quantity > 1 && " each"}</span></p>
               {friends.length > 0 && <p className="text-muted">{friends.map(([n, q]) => `${n} added ${q}`).join(", ")}</p>}
               {i.conflicts.map((c) => <p key={c} className="font-medium text-chilli">{c}</p>)}
               <div className="mt-1.5 flex items-center">

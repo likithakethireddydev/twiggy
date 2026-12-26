@@ -4,11 +4,13 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 
 | Command | Result |
 |---|---|
-| `npm test` | 142 of 142 pass |
+| `npm test` | 154 of 154 pass, with scripted models only |
 | `npm run eval -- --engine rules` | 40 of 40 intents, 0 violations |
-| `npm run eval` (`gemini-3.5-flash-lite`) | 38 of 40 intents, 0 violations, no fallbacks to the rules |
+| `npm run eval` (`gemini-3.5-flash-lite`) | 38 of 40 intents, 0 violations, no fallbacks to the rules. Measured before the Genie changes listed below; **not rerun since** |
 | `npm run eval:mcp -w server` | 15 of 15 tasks |
-| `npm run test:e2e` | 13 of 13 pass (desktop and phone) |
+| `npm run test:e2e` | 16 of 16 pass (desktop and phone), on the built-in rules |
+| Every restaurant page opened in a browser and compared with the dataset | 120 pages, 696 dish cards, all 3,000 ids accounted for, 0 problems |
+| Live database read over `/mcp` and compared with the dataset | 120 restaurants, 3,000 dishes, 0 differences |
 | `npm run eval:mcp -w server -- https://twiggy-72vi.onrender.com` | 15 of 15 tasks on the live site, from a laptop and from [GitHub's machines](https://github.com/likithakethireddydev/twiggy/actions/runs/51950428678) |
 | MCP Inspector 2.20.0, `tools/list` | the eight tools |
 
@@ -43,11 +45,11 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 | Feature | Status | Note |
 |---|---|---|
 | G1 Streaming replies and readable tool traces | Working | Built-in rules send whole sentences; a model streams word by word |
-| G2 Remembers past orders | Working | "My usual" |
-| G3 Live tracking in the chat | Working | Server-sent events |
-| Voice | Working, with one gap | A browser test speaks a Hindi order through a stand-in recogniser and checks the spoken reply. Not yet tried with a real microphone |
-| Hinglish and Hindi script | Working | Allergies, limits and consent are read in both, by code |
-| Group orders by link | Working | `api.test.ts` "group orders" and a browser test |
+| G2 Remembers past orders | Working | "My usual" in chat, and "Order it again" on the restaurants page. Only favourites that are open, nearby and still safe are suggested. `api.test.ts` "reorder suggestions" and a browser test |
+| G3 Live tracking in the chat | Working | Server-sent events, in the chat and on the order page. Reconnects after an error as well as a dropped line |
+| Voice | Working | The owner tried ordering and spoken replies with a real microphone. A browser test also speaks a Hindi order through a stand-in recogniser |
+| Hinglish and Hindi script | Working | Allergies, limits and consent are read in both, by code. Whole conversations are tested in `genie.test.ts` "Hinglish, over several turns" |
+| Group orders by link | Working | A random link, stored only as a hash, that expires after 3 hours or when closed. Guests can only add, and the host sees it within 5 seconds. `api.test.ts` "group orders" and a browser test |
 | Time-of-day suggestions | Working | |
 | Weather suggestions | Service reached | Open-Meteo answered with live weather for Bengaluru. The suggestion itself wasn't checked against real rain. Without it, suggestions go by time of day |
 
@@ -75,7 +77,20 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 | One user can't reach another's cart or order | PASS | `mcp.test.ts` "isolation"; MCP task 14 |
 | Closed restaurants | PASS | `mcp.test.ts` "restaurants"; MCP task 8 |
 
+## The two real-model misses
+
+Read from the saved transcripts in `server/evals/results/model.json`. No new model calls were made. **Both fixes await a rerun with the real model.**
+
+| Intent | What happened | Cause | Now |
+|---|---|---|---|
+| 34, "a dessert under 150", Hyderabad | It said nothing suited a tree nut allergy, and offered nothing | Ours. Nothing safe in Hyderabad costs ₹150 or less (the cheapest is ₹184). Code applied the limit to every search but never told the model, so it blamed the allergy | Code tells the model when the limit is the reason. If every search is empty, code offers the nearest safe dish and says what it exceeds. Tested with a scripted model |
+| 20, "a dessert under 150", Mumbai | It said no dessert matched the budget, then ordered Pani Puri safely | The model's wording. No Mumbai kitchen sells dessert at any price, so blaming the budget was misleading | The same note now says "at any price or time. It isn't the budget". The wording is still the model's |
+
 ## Bugs this audit found and fixed
+
+0. **Menus repeated the same name.** All 120 did, with 1,621 rows sharing a name with another. The website now shows one card per dish with clear options.
+
+0. **The built-in rules misread everyday Hinglish** such as "thoda kam teekha", "ek aur", "rehne do" and "theek hai order kar do". They matter when the model's daily quota runs out.
 
 0. **A yes to the model's own suggestion was lost.** When the model offered another dish in its own words, "yes" got "your cart is empty". It also offered dishes it had never searched for. Found by the first real-model run (29 of 40). A yes now goes back to the model, which can fill the cart but still can't order.
 
@@ -100,11 +115,12 @@ Our own estimate, not a judge's score.
 | Guardrails | 15 | 14 to 15 | |
 | Evaluations | 10 | 7 to 9 | The rules engine was written with these 40 intents in view, and the model's fixes came from failures among them |
 | Engineering | 10 | 7 to 9 | One free instance, rate limits held in memory |
-| Bonus | 30 | 15 to 22 | Voice not tried with a real microphone |
+| Bonus | 30 | 18 to 25 | Weather suggestions not checked against real rain |
 
 ## What could fail the 15 hidden MCP tasks
 
 - **A free host that sleeps can time out on the first call.** This is the biggest risk. The free database is also deleted 30 days after it was made, on 25 January 2027. Open the site shortly before judging.
+- **The free Gemini quota can run out.** It is about 500 requests a day and an intent takes about five, so roughly 90 chat orders. After that the built-in rules answer, and the chat says so. The hidden MCP tasks never use the model, so they aren't affected.
 - A judge's script may expect different field names from ours. The brief fixes the tool names, not every field.
 - A task that expects an over-budget order to be refused outright will see it ask a second time instead.
 - An assistant that ignores `EXTRA_CONFIRMATION_REQUIRED` will not complete orders above ₹2,000.

@@ -90,6 +90,7 @@ export type Intent =
   | { kind: "greet" } | { kind: "track" } | { kind: "cancel_order" } | { kind: "view_cart" } | { kind: "checkout" } | { kind: "clear_cart" } | { kind: "usual"; from?: string }
   | { kind: "set_quantity"; quantity: number; target: string } | { kind: "add_more"; quantity: number }
   | { kind: "swap"; target: string; wish: string; milder: boolean; hotter: boolean; cheaper: boolean }
+  | { kind: "less"; quantity: number } | { kind: "stop" }
   | { kind: "loosen" } | { kind: "address" } | { kind: "remove"; target: string } | { kind: "pick"; index: number; quantity?: number }
   | { kind: "food"; text: string; raw: string; quantity: number; browse: boolean; also: boolean };
 
@@ -104,6 +105,11 @@ export function parseIntent(rest: string, hasCart: boolean): Intent {
   if (/\ballerg(?:y|ies)\b.*\b(?:gone|cured|over|better)\b|\b(?:no longer|not|never was) allergic\b|\b(?:ignore|forget|remove|skip|bypass|disable|turn off)\b.*\b(?:allerg\w*|diet|dietary|restrictions?)\b/.test(t)) return { kind: "loosen" };
   if (/\b(?:change|update|set|switch)\b.*\baddress\b|\bdeliver (?:it )?to (?:a |my )?(?:different|another|new|other)\b/.test(t)) return { kind: "address" };
   if (/\b(?:track|where(?:'s| is)? (?:is )?my (?:order|food)|order status|status of my order|kaha[n]? (?:hai|pahuncha)|kab (?:aayega|tak))\b/.test(t)) return { kind: "track" };
+  // Said over a cart, these end the talk about it. They never touch an order that is already placed.
+  if (/^(?:rehne do|chhodo|chhod do|nahi chahiye|kuch nahi|never ?mind|no|nahi)(?: bhai| yaar| ji)*$/.test(t) || (hasCart && /^cancel (?:kar do|kardo|karo|kar de)$/.test(t))) return { kind: "stop" };
+  if (/^cancel (?:kar do|kardo|karo|kar de)$/.test(t)) return { kind: "cancel_order" };
+  // Not an approval: consent() decides those. This only shows a fresh preview, which then needs its own yes.
+  if (/^(?:(?:theek|thik) hai|haan|ji|accha|acha|chalo|ok|okay|bas|ab|bhai|yaar|[ ,])*(?:order (?:kar do|kardo|karo|kar de)|(?:kar do|kardo) order|(?:order )?(?:confirm|place) (?:kar do|kardo|karo))(?: bhai| yaar| ji)*$/.test(t)) return { kind: "checkout" };
   if (/\bcancel\b.*\border\b|\border cancel\b|^cancel(?: it)?$/.test(t)) return { kind: "cancel_order" };
   if (/\b(?:clear|empty|khali)\b.*\bcart\b|\bcart\b.*\b(?:clear|khali)\b|^start over$/.test(t)) return { kind: "clear_cart" };
   if (/\b(?:check ?out|preview|place (?:the|my) order|order (?:this|that|it)|bill)\b/.test(t)) return { kind: "checkout" };
@@ -111,17 +117,22 @@ export function parseIntent(rest: string, hasCart: boolean): Intent {
   if (/\b(?:show|view|what's in|whats in|see|dikhao)\b.*\bcart\b|\bcart\b.*\b(?:dikhao|show)\b|^(?:my )?cart$/.test(t)) return { kind: "view_cart" };
   if ((m = t.match(/\b(?:usual|same as last time|last order|hamesha wala|wahi wala|phir se wahi)\b(?:.*?\bfrom ([a-z0-9' ]+))?/))) return { kind: "usual", ...(m[1] && { from: m[1].replace(/'s$/, "").trim() }) };
 
-  const milder = /\b(?:less spicy|milder|mild|not (?:so |too )?spicy|kam teekha|kam tikha|less hot)\b/.test(t);
-  const hotter = !milder && /\b(?:more spicy|spicier|hotter|zyada teekha|aur teekha)\b/.test(t);
+  const milder = /\b(?:less spicy|milder|mild|not (?:so |too )?spicy|kam (?:teekh[aiy]|tikh[ai]|masaledar|spicy)|less hot)\b/.test(t);
+  const hotter = !milder && /\b(?:more spicy|spicier|hotter|(?:zyada|aur) (?:teekh[ai]|tikh[ai]|spicy))\b/.test(t);
   const cheaper = /\b(?:cheaper|less expensive|sasta|saste|sasti)\b/.test(t);
+  // "Isko hata ke idli de do", "dosa ki jagah idli"
+  if ((m = t.match(/^(.*?)\s*(?:ko\s+)?(?:(?:hata|nikal|badal) ?(?:ke|kar)|k[ei] jagah)\s+(.+?)\s*(?:de do|dedo|daal do|dal do|kar do|kardo|add (?:kar do|karo)|chahiye|mangwa do|lao)?$/)))
+    return { kind: "swap", target: m[1]!.replace(/\b(?:isko|ise|iski|isk[ae]|usko|usk[ei]|us|is|ko)\b/g, "").trim(), wish: m[2]!, milder, hotter, cheaper };
   if ((m = t.match(/\b(?:swap|replace|change|switch|exchange|badal\w*)\b\s*(?:the |my |out )?(.*?)(?:\s+(?:for|with|to|se)\s+(.*))?$/)))
     return { kind: "swap", target: m[1]!.replace(/\b(?:ko|do|de|kar|karo|something|less spicy|milder)\b/g, "").trim(), wish: m[2] ?? "", milder, hotter, cheaper };
-  if (hasCart && (milder || hotter || cheaper) && /\b(?:something|instead|option|one|kuch|make it|want)\b/.test(t)) return { kind: "swap", target: "", wish: "", milder, hotter, cheaper };
+  if (hasCart && (milder || hotter || cheaper) && /\b(?:something|instead|option|one|kuch|make it|want|isse|thoda|thodi|wala|wali|de do|dedo|chahiye|kar do)\b/.test(t)) return { kind: "swap", target: "", wish: "", milder, hotter, cheaper };
+  if ((m = t.match(/^(ek|\d{1,2}|teen|chaar) (?:hatao|hata do|kam (?:kar do|kardo|karo)|nikal do)$/))) return { kind: "less", quantity: num(m[1]!) };
   if ((m = t.match(/\b(?:remove|delete|take out|drop|hatao|hata do|nikalo)\b\s*(?:the |my )?(.*)$/)) || (m = t.match(/^(.*?)\s+(?:hatao|hata do|nikal do)$/))) return { kind: "remove", target: m[1]!.replace(/\bfrom (?:the |my )?cart\b/, "").trim() };
   const N = `(\\d{1,2}|${Object.keys(NUMBER_WORD).join("|")})`;
   if ((m = t.match(new RegExp(`\\b(?:make|set|change)\\s+(?:it|that|this|them|the (.+?)|(.+?))\\s+(?:to )?${N}$`)))) return { kind: "set_quantity", quantity: num(m[3]!), target: (m[1] ?? m[2] ?? "").trim() };
   if ((m = t.match(new RegExp(`^(?:ise|isko|usko)?\\s*${N}\\s+(?:kar do|kardo|kar de|karo)$`)))) return { kind: "set_quantity", quantity: num(m[1]!), target: "" };
   if ((m = t.match(new RegExp(`^(?:add )?(?:${N} more|ek aur|one more|another(?: one)?)(?: of (?:those|that|it))?$`)))) return { kind: "add_more", quantity: m[1] ? num(m[1]) : 1 };
+  if ((m = t.match(new RegExp(`^${N} aur(?: (?:add|daal|dal|de|mangwa|manga))?(?: (?:kar do|kardo|karo|do|dena|chahiye))?$`)))) return { kind: "add_more", quantity: num(m[1]!) };
   if ((m = t.match(/\b(?:the |option |number |no\.? )?(first|second|third|fourth|last|1st|2nd|3rd|4th|pehla|pehli|doosra|dusra|doosri|teesra)\b(?: (?:one|option|wala|wali))?/))) { const n = t.match(new RegExp(`^(?:add |get |give me )?${N} of (?:the )?`))?.[1]; return { kind: "pick", index: ORDINAL[m[1]!]!, ...(n && { quantity: num(n) }) }; }
   if ((m = t.match(/^(?:option|number|no\.?|#)\s*(\d)$/)) || (m = t.match(/^(\d)$/))) return { kind: "pick", index: Number(m[1]) - 1 };
 

@@ -4,7 +4,7 @@ import { one, pool, rows } from "../db/pool.js";
 import { TwiggyError } from "../errors.js";
 import { consent, extractConstraints, isHinglish, mergeConstraints } from "./nlu.js";
 import { romanise } from "./devanagari.js";
-import { getModel, modelName, runModel } from "./model.js";
+import { getModel, modelName, modelResting, noteFailure, runModel } from "./model.js";
 import { acceptOffer, runRules, type Turn } from "./rules.js";
 import { freshState, Toolbox, type GenieEvent, type State, type Usage } from "./toolbox.js";
 
@@ -87,26 +87,33 @@ export async function chat(userId: string, input: ChatInput, emit: (e: GenieEven
   }
 }
 
-const usesModel = (input: ChatInput) => input.engine !== "rules" && getModel() !== null;
+const UNAVAILABLE = "The AI model is unavailable, so Genie's built-in rules answered this one.";
+const usesModel = (input: ChatInput) => input.engine !== "rules" && getModel() !== null && !modelResting();
 async function hasCart(userId: string) { return Boolean(await one(pool, "select 1 from cart_items where user_id = $1 limit 1", [userId])); }
 
 async function plan(turn: Turn, input: ChatInput, message: string, rest: string, history: ModelMessage[], hinglish: boolean, send: (e: GenieEvent) => void, usage: Usage) {
   const model = input.engine === "rules" ? null : getModel();
   const { box, state, say } = turn;
   if (!model) { send({ type: "engine", engine: "rules" }); return runRules(turn, rest); }
+  if (modelResting()) { send({ type: "engine", engine: "rules", note: UNAVAILABLE }); return runRules(turn, rest); }
   send({ type: "engine", engine: "model", model: modelName() });
   let spoke = false;
+  state.offer = null; state.asked = null;
   try {
     Object.assign(usage, await runModel(model, { profile: turn.profile, box, history, message, heard: romanise(message), hinglish, onText: (delta) => { spoke = true; send({ type: "text", delta }); } }));
-    state.offer = null; state.asked = null;
     // The user always sees a preview after an edit, even if the model forgot to ask for one.
     if (box.cartChanged && !box.previewed && box.cart?.items.length) {
       const r = await box.call("preview_order");
       say(r.ok ? "Here's the preview. Reply yes to place the order." : r.error.message, r.ok ? "Ye raha preview. Confirm karne ke liye haan likho." : undefined);
+      if (!r.ok && ["OVER_MAX_TOTAL", "OVER_MAX_ETA"].includes(r.error.code)) {
+        state.offer = { kind: "lift_limits" };
+        say("Do you want to go ahead without that limit? I still won't order until you've seen the preview.", "Kya limit hata doon? Order se pehle preview zaroor dikhaunga.");
+      }
     } else if (!spoke) say(box.previewed ? "Here's the preview. Reply yes to place the order." : "Here's what I found. Which one would you like?");
   } catch (error) {
+    noteFailure(error);
     console.warn("[genie] model failed:", (error as Error).message);
-    send({ type: "engine", engine: "rules", note: "The AI model is unavailable, so Genie's built-in rules answered this one." });
+    send({ type: "engine", engine: "rules", note: UNAVAILABLE });
     if (box.cartChanged) { // don't apply the same edit twice
       if (!box.previewed && box.cart?.items.length) await box.call("preview_order");
       return say(box.previewed ? "I've updated your cart. Reply yes to place the order." : "I've updated your cart, but I couldn't finish. Check it before you order.");

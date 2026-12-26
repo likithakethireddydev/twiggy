@@ -80,7 +80,11 @@ Tokens for the website and for MCP have different audiences, so one can't be use
 - **Model** (`model.ts`): a Vercel AI SDK loop of up to eight steps over the MCP tools.
 - **Rules** (`rules.ts`): intent parsing and fixed strategies over the same tools.
 
-If the model fails before changing the cart, the rules answer that turn. If it fails after, Genie keeps the edit, shows a preview, and doesn't repeat it. If the model edits the cart but forgets the preview, the orchestrator adds it.
+If the model fails before changing the cart, the rules answer that turn. When the failure says the daily quota is gone, Genie stops asking the model for 15 minutes, so replies stay quick instead of failing first each time.
+
+Code applies the user's price and time limits to the model's searches. When a search comes back empty, code also tells the model whether the limit was the reason, and if every search was empty it offers the nearest safe dish itself.
+
+If the model fails after changing the cart, Genie keeps the edit, shows a preview, and doesn't repeat it. If the model edits the cart but forgets the preview, the orchestrator adds it.
 
 Allergies mentioned in a chat last for the whole chat. Price and time limits last until they are replaced, lifted, or the order is placed.
 
@@ -115,7 +119,7 @@ The dataset's 3,000 dishes are 46 dish types in several sizes, so the site needs
 
 Every image address carries a fingerprint of the file (`?v=`), so a changed picture is a new address. An earlier version reused addresses with a week of caching, and browsers kept showing pictures that had been deleted.
 
-Menu labels such as "Combo" and "Special" come from the dataset, which never says what they include. The menu page writes each row's full name, points out real differences (lowest price, best rated, fastest, mildest) and says what isn't known. Each row is still its own dish with its own id.
+Menus in the dataset repeat themselves: every one of the 120 has several rows with the same name, 1,621 rows in all, such as three "Prawn Curry (Special)" on one menu. `web/lib/menu.ts` arranges a menu for the screen. The part of the name before a label (Regular, Large, Special, Combo) is the dish, and each row is an option under its label, told apart by price, spice, time and rating. It only arranges: the API, the MCP tools and the database still hold all 3,000 rows, each option carries its own dish id to the cart, and nothing is said about what a label includes, because the dataset doesn't say. Two pairs of rows are identical in every field, so each pair is one option; if the cart already holds either id, that one is used. A test runs this over every menu and checks that no id is lost and no two options read the same.
 
 Order tracking shows the order's state, which the server owns and pushes over server-sent events. The map is an illustration and says so: the bike stops at the point that matches the state, because there is no courier position to show.
 

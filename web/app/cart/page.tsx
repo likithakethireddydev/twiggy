@@ -13,7 +13,7 @@ function CartView() {
   const { data: cart, error } = useCart();
   const { data: me } = useMe();
   const router = useRouter();
-  useApi("/cart", { refreshInterval: cart?.items.some((i) => Object.keys(i.contributors).length) ? 5000 : 0 }); // friends may still be adding
+  useApi("/cart", { refreshInterval: 5000 }); // a friend with the group link may add something at any moment
   if (error) return <p role="alert" className="py-20 text-chilli">{error.message}</p>;
   if (!cart) return <div className="h-80 animate-pulse rounded-xl bg-raised" aria-busy="true" />;
   if (!cart.items.length) return <Empty dish="rava-upma" title="Your cart is empty"><p className="text-muted">Pick a restaurant, or tell Genie what you feel like.</p><div className="flex gap-2"><Button asChild><Link href="/genie">Ask Genie</Link></Button><Button asChild variant="outline"><Link href="/restaurants">See restaurants</Link></Button></div></Empty>;

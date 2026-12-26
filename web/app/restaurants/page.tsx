@@ -11,10 +11,28 @@ import { Reveal } from "@/components/reveal";
 import { Tilt } from "@/components/tilt";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import { useApi, useMe, type Search as Result, type Suggestions } from "@/lib/api";
+import { useToast } from "@/components/toast";
+import { ApiError, changeCart, useApi, useMe, type Search as Result, type Suggestions } from "@/lib/api";
 import { cn, CUISINE, CUISINES, DIET_LABEL, hasPhoto, rupees, slug } from "@/lib/utils";
 
 
+/** Something they've ordered before. It goes through the same checks as any other dish. */
+function Usual({ usual: u }: { usual: Suggestions["usuals"][number] }) {
+  const toast = useToast(), router = useRouter(), [busy, setBusy] = useState(false), [swap, setSwap] = useState(false);
+  async function again(replace_cart = false) {
+    setBusy(true);
+    try { await changeCart({ dish_id: u.dish_id, quantity: 1, replace_cart }); router.push("/cart"); }
+    catch (e) { if (e instanceof ApiError && e.code === "DIFFERENT_RESTAURANT") setSwap(true); else toast((e as Error).message, "bad"); }
+    finally { setBusy(false); }
+  }
+  return (
+    <li className="flex items-center gap-4 rounded-xl border border-line bg-surface p-3">
+      <Link href={`/restaurants/${u.restaurant_id}#${u.dish_id}`} className="flex min-w-0 flex-1 items-center gap-4 hover:text-brass"><DishPhoto name={u.dish_name} className="size-16 shrink-0 rounded-lg" /><span className="min-w-0"><span className="block font-medium leading-tight">{u.dish_name}</span><span className="block truncate text-muted">{u.restaurant_name}, ordered {u.times === 1 ? "once" : `${u.times} times`}</span></span></Link>
+      <Button size="sm" variant="outline" disabled={busy} onClick={() => again()} aria-label={`Order ${u.dish_name} from ${u.restaurant_name} again`}>Add</Button>
+      <Dialog open={swap} onOpenChange={setSwap}><DialogContent title="Start a new cart?" description="Your cart has dishes from another restaurant. One order comes from one restaurant."><div className="mt-6 flex justify-end gap-2"><Button variant="ghost" onClick={() => setSwap(false)}>Keep my cart</Button><Button disabled={busy} onClick={() => again(true)}>Start new cart</Button></div></DialogContent></Dialog>
+    </li>
+  );
+}
 function Discover() {
   const { data: me } = useMe();
   const params = useSearchParams(), router = useRouter(), path = usePathname();
@@ -55,6 +73,12 @@ function Discover() {
         {CUISINES.map((c) => { const on = cuisine === c; return <li key={c} className={cn("shrink-0 transition-[width] duration-500 ease-(--ease-pour)", on ? "w-60" : "w-36 lg:w-[calc((88rem-4rem-5.25rem)/8)] lg:min-w-32 lg:max-w-[calc((100vw-9.250rem)/8)]")}><button type="button" aria-pressed={on} onClick={() => set({ cuisine: on ? null : c })} className={cn("group relative block h-44 w-full overflow-hidden rounded-xl text-left ring-inset transition-opacity", cuisine && !on && "opacity-55 hover:opacity-100")}><DishPhoto name={CUISINE[c]!.dish} className="size-full transition-transform duration-700 ease-(--ease-pour) group-hover:scale-110" /><span aria-hidden className="absolute inset-0 bg-gradient-to-t from-coal/95 via-coal/20 to-transparent" /><span className="absolute inset-x-3.5 bottom-3 flex items-end justify-between gap-2 text-lg leading-tight">{c}{on && <X size={18} className="mb-0.5 shrink-0" />}</span>{on && <span aria-hidden className="absolute inset-0 rounded-xl border-2 border-brass" />}</button></li>; })}
       </DragRow></div>
 
+      {browsing && !!ideas?.usuals.length && (
+        <section className="mt-14" aria-labelledby="usuals">
+          <h2 id="usuals" className="heading text-[clamp(1.7rem,2.6vw,2.3rem)]">Order it again</h2>
+          <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">{ideas.usuals.map((u) => <Usual key={u.dish_id} usual={u} />)}</ul>
+        </section>
+      )}
       {browsing && !!ideas?.picks.length && (
         <section className="mt-14" aria-labelledby="ideas">
           <div className="flex flex-wrap items-end justify-between gap-4"><h2 id="ideas" className="heading text-[clamp(1.7rem,2.6vw,2.3rem)]">{ideas.reason}</h2><Link href="/genie" className="text-brass underline underline-offset-4">Ask Genie for something else</Link></div>
@@ -74,7 +98,7 @@ function Discover() {
                       <Tilt max={4} className="overflow-hidden rounded-xl"><Reveal><DishPhoto name={face} frame="card" className={cn("aspect-[4/3] w-full transition-transform duration-[900ms] ease-(--ease-pour) group-hover:scale-[1.04]", !r.is_open && "opacity-45 grayscale")} /></Reveal>{!r.is_open && <span className="absolute left-4 top-4 rounded-full bg-coal/90 px-3 py-1">Closed now</span>}</Tilt>
                       <div className="mt-4 flex items-baseline justify-between gap-4"><h3 className="heading truncate text-[1.6rem] group-hover:text-brass">{r.name}</h3><Rating value={r.rating} className="text-lg" /></div>
                       <p className="mt-1 flex justify-between gap-4 text-ivory/85"><span>{r.cuisine}</span><span className="figure">{Math.min(...r.dishes.map((d) => d.eta_minutes))} min</span></p>
-                      <p className="mt-0.5 flex justify-between gap-4 text-muted"><span>{r.matching_dish_count} {r.matching_dish_count === 1 ? "dish" : "dishes"} for you</span><span className="figure">from {rupees(from)}</span></p>
+                      <p className="mt-0.5 flex justify-between gap-4 text-muted"><span>{r.matching_dish_count} {r.matching_dish_count === 1 ? "option" : "options"} for you</span><span className="figure">from {rupees(from)}</span></p>
                     </Link>
                   </motion.li>); })}
               </AnimatePresence>

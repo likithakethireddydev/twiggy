@@ -5,7 +5,7 @@ import { config } from "../config.js";
 import { getUsuals } from "../commerce/orders.js";
 import type { Profile } from "../commerce/profile.js";
 import { pool } from "../db/pool.js";
-import { flatten, type Toolbox, type ToolName, type Usage } from "./toolbox.js";
+import { distinct, flatten, type Toolbox, type ToolName, type Usage } from "./toolbox.js";
 import type { SearchResult } from "../commerce/catalog.js";
 
 const DEFAULT_MODEL = { gemini: "gemini-3.5-flash-lite", groq: "openai/gpt-oss-120b", openrouter: "google/gemini-3.5-flash-lite", "openai-compatible": "" };
@@ -31,7 +31,7 @@ const paced: typeof fetch = async (input, init) => {
 
 let override: LanguageModel | null = null;
 /** Tests use this to script a model, including a malicious one. */
-export const setModelForTests = (m: LanguageModel | null) => { override = m; };
+export const setModelForTests = (m: LanguageModel | null) => { override = m; restUntil = 0; };
 
 export function getModel(): LanguageModel | null {
   if (override) return override;
@@ -39,6 +39,16 @@ export function getModel(): LanguageModel | null {
   if (!apiKey) return null;
   if (provider === "gemini") return createGoogleGenerativeAI({ apiKey, fetch: paced })(modelName());
   return createOpenAICompatible({ name: provider, apiKey, baseURL: baseUrl ?? BASE_URL[provider as "groq"] ?? "", includeUsage: true, fetch: paced })(modelName());
+}
+
+/** When the day's free requests are gone, every call fails until tomorrow. Stop asking for a while, so replies stay quick. */
+let restUntil = 0;
+const REST_MS = 15 * 60_000;
+export const modelResting = () => Date.now() < restUntil;
+export function noteFailure(error: unknown) {
+  const seen = new Set<unknown>();
+  const text = (e: unknown): string => { if (!e || typeof e !== "object" || seen.has(e)) return ""; seen.add(e); const x = e as { message?: string; responseBody?: string; cause?: unknown; lastError?: unknown; errors?: unknown[] }; return [x.message, x.responseBody, text(x.cause), text(x.lastError), ...(x.errors ?? []).map(text)].join(" "); };
+  if (/per ?day|daily limit/i.test(text(error))) restUntil = Date.now() + REST_MS;
 }
 
 /** Drops keywords some providers reject. Nothing is lost: the MCP server still validates every call in full. */
@@ -77,7 +87,7 @@ export interface ModelTurn { profile: Profile; box: Toolbox; history: ModelMessa
 export async function runModel(model: LanguageModel, { profile, box, history, message, heard, hinglish, onText }: ModelTurn): Promise<Pick<Usage, "model_calls" | "input_tokens" | "output_tokens" | "cost_usd">> {
   if (!box.cart) await box.call("view_cart");
   const tools: ToolSet = {};
-  let lastSearch: SearchResult | null = null;
+  let lastSearch: SearchResult | null = null, searches = 0;
   for (const t of await box.definitions()) {
     if (t.name === "place_order") continue; // not a rule in the prompt: the model has no such tool
     tools[t.name] = dynamicTool({
@@ -87,11 +97,23 @@ export async function runModel(model: LanguageModel, { profile, box, history, me
         const r = await box.call(t.name as ToolName, (args ?? {}) as Record<string, unknown>);
         if (!r.ok) return { error: r.error };
         if (t.name === "search_restaurants" && (r.data as SearchResult).results.length) lastSearch = r.data as SearchResult; // an empty search doesn't hide an earlier find
+        if (t.name === "search_restaurants") {
+          searches++;
+          const found = r.data as SearchResult;
+          if (!found.results.length && !found.withheld.dish_count && !found.closed_matches.length) return { ...found, why_empty: await whyEmpty((args ?? {}) as Record<string, unknown>) };
+        }
         if (t.name === "preview_order") { const { confirmation_id: _, ...rest } = r.data as unknown as Record<string, unknown>; return rest; }
         return r.data;
       },
     });
   }
+  /** The model can't see that code applied the user's limits, and once blamed an allergy for a price. Tell it the real reason. */
+  const whyEmpty = async ({ max_price: _p, max_eta_minutes: _e, ...rest }: Record<string, unknown>) => {
+    const limits = box.state.constraints;
+    const near = limits.max_total !== undefined || limits.max_eta !== undefined ? (await box.searchWithoutLimits({ ...rest, sort: limits.max_total !== undefined ? "price" : "eta" }))[0] : undefined;
+    return near ? `Only the user's limit on price or time rules this out. The closest is ${near.dish.name} (${near.dish.id}) from ${near.restaurant.name}, ₹${near.dish.price}, ${near.dish.eta_minutes} minutes. If you offer it, say it is over their limit.`
+      : `No restaurant in ${profile.city} has a match for this search at any price or time. It isn't the budget.`;
+  };
   const result = streamText({
     model, instructions: await instructions(profile, box, hinglish), messages: [...history, { role: "user", content: message }], tools,
     stopWhen: isStepCount(8), temperature: 0.2, maxOutputTokens: 2000, maxRetries: config.llm.retries, timeout: { totalMs: config.llm.timeoutMs },
@@ -104,10 +126,26 @@ export async function runModel(model: LanguageModel, { profile, box, history, me
     if (part.type === "text-delta") { text += part.text; onText(part.text); }
   }
   if (!text.trim() && !box.calls) throw new Error("The model returned nothing");
-  if (lastSearch && !box.cartChanged) { const list = flatten(lastSearch).slice(0, 5); if (list.length) box.show("Safe for you", list); }
+  if (lastSearch && !box.cartChanged) { const list = distinct(flatten(lastSearch)).slice(0, 5); if (list.length) box.show("Safe for you", list); }
+  else if (searches && !box.cartChanged) await nearest(box, profile, onText);
   if (/\border(?:'s| is| has been| was)? (?:now )?(?:placed|confirmed)\b/i.test(text)) onText("\n\nTo be clear, nothing has been ordered yet. I only order after you reply yes to the preview.");
   const usage = await result.usage;
   const input = usage.inputTokens ?? 0, output = usage.outputTokens ?? 0;
   const { inputPrice, outputPrice } = config.llm;
   return { model_calls: (await result.steps).length, input_tokens: input, output_tokens: output, cost_usd: inputPrice || outputPrice ? (input * inputPrice + output * outputPrice) / 1e6 : null };
+}
+
+/** Every search came back empty. Never end there: find the nearest safe dish and offer it, saying plainly what doesn't fit. */
+async function nearest(box: Toolbox, profile: Profile, onText: (delta: string) => void) {
+  const { max_total, max_eta } = box.state.constraints;
+  const inside = await box.call("search_restaurants", { limit: 6 });
+  let list = inside.ok ? distinct(flatten(inside.data)) : [], over = false;
+  if (!list.length && (max_total !== undefined || max_eta !== undefined)) { list = await box.searchWithoutLimits({ sort: max_total !== undefined ? "price" : "eta", limit: 6 }); over = true; }
+  const first = list[0];
+  if (!first) return;
+  box.show(over ? "Closest to your limit" : "Safe for you instead", list.slice(0, 4));
+  const limit = [max_total !== undefined && `₹${max_total}`, max_eta !== undefined && `${max_eta} minutes`].filter(Boolean).join(" and ");
+  const what = `${first.dish.name} from ${first.restaurant.name} at ₹${first.dish.price}, about ${first.dish.eta_minutes} minutes`;
+  onText(over ? `\n\nNothing in ${profile.city} that's safe for you fits ${limit}. The closest is ${what}. Would you like that instead?` : `\n\nWhat I can offer is ${what}. Would you like that instead?`);
+  box.state.offer = { kind: "add", dish_id: first.dish.id, name: `${first.dish.name} from ${first.restaurant.name}`, quantity: 1, replace_cart: Boolean(box.cart?.items.length && box.cart.restaurant?.id !== first.restaurant.id) };
 }

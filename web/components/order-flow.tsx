@@ -47,10 +47,15 @@ export function useLiveOrder(id: string, initial?: Order) {
   const [lost, setLost] = useState(false);
   useEffect(() => {
     if (order?.status === "DELIVERED" || order?.status === "CANCELLED") return;
-    const source = new EventSource(`/api/orders/${id}/stream`);
+    let source: EventSource, again: ReturnType<typeof setTimeout>;
+    const connect = () => {
+    source = new EventSource(`/api/orders/${id}/stream`);
     source.onmessage = (e) => { const next = JSON.parse(e.data) as Order; setLost(false); setOrder(next); if (next.status === "DELIVERED" || next.status === "CANCELLED") source.close(); };
-    source.onerror = () => setLost(true);
-    return () => source.close();
+    // The browser retries a dropped line by itself, but gives up if the server answers with an error, as it can while waking up.
+    source.onerror = () => { setLost(true); if (source.readyState === EventSource.CLOSED) again = setTimeout(connect, 3000); };
+    };
+    connect();
+    return () => { clearTimeout(again); source.close(); };
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   return { order, setOrder, lost };
 }

@@ -16,6 +16,8 @@ async function join(page: Page, { diet = "Vegetarian", allergy = "Peanuts" as st
   await page.getByRole("button", { name: "Start ordering" }).click();
   await expect(page.getByRole("heading", { name: `Eating in ${city}` })).toBeVisible();
 }
+/** Open a dish's options and pick one by its price, the way a customer reads them. */
+const choose = async (page: Page, dish: string, option: RegExp) => { const card = page.getByRole("region", { name: dish, exact: true }); await card.getByRole("button", { name: /^Choose from/ }).click(); await card.getByRole("radio", { name: option }).check({ force: true }); return card; };
 const tell = async (page: Page, text: string) => { await page.getByLabel("Message Genie").fill(text); await page.getByRole("button", { name: "Send" }).click(); };
 
 test("order with Genie: ask, change, confirm, track @phone", async ({ page }) => {
@@ -52,6 +54,7 @@ test("order from the menu: unsafe dishes can't be added, checkout, reorder @phon
   await page.getByRole("button", { name: "Show them" }).click();
   await expect(page.getByRole("region", { name: "Lemon Rice" }).getByText("Not for you").first()).toBeVisible();
   await expect(page.getByRole("button", { name: /Add Lemon Rice/ })).toHaveCount(0);
+  await choose(page, "Mysore Masala Dosa", /^Hot, .*rated 4\.1/);
   await page.getByRole("button", { name: "Add Mysore Masala Dosa, ₹343", exact: true }).click();
   await page.getByRole("link", { name: /View cart/ }).click();
   await expect(page.getByText("Every dish checked: Vegetarian, no peanut.")).toBeVisible();
@@ -69,6 +72,7 @@ test("order from the menu: unsafe dishes can't be added, checkout, reorder @phon
 test("an order over budget needs a second yes at checkout", async ({ page }) => {
   await join(page);
   await page.goto("/restaurants/R001");
+  await choose(page, "Mysore Masala Dosa", /^Hot, .*rated 4\.1/);
   await page.getByRole("button", { name: "Add Mysore Masala Dosa, ₹343", exact: true }).click();
   await page.getByRole("button", { name: "One more Mysore Masala Dosa, ₹343", exact: true }).click();
   await page.getByRole("link", { name: /View cart/ }).click();
@@ -79,9 +83,40 @@ test("an order over budget needs a second yes at checkout", async ({ page }) => 
   await expect(page.getByRole("heading", { name: "It's in the kitchen's hands" })).toBeVisible();
 });
 
+test("each option on a menu puts its own dish id in the cart @phone", async ({ page }) => {
+  await join(page, { diet: "Everything", allergy: null, city: "Hyderabad" });
+  const cart = () => page.evaluate(async () => ((await (await fetch("/api/cart")).json()) as { items: { dish_id: string; quantity: number }[] }).items.map((i) => `${i.dish_id}x${i.quantity}`).sort());
+  await page.goto("/restaurants/R016");
+  const card = page.getByRole("region", { name: "Prawn Curry", exact: true });
+  await expect(page.getByRole("heading", { name: /^Prawn Curry/ })).toHaveCount(1); // one dish, not seven rows
+  await card.getByRole("button", { name: "Choose from 7 options for Prawn Curry" }).click();
+  await expect(card.getByRole("radio")).toHaveCount(7);
+  // Three rows are all "Prawn Curry (Special)" at ₹395. Only their spice, time and rating tell them apart.
+  const add = card.getByRole("button", { name: "Add Prawn Curry (Special), ₹395", exact: true });
+  await card.getByRole("radio", { name: /^Special, hot, .*rated 3\.9/ }).check({ force: true }); await add.click(); await expect.poll(cart).toEqual(["D0394x1"]);
+  await card.getByRole("radio", { name: /^Special, spicy, .*rated 3\.4/ }).check({ force: true }); await add.click(); await expect.poll(cart).toEqual(["D0393x1", "D0394x1"]);
+  await card.getByRole("button", { name: "One more Prawn Curry (Special), ₹395" }).click(); await expect.poll(cart).toEqual(["D0393x2", "D0394x1"]);
+  await card.getByRole("button", { name: "Hide 7 options for Prawn Curry" }).click();
+  await expect(card.getByRole("list", { name: "Prawn Curry in your cart" }).getByRole("listitem")).toHaveCount(2);
+  await page.goto("/restaurants/R016#D0390"); // a link to one exact dish opens it, picked
+  await expect(page.getByRole("radio", { name: /^Regular, very hot/ })).toBeChecked();
+});
+
+test("a favourite can be ordered again from the front page", async ({ page }) => {
+  await join(page);
+  await page.goto("/restaurants/R001"); await choose(page, "Mysore Masala Dosa", /^Hot, .*rated 4\.1/);
+  await page.getByRole("button", { name: "Add Mysore Masala Dosa, ₹343", exact: true }).click();
+  await page.getByRole("link", { name: /View cart/ }).click();
+  await page.getByRole("button", { name: "Review order" }).click(); await page.getByRole("button", { name: "Place order" }).click();
+  await page.getByRole("link", { name: "Back to restaurants" }).click();
+  await page.getByRole("button", { name: /^Order Mysore Masala Dosa from .+ again$/ }).click();
+  await expect(page).toHaveURL("/cart"); await expect(page.getByRole("region", { name: "Dishes" }).getByText("Mysore Masala Dosa")).toBeVisible();
+});
+
 test("a friend adds a dish from a shared link", async ({ page, browser }) => {
   await join(page);
   await page.goto("/restaurants/R001");
+  await choose(page, "Mysore Masala Dosa", /^Hot, .*rated 4\.1/);
   await page.getByRole("button", { name: "Add Mysore Masala Dosa, ₹343", exact: true }).click();
   await page.getByRole("link", { name: /View cart/ }).click();
   await page.getByRole("button", { name: "Order with friends" }).click();
@@ -90,9 +125,9 @@ test("a friend adds a dish from a shared link", async ({ page, browser }) => {
   await friend.goto(link);
   await friend.getByLabel("Your name").fill("Ravi");
   await friend.getByRole("button", { name: "See the menu" }).click();
+  await choose(friend, "Medu Vada", /^Medium, .*rated 4\.8/);
   await friend.getByRole("button", { name: "Add Medu Vada, ₹286", exact: true }).click();
   await expect(friend.getByText("Ravi added 1")).toBeVisible();
-  await page.reload();
   await expect(page.getByText("Ravi added 1")).toBeVisible();
 });
 

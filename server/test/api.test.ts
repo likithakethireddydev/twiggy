@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { pool } from "../src/db/pool.js";
-import { base, useServer } from "./helpers.js";
+import { createSession } from "../src/http/auth.js";
+import { base, evalUser, useServer } from "./helpers.js";
 
 useServer();
 async function account(profile: object = {}) {
@@ -74,6 +75,18 @@ describe("orders over REST", () => {
     const id = (await c.text()).match(/"conversation_id":"([^"]+)"/)![1]!;
     expect((await b.req("GET", `/api/genie/conversations/${id}`)).body).toEqual([]);
     expect((await b.req("POST", "/api/genie/chat", { conversation_id: id, message: "yes" })).status).toBe(404);
+  });
+});
+
+describe("reorder suggestions", () => {
+  it("remembers favourites, and drops one the profile no longer allows", async () => {
+    const u = await evalUser({ diet: "nonveg" }), cookie = `twiggy_session=${await createSession(u.userId)}`;
+    const call = async (path: string, method = "GET", body?: unknown) => (await fetch(`${base}${path}`, { method, headers: { cookie, ...(body ? { "content-type": "application/json" } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) })).json() as Promise<any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+    await call("/api/cart", "POST", { dish_id: "D0001", quantity: 1 });
+    await call("/api/orders", "POST", { confirmation_id: (await call("/api/orders/preview", "POST", {})).confirmation_id });
+    expect((await call("/api/suggestions")).usuals).toMatchObject([{ dish_id: "D0001", times: 1 }]);
+    await call("/api/me", "PUT", { diet: "jain" });
+    expect((await call("/api/suggestions")).usuals).toEqual([]);
   });
 });
 

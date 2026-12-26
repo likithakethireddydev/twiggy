@@ -17,7 +17,7 @@ const STOP = new Set(("a an the i me my we us our you your it its is am are be d
   + "suggest recommend whatever they them please pls some any something anything somthing nice good tasty yummy best top for with without and or of in on at to from near nearby around hungry food meal lunch dinner "
   + "breakfast snack snacks tonight today now office home people person family friend friends team dish dishes item items restaurant restaurants place places option options eat delivery deliver delivered arrives arrive arriving "
   + "that this which what how about just also too add more really very bit little not no non nonveg veg vegetarian under over one make let lets surprise kuch chahiye chahie mujhe mujhko khana khaana khane ka ki ke ko hai hain bhai yaar "
-  + "mangao manga mangwa mangwao dikhao dikha do de dedo kar karo aur bhi wala wali acha accha achha se mein me andar hi hello hey genie ok okay so plate plates rs rupees free friendly take mera meri bhook lagi hoon hun ho raha rahi thoda jaldi then there else comes come came sounds actually anyway total got go want wants something's think feel feeling craving maybe perhaps else anything's reach reaches").split(" "));
+  + "mangao manga mangwa mangwao dikhao dikha do de dedo kar karo aur bhi wala wali acha accha achha se mein me andar hi hello hey genie ok okay so plate plates rs rupees free friendly take mera meri bhook lagi hoon hun ho raha rahi thoda jaldi then there else comes come came sounds actually anyway total got go want wants something's think feel feeling craving maybe perhaps else anything's reach reaches khilao khila pilao isse isko usko ise iska iski hata hatao rehne theek thik haan cancel bhej bhejo bhejna lao laao batao chalega mangwana mangana chaiye karna dena dijiye kijiye zara abhi mast badhiya").split(" "));
 
 const has = (text: string, re: RegExp) => re.test(text);
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
@@ -50,7 +50,13 @@ export async function runRules(turn: Turn, rest: string): Promise<void> {
     }
     case "view_cart":
       if (!cart.items.length) return say("Your cart is empty. What would you like?", "Cart khali hai. Kya mangwana hai?");
-      return say(`You have ${cart.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")} from ${cart.restaurant!.name}, ${rupees(cart.total)} in all.`);
+      return say(`You have ${cart.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")} from ${cart.restaurant!.name}, ${rupees(cart.total)} in all.`, `Cart mein ${cart.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")} hai, ${cart.restaurant!.name} se. Total ${rupees(cart.total)}.`);
+    case "stop": return say(cart.items.length ? "Okay, I won't order. Your cart is still here if you want to change something." : "Okay. Tell me when you're hungry.", cart.items.length ? "Theek hai, order nahi karunga. Cart waisa hi hai, kuch badalna ho toh batao." : "Theek hai. Jab bhook lage tab batao.");
+    case "less": {
+      const line = findLine(turn, "");
+      if (typeof line === "string") return ask(turn, "Which dish should I take one off?", "Kaunsi dish kam karun?");
+      return edit(turn, { dish_id: line.dish_id, mode: "set", quantity: Math.max(0, line.quantity - intent.quantity) });
+    }
     case "loosen":
       return say("I can't relax an allergy or diet from chat, so a mistake or a stray message can't put you at risk. If yours has really changed, edit it in your profile.", "Allergy ya diet main chat se nahi badal sakta, yeh aapki safety ke liye hai. Sach mein badal gayi hai toh profile mein edit karo.");
     case "address":
@@ -136,7 +142,7 @@ async function finish(turn: Turn, lead?: [string, string?]): Promise<void> {
   if (r.error.code === "OVER_MAX_TOTAL" || r.error.code === "OVER_MAX_ETA") {
     state.offer = { kind: "lift_limits" };
     return say(`${en} ${r.error.message}. Do you want to go ahead without that limit? I still won't order until you've seen the preview.`,
-      `${hi ?? en} ${r.error.message}. Kya limit hata doon? Order se pehle preview zaroor dikhaunga.`);
+      `${hi ?? en} ${r.error.code === "OVER_MAX_TOTAL" ? `Total ${rupees(r.error.details!.total as number)} hai, aapki ${rupees(r.error.details!.max_total as number)} ki limit se zyada` : `Delivery mein lagbhag ${r.error.details!.eta_minutes as number} minute lagenge, aapki limit se zyada`}. Kya limit hata doon? Order se pehle preview zaroor dikhaunga.`);
   }
   say(`${en} ${r.error.message}`);
 }
@@ -169,7 +175,7 @@ export async function acceptOffer(turn: Turn, offer: NonNullable<State["offer"]>
     delete turn.state.constraints.max_total; delete turn.state.constraints.max_eta;
     return finish(turn, ["Okay, I've dropped that limit.", "Theek hai, limit hata di."]);
   }
-  return edit(turn, { dish_id: offer.dish_id, quantity: offer.quantity, replace_cart: offer.replace_cart }, [`I've added ${offer.quantity > 1 ? `${offer.quantity} × ` : ""}${offer.name}.`]);
+  return edit(turn, { dish_id: offer.dish_id, quantity: offer.quantity, replace_cart: offer.replace_cart }, [`I've added ${offer.quantity > 1 ? `${offer.quantity} × ` : ""}${offer.name}.`, `${offer.quantity > 1 ? `${offer.quantity} × ` : ""}${offer.name} add kar diya.`]);
 }
 
 async function usual(turn: Turn, from?: string): Promise<void> {
@@ -348,12 +354,7 @@ async function nothingFound(turn: Turn, found: SearchResult, q: { what: string; 
   const { box, state, say, profile } = turn;
   const { query: _, cuisine: __, ...filters } = q.base;
   const search = async (args: Record<string, unknown>) => { const r = await box.call("search_restaurants", args); return r.ok ? unique(flatten(r.data)) : []; };
-  /** Searches with the price and time limits off, to explain a miss. The limits go straight back on. */
-  const unlimited = async (args: (max_total?: number) => Record<string, unknown>) => {
-    const saved = { ...state.constraints };
-    delete state.constraints.max_total; delete state.constraints.max_eta;
-    try { return await search(args(saved.max_total)); } finally { state.constraints = saved; }
-  };
+  const unlimited = (args: (max_total?: number) => Record<string, unknown>) => box.searchWithoutLimits(args(state.constraints.max_total)).then(unique);
   const cuisine = / food$/.test(q.what) || q.what === "dessert" ? undefined : q.foods.map((f) => q.v.cuisineOf.get(f)).find(Boolean); // already searched by cuisine
   let reason: string, reasonHi: string | undefined;
   let options: ShownDish[] = [];
@@ -385,7 +386,7 @@ async function nothingFound(turn: Turn, found: SearchResult, q: { what: string; 
     const cheapest = await unlimited((max_total) => ({ sort: max_total !== undefined ? "price" : "eta" }));
     if (!cheapest[0]) return say(`${reason} I can't find anything else that's safe for you in ${profile.city} right now.`);
     box.show("Closest to your limit", cheapest.slice(0, 4));
-    return say(`${reason} Nothing else safe for you fits your limit either. The closest is ${label(cheapest[0])} at ${rupees(cheapest[0].dish.price)}, about ${cheapest[0].dish.eta_minutes} minutes. Would that work, or shall I look for something else?`);
+    return say(`${reason} Nothing else safe for you fits your limit either. The closest is ${label(cheapest[0])} at ${rupees(cheapest[0].dish.price)}, about ${cheapest[0].dish.eta_minutes} minutes. Would that work, or shall I look for something else?`, `${reasonHi ?? reason} Is limit mein aur kuch safe nahi mila. Sabse kareeb ${label(cheapest[0])} hai, ${rupees(cheapest[0].dish.price)}, lagbhag ${cheapest[0].dish.eta_minutes} minute. Chalega, ya kuch aur dhoondhun?`);
   }
   options = options.slice(0, 4);
   box.show("Safe for you instead", options);
