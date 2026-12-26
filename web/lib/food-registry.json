@@ -36,6 +36,16 @@
    "source": "https://commons.wikimedia.org/wiki/File:Chicken_Chettinad.jpg",
    "from": "https://github.com/abinashspace/dishcover"
   },
+  "chicken-kathi-roll": {
+   "v": "bf0dfc05",
+   "kind": "photograph",
+   "wide": true,
+   "edit": "Background darkened and colour graded",
+   "license": "CC BY 3.0",
+   "by": "Biswarup Ganguly",
+   "source": "https://commons.wikimedia.org/wiki/File:Chicken_Roll_-_Howrah_2013-10-10_3251.JPG",
+   "from": "https://commons.wikimedia.org/wiki/File:Chicken_Roll_-_Howrah_2013-10-10_3251.JPG"
+  },
   "chilli-paneer": {
    "v": "296a5357",
    "kind": "photograph",
@@ -63,6 +73,16 @@
    "source": "https://commons.wikimedia.org/wiki/File:Chole_Bhature-Noida-UP-SP002.jpg",
    "from": "https://github.com/rizwan-dev/dinewise"
   },
+  "crab-masala": {
+   "v": "1189380f",
+   "kind": "photograph",
+   "wide": true,
+   "edit": "Background darkened and colour graded",
+   "license": "CC BY-SA 4.0",
+   "by": "Moheen Reeyad",
+   "source": "https://commons.wikimedia.org/wiki/File:Crab_Masala,_Inani_Beach_Cafe_(201551).jpg",
+   "from": "https://commons.wikimedia.org/wiki/File:Crab_Masala,_Inani_Beach_Cafe_(201551).jpg"
+  },
   "dabeli": {
    "v": "95172ff9",
    "kind": "photograph",
@@ -89,6 +109,35 @@
    "by": "Afsalmuttikkal",
    "source": "https://commons.wikimedia.org/wiki/File:Egg_biriyani_kerala_style.jpg",
    "from": "https://github.com/spinorgs/VJ-s-Indian-restaurant"
+  },
+  "egg-fried-rice": {
+   "v": "5d977b23",
+   "kind": "photograph",
+   "edit": "Re-plated in a dark bowl and colour graded",
+   "license": "CC BY-SA 4.0",
+   "by": "Gaurav Dhwaj Khadka",
+   "source": "https://commons.wikimedia.org/wiki/File:Egg_Fried_Rice.jpg",
+   "from": "https://commons.wikimedia.org/wiki/File:Egg_Fried_Rice.jpg"
+  },
+  "fish-fry": {
+   "v": "ce158de3",
+   "kind": "photograph",
+   "wide": true,
+   "edit": "Background darkened and colour graded",
+   "license": "CC BY-SA 4.0",
+   "by": "Nayan j Nath",
+   "source": "https://commons.wikimedia.org/wiki/File:Fried_fish_Assam_India.jpg",
+   "from": "https://commons.wikimedia.org/wiki/File:Fried_fish_Assam_India.jpg"
+  },
+  "fruit-custard": {
+   "v": "e2fcaf4f",
+   "kind": "photograph",
+   "wide": true,
+   "edit": "Background darkened and colour graded",
+   "license": "CC BY-SA 4.0",
+   "by": "Nive Selvaraju",
+   "source": "https://commons.wikimedia.org/wiki/File:Fruit_Custard_at_home.jpg",
+   "from": "https://commons.wikimedia.org/wiki/File:Fruit_Custard_at_home.jpg"
   },
   "gulab-jamun": {
    "v": "6d79ecd3",
@@ -134,6 +183,16 @@
    "by": "Koynadalmia",
    "source": "https://commons.wikimedia.org/wiki/File:Kadai_Paneer-Delhi-12.jpg",
    "from": "https://github.com/spinorgs/VJ-s-Indian-restaurant"
+  },
+  "kung-pao-chicken": {
+   "v": "025cf6c3",
+   "kind": "photograph",
+   "wide": true,
+   "edit": "Background darkened and colour graded",
+   "license": "CC BY-SA 4.0",
+   "by": "N509FZ",
+   "source": "https://commons.wikimedia.org/wiki/File:Kung_Pao_Chicken_at_Yujiayan_Restaurant_(20230510123120).jpg",
+   "from": "https://commons.wikimedia.org/wiki/File:Kung_Pao_Chicken_at_Yujiayan_Restaurant_(20230510123120).jpg"
   },
   "lemon-rice": {
    "v": "23270be0",
@@ -226,6 +285,16 @@
    "source": "https://www.pexels.com/photo/5410400/",
    "from": "https://github.com/rizwan-dev/dinewise"
   },
+  "peanut-chikki": {
+   "v": "0c1baaf5",
+   "kind": "photograph",
+   "wide": true,
+   "edit": "Background darkened and colour graded",
+   "license": "CC BY-SA 4.0",
+   "by": "Zeel Patel",
+   "source": "https://commons.wikimedia.org/wiki/File:Peanut_Chikki.JPG",
+   "from": "https://commons.wikimedia.org/wiki/File:Peanut_Chikki.JPG"
+  },
   "prawn-curry": {
    "v": "aa3784ef",
    "kind": "photograph",
@@ -234,6 +303,16 @@
    "by": "Krishna Pradhan",
    "source": "https://commons.wikimedia.org/wiki/File:Bengali_Prawn_Curry.jpg",
    "from": "https://github.com/spinorgs/VJ-s-Indian-restaurant"
+  },
+  "quinoa-salad": {
+   "v": "19f8b0aa",
+   "kind": "photograph",
+   "wide": true,
+   "edit": "Background darkened and colour graded",
+   "license": "CC BY 3.0",
+   "by": "J Doll",
+   "source": "https://commons.wikimedia.org/wiki/File:Quinoa_Salad_(140491457).jpeg",
+   "from": "https://commons.wikimedia.org/wiki/File:Quinoa_Salad_(140491457).jpeg"
   },
   "rasmalai": {
    "v": "348ee5ed",
@@ -365,15 +444,7 @@
   }
  },
  "text": {
-  "kung-pao-chicken": "no licensed photo found",
-  "egg-fried-rice": "no licensed photo found",
-  "grilled-chicken-bowl": "no licensed photo found",
-  "quinoa-salad": "no licensed photo found",
-  "fruit-custard": "no licensed photo found",
-  "crab-masala": "no licensed photo found",
-  "fish-fry": "the only photo was out of focus",
-  "chicken-kathi-roll": "the photo showed a vegetable roll",
-  "paneer-tikka-salad": "the photo showed skewers, not a salad",
-  "peanut-chikki": "the photo was too blurry"
+  "grilled-chicken-bowl": "no licensed photo of exactly this dish found",
+  "paneer-tikka-salad": "the photos showed paneer tikka with a side salad, not this dish"
  }
 }

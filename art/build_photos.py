@@ -1,6 +1,6 @@
 """Turns the source photographs into the site's food photography, and writes the registry the site reads.
    python art/build_photos.py SRC_DIR MODEL_DIR WEB_DIR [slug ...]
-SRC_DIR holds clones of the repositories in REPOS. MODEL_DIR holds three files:
+SRC_DIR holds clones of the repositories in REPOS; only those the chosen dishes use are needed. Photos marked commons: are in art/commons. MODEL_DIR holds three files:
    github.com/isl-org/MiDaS          model-f6b98070.onnx       (MIT)           depth from a single photo
    github.com/danielgatis/rembg      isnet-general-use.onnx    (Apache-2.0)    cuts a dish out of its background
    github.com/xinntao/Real-ESRGAN    realesr-general-x4v3.pth  (BSD-3-Clause)  enlarges small photos
@@ -13,16 +13,20 @@ REPOS = {'dinewise': ('dinewise', 'web/public/menu/{}.webp', 'rizwan-dev/dinewis
          'saffron': ('saffron-and-stone-restaurant', 'src/assets/images/{}.webp', 'CoderWithSharingan/saffron-and-stone-restaurant'),
          'dishcover': ('dishcover', 'images/{}.avif', 'abinashspace/dishcover'), 'replate': ('replate', None, 'nextvibes7-code/replate-3')}
 def git(repo, *a, text=False): return subprocess.run(['git', '-C', f'{SRC}/{REPOS[repo][0]}', *a], capture_output=True, text=text, check=True).stdout
-TREE = {k: git(k, 'ls-tree', '-r', '--name-only', 'HEAD', text=True).split('\n') for k in REPOS}
-vj = {x['file'].rsplit('.', 1)[0]: x for x in json.loads(git('vj', 'show', 'HEAD:src/data/image-sources.json'))}
+BOOK = json.load(open(f'{HERE}/photos.json', encoding='utf8'))
+USED = {v['src'][0].split(':')[0] for k, v in BOOK.items() if k[0] != '_' and (not ONLY or k.replace('scene:', '') in ONLY)}
+TREE = {k: git(k, 'ls-tree', '-r', '--name-only', 'HEAD', text=True).split('\n') for k in REPOS if k in USED}
+vj = {x['file'].rsplit('.', 1)[0]: x for x in json.loads(git('vj', 'show', 'HEAD:src/data/image-sources.json'))} if 'vj' in USED else {}
 dish = {}
-for line in git('dishcover', 'show', 'HEAD:images/CREDITS.md', text=True).split('\n'):
+for line in git('dishcover', 'show', 'HEAD:images/CREDITS.md', text=True).split('\n') if 'dishcover' in USED else []:
     c = [x.strip() for x in line.split(' | ')]
     if len(c) >= 5: dish[c[0].lstrip('| ')] = (re.sub(r'\[(.*?)\].*', r'\1', c[3]), c[2], c[4].split(' ')[0])
-rp = json.loads(git('replate', 'show', 'HEAD:' + next(f for f in TREE['replate'] if f.endswith('credits.json'))))
+rp = json.loads(git('replate', 'show', 'HEAD:' + next(f for f in TREE['replate'] if f.endswith('credits.json')))) if 'replate' in USED else {}
 
 def load(ref):
-    repo, name = ref.split(':'); pat = REPOS[repo][1]
+    repo, name = ref.split(':')
+    if repo == 'commons': return cv2.imread(f'{HERE}/commons/{name}.jpg') # a 1280-pixel copy from Wikimedia Commons
+    pat = REPOS[repo][1]
     path = pat.format(name) if pat else next(f for f in TREE[repo] if f.endswith(f'/{name}.jpg') or f == f'{name}.jpg')
     data = git(repo, 'show', f'HEAD:{path}')
     if path.endswith('.avif'):
@@ -35,10 +39,10 @@ def credit(slug, entry):
     elif repo == 'dishcover': lic, who, src = dish[name]
     else:
         k = next(k for k in rp if k.split('/')[-1] == name); x = rp[k]; lic, who, src = x['license'], x['artist'], 'https://commons.wikimedia.org/wiki/File:' + urllib.parse.quote(x['file'].replace(' ', '_'))
-    return {'slug': slug.replace('scene:', ''), 'license': lic, 'by': who, 'source': src, 'from': f'https://github.com/{REPOS[repo][2]}'}
+    return {'slug': slug.replace('scene:', ''), 'license': lic, 'by': who, 'source': src, 'from': src if repo == 'commons' else f'https://github.com/{REPOS[repo][2]}'}
 
 sys.path.insert(0, HERE); import studio; studio.init(MODELS)
-book = json.load(open(f'{HERE}/photos.json')); os.makedirs(f'{WEB}/public/photos', exist_ok=True)
+book = BOOK; os.makedirs(f'{WEB}/public/photos', exist_ok=True)
 webp = lambda p, im, q=82: cv2.imwrite(p, im, [cv2.IMWRITE_WEBP_QUALITY, q])
 fit = lambda im, w: im if im.shape[1] <= w else cv2.resize(im, (w, round(im.shape[0]*w/im.shape[1])), interpolation=cv2.INTER_AREA)
 NOTE = {'plate': 'Background darkened and colour graded', 'cut': 'Placed on a dark table and colour graded', 'bowl': 'Re-plated in a dark bowl and colour graded', 'scene': 'Colour graded'}
@@ -48,7 +52,7 @@ def tall(im, look):
     im = cv2.resize(im, (1250, 938), interpolation=cv2.INTER_AREA)[:, 125:1125].astype(np.float32); y = np.arange(1250)
     t = cv2.resize(studio.light(studio.table()*1.15), (1000, 1250), interpolation=cv2.INTER_AREA); f = np.zeros_like(t); f[156:1094] = im; k = np.clip(np.minimum(y-156, 1093-y)/90, 0, 1)[:, None, None]
     return (f*k+t*(1-k)).clip(0, 255).astype(np.uint8)
-reg = json.load(open(f'{WEB}/lib/food-registry.json')) if ONLY else {'dishes': {}, 'scenes': {}, 'text': {}}
+reg = json.load(open(f'{WEB}/lib/food-registry.json', encoding='utf8')) if ONLY else {'dishes': {}, 'scenes': {}, 'text': {}}
 for key, v in book.items():
     if key[0] == '_': continue
     v = dict(v); src = v.pop('src'); scene = key.startswith('scene:'); slug = key.replace('scene:', '')
@@ -60,10 +64,10 @@ for key, v in book.items():
     for n, x in sizes.items(): webp(f'{WEB}/public/photos/{slug}-{n}.webp', x, q[n])
     look = 'scene' if scene else v.get('look', 'plate')
     reg['scenes' if scene else 'dishes'][slug] = {'v': hashlib.sha256(open(f'{WEB}/public/photos/{slug}-l.webp', 'rb').read()).hexdigest()[:8], 'kind': 'photograph', **({'wide': True} if wide else {}), 'edit': NOTE[look], 'license': c['license'], 'by': c['by'], 'source': c['source'], 'from': c['from']}
-reg['text'] = book['_text']; json.dump(reg, open(f'{WEB}/lib/food-registry.json', 'w'), indent=1, ensure_ascii=False)
+reg['text'] = book['_text']; json.dump(reg, open(f'{WEB}/lib/food-registry.json', 'w', encoding='utf8', newline='\n'), indent=1, ensure_ascii=False)
 
 HERO = {'hyderabadi-chicken-biryani': True, 'masala-dosa': True, 'paneer-butter-masala': True, 'rogan-josh': True, 'pav-bhaji': False, 'gulab-jamun': False}
-depth = ort.InferenceSession(f'{MODELS}/model-f6b98070.onnx'); cut = studio._cut
+depth = ort.InferenceSession(f'{MODELS}/model-f6b98070.onnx') if not ONLY or set(HERO) & set(ONLY) else None; cut = studio._cut
 for slug, clean in HERO.items():
     if ONLY and slug not in ONLY: continue
     im = fit(studio.enlarge(load(book[slug]['src'][0]), 1400), 1400); h, w = im.shape[:2]; rgb = im[:, :, ::-1].astype(np.float32)/255

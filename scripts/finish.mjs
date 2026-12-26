@@ -44,13 +44,15 @@ const COMMONS = process.env.COMMONS_API ?? "https://commons.wikimedia.org/w/api.
 const plain = (html = "") => html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 async function polite(url) { for (let i = 0; ; i++) { const r = await fetch(url, { headers: UA }); if (r.ok) return r; if (i > 3 || ![429, 500, 502, 503].includes(r.status)) throw new Error(`${r.status} from ${new URL(url).host}`); await pause(4000 * 2 ** i); } }
+/** Commons answers "too busy" with status 200, which must not look like "no photos". */
+async function search(url) { for (let i = 0; ; i++) { const r = await (await polite(url)).json(); if (!r.error) return r; if (i > 3) throw new Error(`Wikimedia Commons: ${r.error.info}`); await pause(4000 * 2 ** i); } }
 if (wanted("photos")) await step("photos", async () => {
   const file = `${OUT}/photos/index.json`, index = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
   for (const [dish, queries] of Object.entries(WANT)) {
     if (index[dish]?.length) continue;
     const found = new Map();
     for (const q of queries) {
-      const r = await (await polite(`${COMMONS}?${new URLSearchParams({ action: "query", format: "json", generator: "search", gsrsearch: `${q} filetype:bitmap`, gsrnamespace: "6", gsrlimit: "20", prop: "imageinfo", iiprop: "url|size|mime|extmetadata", iiurlwidth: "1280" })}`)).json();
+      const r = await search(`${COMMONS}?${new URLSearchParams({ action: "query", format: "json", generator: "search", gsrsearch: `${q} filetype:bitmap`, gsrnamespace: "6", gsrlimit: "20", prop: "imageinfo", iiprop: "url|size|mime|extmetadata", iiurlwidth: "1280" })}`);
       for (const p of Object.values(r.query?.pages ?? {}).sort((a, b) => a.index - b.index)) {
         const i = p.imageinfo?.[0], license = plain(i?.extmetadata?.LicenseShortName?.value);
         if (i && /jpeg|png/.test(i.mime) && i.width >= 900 && /^(CC0|CC BY(-SA)? |Public domain)/i.test(license)) found.set(p.title, { title: p.title, url: i.thumburl ?? i.url, license, by: plain(i.extmetadata.Artist?.value).slice(0, 80), source: i.descriptionurl, size: [i.width, i.height] });

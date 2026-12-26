@@ -111,7 +111,7 @@ Each order stores when its next step is due. A one-second loop moves due orders 
 
 ## The website
 
-The dataset's 3,000 dishes are 46 dish types in several sizes, so the site needs 46 pictures. `art/photos.json` maps each type to one real, openly licensed photograph, or says why it has none. `art/build_photos.py` retouches them into one set: the same dark table, warm light, colour and plate size, with small photos enlarged. The food itself isn't changed. The result is `web/lib/food-registry.json`, the one place the site looks up a picture, its licence and what was edited. Ten dishes have no photo we trust, so `DishPhoto` sets the name in type: a wrong picture is worse than none.
+The dataset's 3,000 dishes are 46 dish types in several sizes, so the site needs 46 pictures. `art/photos.json` maps each type to one real, openly licensed photograph, or says why it has none. `art/build_photos.py` retouches them into one set: the same dark table, warm light, colour and plate size, with small photos enlarged. The food itself isn't changed. The result is `web/lib/food-registry.json`, the one place the site looks up a picture, its licence and what was edited. Two dishes have no photo we trust, so `DishPhoto` sets the name in type: a wrong picture is worse than none.
 
 Every image address carries a fingerprint of the file (`?v=`), so a changed picture is a new address. An earlier version reused addresses with a week of caching, and browsers kept showing pictures that had been deleted.
 

@@ -8,17 +8,23 @@ Every picture is a real photograph; none is computer-generated. They illustrate 
 | bhel-puri | Re-plated in a dark bowl and colour graded | Barry Pousman from New York, NY | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Behael_Puri_(6105489342).jpg |
 | butter-chicken | Background darkened and colour graded | Raman | Unsplash License | https://unsplash.com/photos/sqcH2q7lkvo |
 | chettinad-chicken | Re-plated in a dark bowl and colour graded | Thamizhpparithi Maari | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Chicken_Chettinad.jpg |
+| chicken-kathi-roll | Background darkened and colour graded | Biswarup Ganguly | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Chicken_Roll_-_Howrah_2013-10-10_3251.JPG |
 | chilli-paneer | Background darkened and colour graded | Arsonarfield | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Chilli_Paneer.JPG |
 | chocolate-brownie | Placed on a dark table and colour graded | Ɱ | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Chocolatebrownie.JPG |
 | chole-bhature | Background darkened and colour graded | Not recorded in the source we used | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Chole_Bhature-Noida-UP-SP002.jpg |
+| crab-masala | Background darkened and colour graded | Moheen Reeyad | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Crab_Masala,_Inani_Beach_Cafe_(201551).jpg |
 | dabeli | Background darkened and colour graded | Kanikatwl | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Daabeli.JPG |
 | dal-makhani | Background darkened and colour graded | Not recorded in the source we used | Pexels License | https://www.pexels.com/photo/37182514/ |
 | egg-biryani | Re-plated in a dark bowl and colour graded | Afsalmuttikkal | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Egg_biriyani_kerala_style.jpg |
+| egg-fried-rice | Re-plated in a dark bowl and colour graded | Gaurav Dhwaj Khadka | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Egg_Fried_Rice.jpg |
+| fish-fry | Background darkened and colour graded | Nayan j Nath | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Fried_fish_Assam_India.jpg |
+| fruit-custard | Background darkened and colour graded | Nive Selvaraju | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Fruit_Custard_at_home.jpg |
 | gulab-jamun | Background darkened and colour graded | Not recorded in the source we used | Pexels License | https://www.pexels.com/photo/7406887/ |
 | hyderabadi-chicken-biryani | Background darkened and colour graded | Mario Raj | Unsplash License | https://unsplash.com/photos/a-white-bowl-filled-with-rice-and-meat-ysmeQt1dzcw |
 | idli-sambar | Background darkened and colour graded | Mayur Roxan | Unsplash License | https://unsplash.com/photos/idli-with-sambar-chutney-and-coffee-CBP1B46HG1I |
 | jeera-rice | Background darkened and colour graded | Not recorded in the source we used | Pexels License | https://www.pexels.com/photo/28674713/ |
 | kadai-paneer | Background darkened and colour graded | Koynadalmia | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Kadai_Paneer-Delhi-12.jpg |
+| kung-pao-chicken | Background darkened and colour graded | N509FZ | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Kung_Pao_Chicken_at_Yujiayan_Restaurant_(20230510123120).jpg |
 | lemon-rice | Re-plated in a dark bowl and colour graded | Radhikapavan | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Chitranna_and_Payasa.jpg |
 | masala-dosa | Background darkened and colour graded | Zoshua Colah | Unsplash License | https://unsplash.com/photos/a-crispy-dosa-with-dips-on-a-silver-tray-zKmzgVixk_I |
 | medu-vada | Background darkened and colour graded | Mdsmds0 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Medu_Vadas.JPG |
@@ -29,7 +35,9 @@ Every picture is a real photograph; none is computer-generated. They illustrate 
 | paneer-butter-masala | Background darkened and colour graded | Not recorded in the source we used | Pexels License | https://www.pexels.com/photo/11115801/ |
 | pani-puri | Background darkened and colour graded | Rimsha Noor | Unsplash License | https://unsplash.com/photos/ojbPCoo4I20 |
 | pav-bhaji | Background darkened and colour graded | Not recorded in the source we used | Pexels License | https://www.pexels.com/photo/5410400/ |
+| peanut-chikki | Background darkened and colour graded | Zeel Patel | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Peanut_Chikki.JPG |
 | prawn-curry | Re-plated in a dark bowl and colour graded | Krishna Pradhan | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Bengali_Prawn_Curry.jpg |
+| quinoa-salad | Background darkened and colour graded | J Doll | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Quinoa_Salad_(140491457).jpeg |
 | rasmalai | Background darkened and colour graded | Not recorded in the source we used | Pexels License | https://www.pexels.com/photo/39973385/ |
 | rava-upma | Re-plated in a dark bowl and colour graded | Thamizhpparithi Maari | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:A_photo_of_Upma.jpg |
 | rogan-josh | Background darkened and colour graded | Not recorded in the source we used | Pexels License | https://www.pexels.com/photo/9609846/ |
@@ -47,16 +55,8 @@ Every picture is a real photograph; none is computer-generated. They illustrate 
 
 ## Dishes shown without a photo
 
-- kung-pao-chicken: no licensed photo found
-- egg-fried-rice: no licensed photo found
-- grilled-chicken-bowl: no licensed photo found
-- quinoa-salad: no licensed photo found
-- fruit-custard: no licensed photo found
-- crab-masala: no licensed photo found
-- fish-fry: the only photo was out of focus
-- chicken-kathi-roll: the photo showed a vegetable roll
-- paneer-tikka-salad: the photo showed skewers, not a salad
-- peanut-chikki: the photo was too blurry
+- grilled-chicken-bowl: no licensed photo of exactly this dish found
+- paneer-tikka-salad: the photos showed paneer tikka with a side salad, not this dish
 
 ## 3D scans
 
