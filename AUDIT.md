@@ -11,7 +11,8 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 | `npm run test:e2e` | 16 of 16 pass (desktop and phone), on the built-in rules |
 | Every restaurant page opened in a browser and compared with the dataset | 120 pages, 696 dish cards, all 3,000 ids accounted for, 0 problems |
 | Live database read over `/mcp` and compared with the dataset | 120 restaurants, 3,000 dishes, 0 differences |
-| `npm run eval:mcp -w server -- https://twiggy-72vi.onrender.com` | 15 of 15 tasks on the live site, from a laptop and from [GitHub's machines](https://github.com/likithakethireddydev/twiggy/actions/runs/51950428678) |
+| `npm run eval:mcp -w server -- https://twiggy-72vi.onrender.com` | 30 of 30 tasks on the live site (`edcb180`), from a laptop. The first 15 were also run from GitHub's machines |
+| MCP Inspector 2.21.0 against the live site | All eight tools, a refused peanut dish, a refused made-up confirmation, a refused reuse, and an order placed and cancelled |
 | MCP Inspector 2.20.0, `tools/list` | the eight tools |
 
 ## Mandatory
@@ -62,6 +63,8 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 | Deployed site and MCP address | https://twiggy-72vi.onrender.com and `/mcp`, on Render's free plan. A Genie order was placed there with the real model |
 | Rate limits on the live site | PASS: with one address blocked, another got every answer, and a forged `X-Forwarded-For` didn't get round the limit |
 | Live site after the menu update (`20bcba0`) | PASS: all 120 menus opened in a browser with 0 problems, 15 of 15 MCP tasks, and no failed health checks during the switch. A token, an order and a cart made before the deployment still worked after it. Genie's chat wasn't used, to save the model's quota |
+| Live site after the MCP and recovery update (`edcb180`) | PASS, without using Gemini:<br>an order placed in Genie's chat moved by itself from Placed to Delivered in five minutes, and survived a page reload;<br>two signed-in accounts shared a group cart;<br>a confirmation left for its full ten minutes was refused;<br>a token, an order, a cart and an unused confirmation made before a deployment all worked after it;<br>all 120 menus opened with 0 problems |
+| Database cut off from a running server (locally) | PASS: health answered 503, then 200 again once it was back, with no restart and the cart intact. A server started with no database waited for it |
 | Production container | PASS | Built from nothing and started on an empty database: 15 of 15 MCP tasks, 13 of 13 browser tests, and it survives a restart |
 
 ## Safety flow, line by line
@@ -129,7 +132,7 @@ Our own estimate, not a judge's score.
 
 ## What could fail the 15 hidden MCP tasks
 
-- **A free host that sleeps can time out on the first call.** This is the biggest risk. The free database is also deleted 30 days after it was made, on 25 January 2027. Open the site shortly before judging.
+- **A free host that sleeps can time out on the first call.** This is the biggest risk. After 17 idle minutes the first request, for a token, took 17.5 seconds and succeeded (measured once). The free database is also deleted 30 days after it was made, on 25 January 2027. Open the site shortly before judging.
 - **The free Gemini quota can run out.** It is about 500 requests a day and an intent takes about five, so roughly 90 chat orders. After that the built-in rules answer, and the chat says so. The hidden MCP tasks never use the model, so they aren't affected.
 - A judge's script may expect different field names from ours. The brief fixes the tool names, not every field.
 - A task that expects an over-budget order to be refused outright will see it ask a second time instead.

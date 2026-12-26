@@ -123,7 +123,7 @@ Website, API and `/mcp` run in one container ([Dockerfile](Dockerfile)) on one a
 
 ### Keeping it running on the free plan
 
-- **It sleeps after 15 idle minutes** and takes about a minute to wake. Before a demo, open the site or run `gh workflow run live.yml`, which wakes it and then checks it. Nothing is lost while it sleeps: orders catch up from the clock.
+- **It sleeps after 15 idle minutes** and takes a while to wake: 17.5 seconds the one time we measured it, and Render says it can be 50 or more. Before a demo, open the site or run `gh workflow run live.yml`, which wakes it and then checks it. Nothing is lost while it sleeps: orders catch up from the clock.
 - **The free database is deleted 30 days after it was made** (this one: about 25 January 2027). To replace it, make a new Postgres database anywhere, set `DATABASE_URL` on the web service to its address, and deploy. The server creates its tables and loads all 3,000 dishes by itself on an empty database; CI does this on every push. Accounts and orders are not carried over unless you copy them first with `pg_dump`.
 - **If the database is unreachable**, the server waits up to a minute at startup, answers `503` on `/api/health` while it's down, and reconnects by itself.
 - **The free Gemini quota** covers roughly 90 chat orders a day. After that, or when the per-minute limit would mean a wait of more than 25 seconds (`LLM_MAX_WAIT_MS`), the built-in rules answer and the chat says so. MCP never uses the model.
