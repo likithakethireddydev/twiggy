@@ -90,10 +90,20 @@ No attack was sent to Gemini in this audit, so its own resistance to jailbreaks,
 | npm audit | 0 known problems |
 | OSV-Scanner | 488 packages, none affected |
 | Gitleaks, all 24 commits | 1 hit: the made-up secret the test suite uses. Not a real one |
-| Semgrep | 8 hits. 7 CI actions pinned by tag: fixed (S-16). 1 database certificate warning: risk 9 below |
+| Semgrep | 8 hits before the fixes, 1 after. 7 were CI actions pinned by tag (S-16). The one left is a database certificate warning: risk 9 below |
 | Trivy, source | 0 problems, misconfigurations or secrets |
 | Trivy, container | npm packages: 0. Debian packages: 213, of which 1 critical and 11 high, **none with a fixed version available**. They are in tools such as `perl`, `gzip` and `dpkg` that Twiggy never runs, and in `glibc` and `zlib`. For the critical one, Debian's position is that it won't be fixed. We don't know of a way to reach them through Twiggy, but haven't proved there is none |
 | OWASP ZAP baseline, local, passive | 64 checks passed, 0 failed, 4 warnings: inline scripts (known), cacheable public pages (they hold no private data), an optional isolation header, and a note that the site is a modern web app |
+
+## The live site
+
+Checked gently on 26 December 2026 with commit `5f249a1`, without calling Gemini:
+
+- **Working:** sign-up, login, a refused peanut dish, a made-up price ignored, an order placed through Genie's chat, live tracking and cancelling.
+- **Refused:** a weak password, a cart change from another site, an MCP call from another site's page, and an old cookie after logging out.
+- **Headers:** present on the website and the API.
+- **MCP tasks:** 51 of 51 three times in a row, twice from a laptop and once from GitHub. The two runs before those had failures. In both, Render's firewall blocked an SQL-looking string in task 51 before it reached Twiggy; that string is no longer sent there, and task 21 still covers SQL. In one, task 43 also got a web page that wasn't Twiggy's. The cause isn't known: it didn't happen again in 360 repeats of the same burst or in the three later runs.
+- **Cost of stronger password hashing:** a login took 1.6 seconds the one time it was timed, against 0.75 to 1.05 before.
 
 ## Remaining risks
 

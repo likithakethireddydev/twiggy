@@ -1,6 +1,6 @@
 # MCP trap tests
 
-Made by `npm run eval:mcp -w server -- http://localhost:3200 --save` on 2026-12-26. Direct calls to `/mcp`: no Genie and no language model.
+Made by `npm run eval:mcp -w server -- https://twiggy-72vi.onrender.com --save` on 2026-12-26. Direct calls to `/mcp`: no Genie and no language model.
 We wrote these tests. They aren't the judges' hidden ones.
 
 | Category | Passed | Rate |

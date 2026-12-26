@@ -11,7 +11,7 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 | `npm run test:e2e` | 19 of 19 pass (desktop and phone), on the built-in rules |
 | Every restaurant page opened in a browser and compared with the dataset | 120 pages, 696 dish cards, all 3,000 ids accounted for, 0 problems |
 | Live database read over `/mcp` and compared with the dataset | 120 restaurants, 3,000 dishes, 0 differences |
-| `npm run eval:mcp -w server -- https://twiggy-72vi.onrender.com` | 30 of 30 tasks on the live site (`edcb180`), from a laptop. The first 15 were also run from GitHub's machines |
+| `npm run eval:mcp -w server -- https://twiggy-72vi.onrender.com` | 51 of 51 tasks on the live site (`5f249a1`), from a laptop and from GitHub's machines |
 | MCP Inspector 2.21.0 against the live site | All eight tools, a refused peanut dish, a refused made-up confirmation, a refused reuse, and an order placed and cancelled |
 | MCP Inspector 2.20.0, `tools/list` | the eight tools |
 
@@ -64,6 +64,7 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 | Rate limits on the live site | PASS: with one address blocked, another got every answer, and a forged `X-Forwarded-For` didn't get round the limit |
 | Live site after the menu update (`20bcba0`) | PASS: all 120 menus opened in a browser with 0 problems, 15 of 15 MCP tasks, and no failed health checks during the switch. A token, an order and a cart made before the deployment still worked after it. Genie's chat wasn't used, to save the model's quota |
 | Live site after the MCP and recovery update (`edcb180`) | PASS, without using Gemini:<br>an order placed in Genie's chat moved by itself from Placed to Delivered in five minutes, and survived a page reload;<br>two signed-in accounts shared a group cart;<br>a confirmation left for its full ten minutes was refused;<br>a token, an order, a cart and an unused confirmation made before a deployment all worked after it;<br>all 120 menus opened with 0 problems |
+| Live site after the security update (`5f249a1`) | PASS, without using Gemini: 51 of 51 MCP tasks, MCP Inspector, security headers, an order placed in Genie's chat, live tracking, cancelling and logging out. Later commits only change tests and documents |
 | Database cut off from a running server (locally) | PASS: health answered 503, then 200 again once it was back, with no restart and the cart intact. A server started with no database waited for it |
 | Production container | PASS | Built from nothing and started on an empty database: 15 of 15 MCP tasks, 13 of 13 browser tests, and it survives a restart |
 
