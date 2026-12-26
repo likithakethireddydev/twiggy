@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { z } from "zod";
 import { addToCart, clearCart, loadCart, MAX_QUANTITY } from "../commerce/cart.js";
@@ -10,9 +11,10 @@ import { getProfile, saveProfile } from "../commerce/profile.js";
 import { getShowcase, getSuggestions } from "../commerce/suggestions.js";
 import { config } from "../config.js";
 import { pool, rows, transaction } from "../db/pool.js";
-import { TwiggyError } from "../errors.js";
+import { asRefusal, TwiggyError } from "../errors.js";
+import { log, reason } from "../log.js";
 import { chat } from "../genie/agent.js";
-import { getModel, modelName } from "../genie/model.js";
+import { getModel, modelName, modelResting } from "../genie/model.js";
 import { handleMcp } from "../mcp/route.js";
 import { createEvalUser, createMcpToken, createSession, logIn, SESSION_SECONDS, signUp, verifyToken } from "./auth.js";
 import { rateLimit } from "./rate-limit.js";
@@ -52,9 +54,24 @@ export function createApp() {
   app.disable("x-powered-by");
   app.set("trust proxy", config.trustProxy);
   app.use((_req, res, next) => { res.set({ "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin", "Cache-Control": "no-store" }); next(); });
+  // One line per request. A group link's address is a secret, so it's cut, and query strings are left out.
+  app.use((req, res, next) => {
+    const started = performance.now(), id = randomUUID().slice(0, 8), path = req.path.replace(/^(\/api\/group\/).+?(\/|$)/, "$1…$2");
+    res.locals.id = id; res.set("X-Request-Id", id);
+    res.on("close", () => {
+      if (path === "/api/health" && res.statusCode < 400) return;
+      const call = path === "/mcp" ? (req.body as { method?: unknown; params?: { name?: unknown } } | undefined) : undefined;
+      log("info", "request", { id, method: req.method, path, status: res.statusCode, ms: Math.round(performance.now() - started), ...(typeof call?.method === "string" && { rpc: call.method.slice(0, 40) }), ...(typeof call?.params?.name === "string" && { tool: call.params.name.slice(0, 40) }) });
+    });
+    next();
+  });
   app.use(express.json({ limit: "200kb" }));
 
-  app.get("/api/health", route(async () => { await pool.query("select 1"); return { ok: true, genie: getModel() ? modelName() : "rules" }; }));
+  app.get("/api/health", route(async (_req, res) => {
+    const about = { genie: getModel() ? modelName() : "rules", answering: getModel() && !modelResting() ? "model" : "rules", commit: config.commit, uptime_s: Math.round(process.uptime()) };
+    try { await pool.query("select 1"); } catch (error) { log("error", "database_down", reason(error)); res.status(503); return { ok: false, database: "down", ...about }; }
+    return { ok: true, database: "up", ...about };
+  }));
 
   /* ---------- MCP ---------- */
   app.all("/mcp", rateLimit(600, "credential"), route(async (req, res) => { await handleMcp(req, res); }));
@@ -140,20 +157,27 @@ export function createApp() {
     let write: ReturnType<typeof openStream> | undefined;
     try { await chat(userId, body, (event) => { (write ??= openStream(req, res))(event); }); } catch (error) {
       if (!write) throw error;
-      console.error("[genie]", error);
+      if (!(error instanceof TwiggyError)) log("error", "genie_failed", { id: res.locals.id, ...reason(error) });
       write({ type: "error", message: error instanceof TwiggyError ? error.message : "Something went wrong, and nothing was ordered. Try again." });
     }
     res.end();
   }));
 
   app.use((_req, _res, next) => next(new TwiggyError("NOT_FOUND", "There's nothing at this address")));
-  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  app.use((error: unknown, req: Request, res: Response, _next: NextFunction) => {
     if (res.headersSent) return void res.end();
-    if (error instanceof TwiggyError) return void res.status(error.status).json(error);
+    if (req.path === "/mcp") { // an MCP client reads JSON-RPC errors, not ours
+      const refusal = asRefusal(error), status = refusal?.status ?? (error as { status?: number }).status ?? 500;
+      if (status >= 500) log("error", "mcp_failed", { id: res.locals.id, ...reason(error) });
+      const [code, message] = refusal ? [-32000, refusal.message] : status === 413 ? [-32600, "That request is too large"] : status < 500 ? [-32700, "That request isn't valid JSON"] : [-32603, "Something went wrong on Twiggy's side"];
+      return void res.status(status).json({ jsonrpc: "2.0", error: { code, message }, id: null });
+    }
+    const refusal = asRefusal(error);
+    if (refusal) return void res.status(refusal.status).json(refusal);
     if (error instanceof z.ZodError) return void res.status(400).json({ error: { code: "INVALID_INPUT", message: error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; ") } });
     const status = (error as { status?: number }).status;
     if (status && status < 500) return void res.status(status).json({ error: { code: "INVALID_INPUT", message: "That request couldn't be read" } });
-    console.error("[http]", error);
+    log("error", "http_failed", { id: res.locals.id, ...reason(error) });
     res.status(500).json({ error: { code: "INTERNAL", message: "Something went wrong on Twiggy's side" } });
   });
   return app;

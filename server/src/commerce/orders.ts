@@ -2,6 +2,7 @@ import { randomBytes, randomInt } from "node:crypto";
 import { config } from "../config.js";
 import { one, pool, rows, transaction, type Db } from "../db/pool.js";
 import { TwiggyError } from "../errors.js";
+import { log, reason } from "../log.js";
 import { addToCart, loadCart, type Cart, type LoadedCart } from "./cart.js";
 import { isOpen } from "./catalog.js";
 import { tighten, type Diet, type DietaryNeeds } from "./guardrails.js";
@@ -198,7 +199,7 @@ export function startSimulator() {
   const timer = setInterval(async () => {
     if (busy) return;
     busy = true;
-    try { await advanceDueOrders(pool); } catch (error) { console.error("[simulator]", (error as Error).message); } finally { busy = false; }
+    try { await advanceDueOrders(pool); } catch (error) { log("error", "simulator_failed", reason(error)); } finally { busy = false; }
   }, 1000);
   timer.unref();
   return () => clearInterval(timer);

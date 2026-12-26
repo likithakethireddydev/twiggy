@@ -2,6 +2,7 @@ import type { ModelMessage } from "ai";
 import { getProfile } from "../commerce/profile.js";
 import { one, pool, rows } from "../db/pool.js";
 import { TwiggyError } from "../errors.js";
+import { log } from "../log.js";
 import { consent, extractConstraints, isHinglish, mergeConstraints } from "./nlu.js";
 import { romanise } from "./devanagari.js";
 import { getModel, modelName, modelResting, noteFailure, runModel } from "./model.js";
@@ -48,6 +49,8 @@ export async function chat(userId: string, input: ChatInput, emit: (e: GenieEven
     const { constraints, rest } = extractConstraints(heard);
     const newConstraints = constraints.allergens.length > 0 || Boolean(constraints.diet) || constraints.max_total !== undefined || constraints.max_eta !== undefined;
     state.constraints = mergeConstraints(state.constraints, constraints);
+    // "The first one" must not mean a dish this allergy has just ruled out.
+    if (constraints.allergens.length) state.shown = state.shown.filter((s) => !s.dish.allergens.some((a) => state.constraints.allergens.includes(a)));
     const turn: Turn = { box, state, profile, say, newConstraints };
     const answer = input.dish_id ? null : consent(heard);
 
@@ -88,6 +91,7 @@ export async function chat(userId: string, input: ChatInput, emit: (e: GenieEven
 }
 
 const UNAVAILABLE = "The AI model is unavailable, so Genie's built-in rules answered this one.";
+const USED_UP = "Today's free AI limit is used up, so Genie's built-in rules are answering. Ordering still works.";
 const usesModel = (input: ChatInput) => input.engine !== "rules" && getModel() !== null && !modelResting();
 async function hasCart(userId: string) { return Boolean(await one(pool, "select 1 from cart_items where user_id = $1 limit 1", [userId])); }
 
@@ -95,7 +99,7 @@ async function plan(turn: Turn, input: ChatInput, message: string, rest: string,
   const model = input.engine === "rules" ? null : getModel();
   const { box, state, say } = turn;
   if (!model) { send({ type: "engine", engine: "rules" }); return runRules(turn, rest); }
-  if (modelResting()) { send({ type: "engine", engine: "rules", note: UNAVAILABLE }); return runRules(turn, rest); }
+  if (modelResting()) { send({ type: "engine", engine: "rules", note: USED_UP }); return runRules(turn, rest); }
   send({ type: "engine", engine: "model", model: modelName() });
   let spoke = false;
   state.offer = null; state.asked = null;
@@ -112,8 +116,8 @@ async function plan(turn: Turn, input: ChatInput, message: string, rest: string,
     } else if (!spoke) say(box.previewed ? "Here's the preview. Reply yes to place the order." : "Here's what I found. Which one would you like?");
   } catch (error) {
     noteFailure(error);
-    console.warn("[genie] model failed:", (error as Error).message);
-    send({ type: "engine", engine: "rules", note: UNAVAILABLE });
+    log("warn", "model_failed", { error: (error as Error).message.slice(0, 300), resting: modelResting() });
+    send({ type: "engine", engine: "rules", note: modelResting() ? USED_UP : UNAVAILABLE });
     if (box.cartChanged) { // don't apply the same edit twice
       if (!box.previewed && box.cart?.items.length) await box.call("preview_order");
       return say(box.previewed ? "I've updated your cart. Reply yes to place the order." : "I've updated your cart, but I couldn't finish. Check it before you order.");

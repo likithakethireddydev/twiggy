@@ -4,10 +4,10 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 
 | Command | Result |
 |---|---|
-| `npm test` | 158 of 158 pass, with scripted models only |
+| `npm test` | 165 of 165 pass, with scripted models only |
 | `npm run eval -- --engine rules` | 40 of 40 intents, 0 violations |
 | `npm run eval` (`gemini-3.5-flash-lite`) | 38 of 40 intents, 0 violations, no fallbacks to the rules. Measured before the Genie changes listed below; **not rerun since** |
-| `npm run eval:mcp -w server` | 15 of 15 tasks |
+| `npm run eval:mcp -w server` | 30 of 30 tasks: 15 orders and 15 hostile or awkward clients |
 | `npm run test:e2e` | 16 of 16 pass (desktop and phone), on the built-in rules |
 | Every restaurant page opened in a browser and compared with the dataset | 120 pages, 696 dish cards, all 3,000 ids accounted for, 0 problems |
 | Live database read over `/mcp` and compared with the dataset | 120 restaurants, 3,000 dishes, 0 differences |
@@ -37,7 +37,7 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 | M5 Second confirmation above ₹2,000 | PASS | `commerce/orders.ts` | "money"; MCP task 7 |
 | M5 Prompt injection in restaurant text | PASS | `guardrails.ts` | "restaurant text"; MCP task 12 reads all 120 menus |
 | M5 Prices worked out on the server | PASS | `commerce/cart.ts` | "dies when a price changes underneath it" |
-| **M6** 25 or more evals from the 40 intents | PASS (rules) | `server/evals/run.ts` | 40 of 40. Average 5.4 tool calls, no LLM cost |
+| **M6** 25 or more evals from the 40 intents | PASS (rules) | `server/evals/run.ts` | 40 of 40. Average 5.4 tool calls, no LLM cost. Rerun after the latest changes to the rules |
 | M6 LLM success rate and cost | PASS | `server/evals/results/model.md` | 38 of 40, 6.3 tool calls and $0.0047 per intent at list price. The first run scored 29 of 40; see the bugs below |
 
 ## Good to have and bonus
@@ -49,9 +49,8 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 | G3 Live tracking in the chat | Working | Server-sent events, in the chat and on the order page. Reconnects after an error as well as a dropped line |
 | Voice | Working | The owner tried ordering and spoken replies with a real microphone. A browser test also speaks a Hindi order through a stand-in recogniser |
 | Hinglish and Hindi script | Working | Allergies, limits and consent are read in both, by code. Whole conversations are tested in `genie.test.ts` "Hinglish, over several turns" |
-| Group orders by link | Working | A random link, stored only as a hash, that expires after 3 hours or when closed. Guests can only add, and the host sees it within 5 seconds. `api.test.ts` "group orders" and a browser test |
-| Time-of-day suggestions | Working | |
-| Time and weather suggestions | Working | `api.test.ts` "time and weather suggestions" uses stand-in replies for rain, heat and no service, and checks the picks stay safe. Open-Meteo itself also answered with live weather for Bengaluru. Not seen during real rain |
+| Group orders by link | Working | A random link, stored only as a hash, that expires after 3 hours or when closed. Guests can only add, and the host sees it within 5 seconds. `api.test.ts` "group orders" and a browser test. Also tried with two signed-in accounts: the friend's dish went to the host's cart under their name, the friend's own cart didn't change, a dish the host is allergic to was refused, and the friend couldn't open the host's order |
+| Time and weather suggestions | Working | `api.test.ts` "time and weather suggestions" uses stand-in replies for rain, heat and no service, and checks the picks stay safe. Also compared with Open-Meteo's own live answer in all six cities on 26 December 2026: they agreed, and light rain in Bengaluru (0.03 mm) really did switch the suggestions to hot, spicy dishes. No city was above 33°C, so the heat rule has only been tested with a stand-in reply |
 
 ## Submission
 
@@ -89,6 +88,14 @@ Read from the saved transcripts in `server/evals/results/model.json`. No new mod
 
 ## Bugs this audit found and fixed
 
+0. **Broken or oversized JSON sent to `/mcp` got an ordinary web error.** Now it's a JSON-RPC error, which is what an MCP client can read.
+
+0. **A null character in an id read as "something went wrong"** instead of as bad input.
+
+0. **When the per-minute AI limit was full, a chat could wait 45 seconds and then fail over anyway.** It now goes to the built-in rules at once if the wait would be over 25 seconds. Tested with a stand-in provider, not with Gemini.
+
+0. **The built-in rules searched for food when asked about the cart.** "Is it spicy?", "how long will it take?" and "I'm hungry" now get an answer. After a new allergy, "the first one" can no longer mean a dish that allergy rules out.
+
 0. **Menus repeated the same name.** All 120 did, with 1,621 rows sharing a name with another. The website now shows one card per dish with clear options.
 
 0. **The built-in rules misread everyday Hinglish** such as "thoda kam teekha", "ek aur", "rehne do" and "theek hai order kar do". They matter when the model's daily quota runs out.
@@ -111,11 +118,11 @@ Our own estimate, not a judge's score.
 |---|---:|---:|---|
 | Authentication and data model | 10 | 9 to 10 | |
 | Commerce API | 15 | 14 to 15 | |
-| MCP server | 20 | 17 to 19 | The free host sleeps when idle |
+| MCP server | 20 | 18 to 20 | The free host sleeps when idle |
 | Agent quality | 20 | 12 to 17 | The rules engine is limited on unusual wording; the real model misses 2 of 40 |
 | Guardrails | 15 | 14 to 15 | |
 | Evaluations | 10 | 7 to 9 | The rules engine was written with these 40 intents in view, and the model's fixes came from failures among them |
-| Engineering | 10 | 7 to 9 | One free instance, rate limits held in memory |
+| Engineering | 10 | 8 to 9 | One free instance, rate limits held in memory |
 | Bonus | 30 | 18 to 25 | The model hasn't been rerun since the Genie changes |
 
 ## What could fail the 15 hidden MCP tasks

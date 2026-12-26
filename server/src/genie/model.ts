@@ -12,22 +12,27 @@ const DEFAULT_MODEL = { gemini: "gemini-3.5-flash-lite", groq: "openai/gpt-oss-1
 const BASE_URL = { groq: "https://api.groq.com/openai/v1", openrouter: "https://openrouter.ai/api/v1" };
 export const modelName = () => config.llm.model ?? DEFAULT_MODEL[config.llm.provider];
 
-const sent: number[] = [];
-let queue = Promise.resolve();
-/** Spreads requests out to stay inside the provider's per-minute limit. A burst goes straight through until the limit is reached. */
-const paced: typeof fetch = async (input, init) => {
-  const limit = config.llm.requestsPerMinute;
-  if (limit) {
-    const turn = queue.then(async () => {
-      while (sent.length && Date.now() - sent[0]! > 61_000) sent.shift();
-      if (sent.length >= limit) { await new Promise((r) => setTimeout(r, 61_000 - (Date.now() - sent[0]!))); sent.shift(); }
-      sent.push(Date.now());
-    });
-    queue = turn;
-    await turn;
-  }
-  return fetch(input, init);
-};
+/**
+ * Spreads requests out to stay inside the provider's per-minute limit. A burst goes straight through until the limit is
+ * reached, then each request books the next free slot. If that slot is too far off, it fails at once so the rules can answer.
+ */
+export function pacer(send: typeof fetch, limits: () => { perMinute: number; maxWaitMs: number }): typeof fetch {
+  const slots: number[] = [];
+  return async (input, init) => {
+    const { perMinute, maxWaitMs } = limits();
+    if (perMinute) {
+      const now = Date.now();
+      while (slots.length && now - slots[0]! > 61_000) slots.shift();
+      const at = slots.length < perMinute ? now : Math.max(now, slots[slots.length - perMinute]! + 61_000);
+      if (at - now > maxWaitMs) throw new Error(`The per-minute limit is used up for another ${Math.ceil((at - now) / 1000)} seconds`);
+      slots.push(at);
+      if (at > now) await new Promise((r) => setTimeout(r, at - now));
+      init?.signal?.throwIfAborted(); // the chat has given up on this one
+    }
+    return send(input, init);
+  };
+}
+const paced = pacer((input, init) => fetch(input, init), () => ({ perMinute: config.llm.requestsPerMinute, maxWaitMs: config.llm.maxWaitMs }));
 
 let override: LanguageModel | null = null;
 /** Tests use this to script a model, including a malicious one. */

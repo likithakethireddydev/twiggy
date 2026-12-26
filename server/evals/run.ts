@@ -11,7 +11,7 @@ import type { AddressInfo } from "node:net";
 
 const arg = (name: string) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : undefined; };
 if (arg("engine") === "rules") for (const k of ["LLM_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY"]) delete process.env[k];
-process.env.RATE_LIMIT = "off"; process.env.LLM_TIMEOUT_MS ??= "240000"; process.env.LLM_RETRIES ??= "4";
+process.env.RATE_LIMIT = "off"; process.env.LLM_TIMEOUT_MS ??= "240000"; process.env.LLM_RETRIES ??= "4"; process.env.LLM_MAX_WAIT_MS ??= "180000";
 const { config } = await import("../src/config.js");
 const { migrate } = await import("../src/db/migrate.js");
 const { seed } = await import("../src/db/seed.js");

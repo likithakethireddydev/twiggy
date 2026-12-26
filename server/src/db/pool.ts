@@ -1,5 +1,6 @@
 import pg from "pg";
 import { config } from "../config.js";
+import { log } from "../log.js";
 
 pg.types.setTypeParser(pg.types.builtins.NUMERIC, Number);
 pg.types.setTypeParser(pg.types.builtins.INT8, Number);
@@ -7,9 +8,11 @@ pg.types.setTypeParser(pg.types.builtins.INT8, Number);
 export const pool = new pg.Pool({
   connectionString: config.databaseUrl,
   max: 10,
+  connectionTimeoutMillis: 10_000, // an unreachable database gives an error, not a request that hangs
+  keepAlive: true,
   ssl: config.databaseSsl,
 });
-pool.on("error", (error) => console.error("[db] idle connection error:", error.message));
+pool.on("error", (error) => log("warn", "db_connection_lost", { error: error.message }));
 
 export type Db = Pick<pg.PoolClient, "query">;
 
@@ -27,7 +30,7 @@ export async function transaction<T>(work: (db: Db) => Promise<T>): Promise<T> {
     await client.query("commit");
     return result;
   } catch (error) {
-    await client.query("rollback");
+    await client.query("rollback").catch(() => {}); // on a lost connection this fails too, and would hide the real error
     throw error;
   } finally {
     client.release();

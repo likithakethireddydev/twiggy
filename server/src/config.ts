@@ -19,6 +19,8 @@ const int = (name: string, fallback: number) => {
 export const config = {
   production,
   port: int("PORT", 4000),
+  /** Which commit is running. Render sets this. */
+  commit: env.RENDER_GIT_COMMIT?.slice(0, 7) ?? null,
   databaseUrl: env.DATABASE_URL ?? "postgres://postgres@localhost:5433/twiggy",
   /** "true" verifies the certificate (add DATABASE_CA for a private authority such as Supabase's). "no-verify" only encrypts. */
   databaseSsl: env.DATABASE_SSL === "true" ? { rejectUnauthorized: true, ...(env.DATABASE_CA && { ca: env.DATABASE_CA.replaceAll("\\n", "\n") }) }
@@ -44,6 +46,8 @@ export const config = {
     baseUrl: env.LLM_BASE_URL,
     /** Most requests we send the provider in any minute; more wait their turn. Free tiers cut you off beyond theirs. 0 = no limit. */
     requestsPerMinute: int("LLM_RPM", 10),
+    /** The longest a request may wait for a free slot. Beyond this the built-in rules answer now, instead of a model that would time out. */
+    maxWaitMs: int("LLM_MAX_WAIT_MS", 25_000),
     timeoutMs: int("LLM_TIMEOUT_MS", 45_000),
     retries: int("LLM_RETRIES", 1),
     /** USD per million tokens, used only for the cost estimate. Look these up for your model. */

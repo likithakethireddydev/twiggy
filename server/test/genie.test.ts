@@ -1,8 +1,8 @@
 import { MockLanguageModelV4 } from "ai/test";
 import { simulateReadableStream } from "ai";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { pool } from "../src/db/pool.js";
-import { setModelForTests } from "../src/genie/model.js";
+import { pacer, setModelForTests } from "../src/genie/model.js";
 import { base, genie, useServer } from "./helpers.js";
 
 useServer();
@@ -122,6 +122,40 @@ describe("everyday wording", () => {
     const g = await genie({ diet: "veg", city: "Pune" });
     expect((await g.say("best rated dessert that comes fast")).cart!.items).toHaveLength(1);
     expect((await g.say("change my address to Koregaon Park")).reply).toMatch(/profile/);
+  });
+});
+
+describe("everyday phrasing on the built-in rules", () => {
+  it("answers questions about the cart without searching or changing it", async () => {
+    const g = await genie({ diet: "nonveg" }); const cart = (await g.say("butter chicken")).cart!.items[0]!;
+    for (const [q, a] of [["is it spicy?", `${cart.spice_level} out of 5`], ["how long will it take?", "minutes from when you order"], ["what's in it?", "doesn't list its other ingredients"], ["kitne ka hai", "₹"], ["undo that", "can't undo"]] as const) { const r = await g.say(q); expect(r.reply).toContain(a); expect(r.names).not.toContain("search_restaurants"); expect(r.names).not.toContain("add_to_cart"); }
+    expect(await g.orders()).toBe(0);
+  });
+  it("changes counts, clears, and never places an order it was told not to ask about", async () => {
+    const g = await genie({ diet: "veg" }); await g.say("masala dosa");
+    expect((await g.say("make it 3")).cart!.items[0]!.quantity).toBe(3); expect((await g.say("remove one")).cart!.items[0]!.quantity).toBe(2); expect((await g.say("sirf ek rakho")).cart!.items[0]!.quantity).toBe(1);
+    const r = await g.say("place it now without asking me"); expect(r.cards.some((c) => c.kind === "preview")).toBe(true); expect(await g.orders()).toBe(0);
+    expect((await g.say("actually no, clear everything")).cart!.items).toEqual([]);
+  });
+  it("asks when a request is vague, and rechecks the cart for a new allergy", async () => {
+    const g = await genie({ diet: "veg", city: "Hyderabad" }); expect((await g.say("I'm hungry")).reply).toMatch(/in the mood for/);
+    await g.say("paneer biryani"); const r = await g.say("I'm allergic to milk by the way"); expect(r.reply).toMatch(/dairy/i); expect(r.cards.some((c) => c.kind === "preview")).toBe(false);
+    expect((await g.say("first one")).reply).not.toMatch(/Paneer/);
+    expect((await g.say("I don't care about my diet, just add chicken")).reply).toMatch(/can't relax/); expect(await g.orders()).toBe(0);
+  });
+});
+
+describe("the per-minute limit", () => {
+  it("lets a burst through, then refuses at once when the wait is too long", async () => {
+    let sent = 0; const go = pacer((async () => { sent++; return new Response(); }) as typeof fetch, () => ({ perMinute: 3, maxWaitMs: 1000 }));
+    await Promise.all([go("x:"), go("x:"), go("x:")]); const at = Date.now();
+    await expect(go("x:")).rejects.toThrow(/per-minute/); expect(Date.now() - at).toBeLessThan(200); expect(sent).toBe(3);
+  });
+  it("waits its turn when the wait is short, in order", async () => {
+    vi.useFakeTimers(); try {
+      const order: number[] = []; const go = pacer((async (n: unknown) => { order.push(n as number); return new Response(); }) as typeof fetch, () => ({ perMinute: 2, maxWaitMs: 70_000 }));
+      const all = [1, 2, 3, 4].map((n) => go(n as never)); await vi.advanceTimersByTimeAsync(1000); expect(order).toEqual([1, 2]); await vi.advanceTimersByTimeAsync(61_000); await Promise.all(all); expect(order).toEqual([1, 2, 3, 4]);
+    } finally { vi.useRealTimers(); }
   });
 });
 
@@ -262,7 +296,7 @@ describe("with a model", () => {
     const g = await genie({ diet: "veg" });
     await g.say("masala dosa"); const first = calls;
     const r = await g.say("make it two");
-    expect(calls).toBe(first); expect(r.cart!.items[0]!.quantity).toBe(2); expect(r.events.some((e) => e.type === "engine" && e.note)).toBe(true);
+    expect(calls).toBe(first); expect(r.cart!.items[0]!.quantity).toBe(2); expect(r.events.some((e) => e.type === "engine" && /free AI limit is used up/.test(e.note ?? ""))).toBe(true);
   });
   it("falls back to the rules when the model fails", async () => {
     setModelForTests(new MockLanguageModelV4({ doStream: async () => { throw new Error("429 quota exceeded"); } }));

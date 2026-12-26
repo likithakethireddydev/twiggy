@@ -5,7 +5,7 @@ The website uses this. Sign-up and login set an HTTP-only session cookie, and ev
 | Method and path | Does |
 | --- | --- |
 | `POST /api/eval/token` | Creates a test user and returns an MCP token. Off when `EVAL_TOKEN_ENABLED=false` |
-| `GET /api/health` | Checks the database, and says which engine Genie is using |
+| `GET /api/health` | Checks the database (`503` if it's down). `genie` is the model that is set up, `answering` is `rules` while its daily quota is used up, and `commit` is the version running |
 | `POST /api/auth/signup`, `/login`, `/logout` | `{name, email, password}` or `{email, password}` |
 | `GET`, `PUT /api/me` | Profile: `diet`, `allergens`, `city`, `address_line`, `lat`, `lng`, `budget` |
 | `GET /api/options` | Cities, diets and labelled allergens |

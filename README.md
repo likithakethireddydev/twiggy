@@ -65,9 +65,9 @@ People get their own key on the website, under **Profile > Connect an assistant*
 | Claude Desktop | Add to `claude_desktop_config.json`: `{"mcpServers":{"twiggy":{"command":"npx","args":["-y","mcp-remote","https://twiggy-72vi.onrender.com/mcp","--header","Authorization:${AUTH}"],"env":{"AUTH":"Bearer TOKEN"}}}}` |
 | MCP Inspector | `npx @modelcontextprotocol/inspector --cli https://twiggy-72vi.onrender.com/mcp --transport http --header "Authorization: Bearer TOKEN" --method tools/list` |
 
-Checked with MCP Inspector 2.20.0 on a local server: listed the tools, was refused a peanut dish, and placed an order. The other three setups are standard but I haven't tested them. Tool reference: [docs/MCP.md](docs/MCP.md).
+Checked with MCP Inspector 2.21.0 on the live site: all eight tools, a refused peanut dish, a refused made-up confirmation, and an order placed and cancelled. The other three setups are standard but I haven't tested them. Tool reference: [docs/MCP.md](docs/MCP.md).
 
-After a deployment, `gh workflow run live.yml` runs the fifteen MCP tasks against the live address from GitHub's machines.
+After a deployment, `gh workflow run live.yml` wakes the site and runs the thirty MCP tasks against the live address from GitHub's machines.
 
 ## Evals
 
@@ -103,8 +103,8 @@ The two columns are never mixed: an intent where the model was unavailable and t
 ## Tests
 
 ```sh
-npm test                          # 158 unit, integration and adversarial tests
-npm run eval:mcp -w server       # 15 ordering tasks against a running server, as an outside MCP client
+npm test                          # 165 unit, integration and adversarial tests
+npm run eval:mcp -w server       # 30 tasks against a running server: 15 orders, 15 hostile clients
 npx playwright install chromium && npm run test:e2e     # 16 browser tests, against a running app
 ```
 
@@ -121,7 +121,14 @@ Website, API and `/mcp` run in one container ([Dockerfile](Dockerfile)) on one a
 3. Paste your model key when it asks for `LLM_API_KEY`, and apply. The first build takes several minutes. Tables and data are created on the first start.
 4. Open `https://YOUR-APP.onrender.com/api/health`. `"genie":"rules"` means the key is missing.
 
-Two limits of the free plan: the app sleeps after 15 idle minutes and takes about a minute to wake, and the free database is deleted 30 days after you create it.
+### Keeping it running on the free plan
+
+- **It sleeps after 15 idle minutes** and takes about a minute to wake. Before a demo, open the site or run `gh workflow run live.yml`, which wakes it and then checks it. Nothing is lost while it sleeps: orders catch up from the clock.
+- **The free database is deleted 30 days after it was made** (this one: about 25 January 2027). To replace it, make a new Postgres database anywhere, set `DATABASE_URL` on the web service to its address, and deploy. The server creates its tables and loads all 3,000 dishes by itself on an empty database; CI does this on every push. Accounts and orders are not carried over unless you copy them first with `pg_dump`.
+- **If the database is unreachable**, the server waits up to a minute at startup, answers `503` on `/api/health` while it's down, and reconnects by itself.
+- **The free Gemini quota** covers roughly 90 chat orders a day. After that, or when the per-minute limit would mean a wait of more than 25 seconds (`LLM_MAX_WAIT_MS`), the built-in rules answer and the chat says so. MCP never uses the model.
+- **To see what's deployed**, compare `commit` in `/api/health` with the latest commit on GitHub.
+- **Logs** are one JSON object per line. Every response has an `X-Request-Id` that matches its line. Tokens, messages, addresses and group links are never logged.
 
 **Anywhere else that runs a container:** set `DATABASE_URL`, `JWT_SECRET`, `WEB_ORIGIN` (the public address) and `PORT` (not 4000), and build the Dockerfile. `TRUST_PROXY` is the number of proxies in front, counting the website itself. Locally, `docker compose up --build` runs the same container.
 

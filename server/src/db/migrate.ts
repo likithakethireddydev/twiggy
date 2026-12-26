@@ -1,5 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { log } from "../log.js";
 import { one, pool, transaction } from "./pool.js";
 
 const directory = new URL("../../migrations/", import.meta.url);
@@ -14,7 +15,7 @@ export async function migrate() {
       if (await one(db, "select 1 from schema_migrations where name = $1", [name])) continue;
       await db.query(await readFile(new URL(name, directory), "utf8"));
       await db.query("insert into schema_migrations (name) values ($1)", [name]);
-      console.log(`[migrate] applied ${name}`);
+      log("info", "migrated", { name });
     }
   });
 }

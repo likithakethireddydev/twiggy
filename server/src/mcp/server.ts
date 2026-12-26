@@ -7,7 +7,8 @@ import { DIETS, tighten } from "../commerce/guardrails.js";
 import { cancelOrder, getOrder, placeOrder, previewOrder } from "../commerce/orders.js";
 import { getProfile, type Profile } from "../commerce/profile.js";
 import { pool, transaction } from "../db/pool.js";
-import { TwiggyError } from "../errors.js";
+import { asRefusal } from "../errors.js";
+import { log, reason } from "../log.js";
 
 /* ---------- output shapes ---------- */
 const dish = {
@@ -57,8 +58,9 @@ const ok = (value: object): CallToolResult => ({ content: [{ type: "text", text:
 
 async function guarded(work: () => Promise<object>): Promise<CallToolResult> {
   try { return ok(await work()); } catch (error) {
-    if (error instanceof TwiggyError) return { isError: true, content: [{ type: "text", text: JSON.stringify(error) }] };
-    console.error("[mcp]", error);
+    const refusal = asRefusal(error);
+    if (refusal) return { isError: true, content: [{ type: "text", text: JSON.stringify(refusal) }] };
+    log("error", "mcp_tool_failed", reason(error));
     return { isError: true, content: [{ type: "text", text: JSON.stringify({ error: { code: "INTERNAL", message: "Something went wrong on Twiggy's side. Nothing was ordered." } }) }] };
   }
 }

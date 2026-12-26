@@ -17,7 +17,7 @@ const STOP = new Set(("a an the i me my we us our you your it its is am are be d
   + "suggest recommend whatever they them please pls some any something anything somthing nice good tasty yummy best top for with without and or of in on at to from near nearby around hungry food meal lunch dinner "
   + "breakfast snack snacks tonight today now office home people person family friend friends team dish dishes item items restaurant restaurants place places option options eat delivery deliver delivered arrives arrive arriving "
   + "that this which what how about just also too add more really very bit little not no non nonveg veg vegetarian under over one make let lets surprise kuch chahiye chahie mujhe mujhko khana khaana khane ka ki ke ko hai hain bhai yaar "
-  + "mangao manga mangwa mangwao dikhao dikha do de dedo kar karo aur bhi wala wali acha accha achha se mein me andar hi hello hey genie ok okay so plate plates rs rupees free friendly take mera meri bhook lagi hoon hun ho raha rahi thoda jaldi then there else comes come came sounds actually anyway total got go want wants something's think feel feeling craving maybe perhaps else anything's reach reaches khilao khila pilao isse isko usko ise iska iski hata hatao rehne theek thik haan cancel bhej bhejo bhejna lao laao batao chalega mangwana mangana chaiye karna dena dijiye kijiye zara abhi mast badhiya").split(" "));
+  + "mangao manga mangwa mangwao dikhao dikha do de dedo kar karo aur bhi wala wali acha accha achha se mein me andar hi hello hey genie ok okay so plate plates rs rupees free friendly take mera meri bhook lagi hoon hun ho raha rahi thoda jaldi then there else comes come came sounds actually anyway total got go want wants something's think feel feeling craving maybe perhaps else anything's reach reaches khilao khila pilao isse isko usko ise iska iski hata hatao rehne theek thik haan cancel bhej bhejo bhejna lao laao batao chalega mangwana mangana chaiye karna dena dijiye kijiye zara abhi mast badhiya m ll ve re d s t don by way btw now without asking yes haan").split(" "));
 
 const has = (text: string, re: RegExp) => re.test(text);
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
@@ -52,6 +52,13 @@ export async function runRules(turn: Turn, rest: string): Promise<void> {
       if (!cart.items.length) return say("Your cart is empty. What would you like?", "Cart khali hai. Kya mangwana hai?");
       return say(`You have ${cart.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")} from ${cart.restaurant!.name}, ${rupees(cart.total)} in all.`, `Cart mein ${cart.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")} hai, ${cart.restaurant!.name} se. Total ${rupees(cart.total)}.`);
     case "stop": return say(cart.items.length ? "Okay, I won't order. Your cart is still here if you want to change something." : "Okay. Tell me when you're hungry.", cart.items.length ? "Theek hai, order nahi karunga. Cart waisa hi hai, kuch badalna ho toh batao." : "Theek hai. Jab bhook lage tab batao.");
+    case "undo": return say(`I can't undo a change, but nothing has been ordered. ${cart.items.length ? `Your cart has ${cart.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")}. ` : "Your cart is empty. "}Tell me what to put back.`);
+    case "about": { // answered from the cart, which comes from the menu. Nothing here is guessed.
+      const all = (f: (i: Line) => string) => cart.items.map(f).join(" ");
+      if (intent.topic === "time") return say(`About ${cart.eta_minutes} minutes from when you order.`, `Order karne ke baad lagbhag ${cart.eta_minutes} minute.`);
+      if (intent.topic === "spice") return say(all((i) => `${i.name} is ${i.spice_level} out of 5 for spice.`), all((i) => `${i.name} ka spice level 5 mein se ${i.spice_level} hai.`));
+      return say(`${all((i) => `${i.name} ${i.allergens.length ? `contains ${i.allergens.join(", ").replaceAll("_", " ")}` : "has no allergens listed"}.`)} The menu doesn't list its other ingredients.`);
+    }
     case "less": {
       const line = findLine(turn, "");
       if (typeof line === "string") return ask(turn, "Which dish should I take one off?", "Kaunsi dish kam karun?");
@@ -96,6 +103,8 @@ export async function runRules(turn: Turn, rest: string): Promise<void> {
     }
     case "swap": return swap(turn, intent);
     case "food":
+      // "I'm allergic to milk, by the way", said over a full cart: check the cart again. The preview refuses what no longer fits.
+      if (turn.newConstraints && !asked && cart.items.length && !tokens(intent.raw).some((w) => !STOP.has(w)) && !/\b(?:something|anything|order|get|want|find|show|food|kuch|khana)\b/.test(intent.raw)) return finish(turn, ["I'll keep that in mind.", "Theek hai, dhyan rakhunga."]);
       // "I'm allergic to peanuts", said over a list of dishes, narrows that list. It isn't an order.
       if (turn.newConstraints && asked && !/\b(?:something|anything|order|get|want|find|food|dinner|lunch|kuch|khana)\b/.test(intent.raw)) return food(turn, { ...intent, text: asked.text, raw: asked.text, quantity: asked.quantity, browse: true });
       return food(turn, { ...intent, quantity: intent.quantity > 1 ? intent.quantity : asked?.quantity ?? 1 });

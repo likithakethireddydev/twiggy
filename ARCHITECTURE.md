@@ -80,7 +80,7 @@ Tokens for the website and for MCP have different audiences, so one can't be use
 - **Model** (`model.ts`): a Vercel AI SDK loop of up to eight steps over the MCP tools.
 - **Rules** (`rules.ts`): intent parsing and fixed strategies over the same tools.
 
-If the model fails before changing the cart, the rules answer that turn. When the failure says the daily quota is gone, Genie stops asking the model for 15 minutes, so replies stay quick instead of failing first each time.
+If the model fails before changing the cart, the rules answer that turn. When the failure says the daily quota is gone, Genie stops asking the model for 15 minutes, so replies stay quick instead of failing first each time, and the chat says today's free AI limit is used up. Requests are paced to the per-minute limit: each one books the next free slot, and if that is more than 25 seconds away it goes to the rules at once instead of waiting for a timeout.
 
 Code applies the user's price and time limits to the model's searches. When a search comes back empty, code also tells the model whether the limit was the reason, and if every search was empty it offers the nearest safe dish itself.
 
@@ -112,6 +112,12 @@ The dataset loads unchanged, with its own ids. Descriptions are stored exactly a
 ## The simulator
 
 Each order stores when its next step is due. A one-second loop moves due orders on, and so does reading an order. Status is therefore a function of the clock: it survives restarts and catches up after a host sleeps. `SKIP LOCKED` lets several instances share the work. Live tracking is server-sent events that poll the database, so any instance can serve any order.
+
+## Running it
+
+The API and the website share one container, and if either stops, both do, so the host restarts them together. Startup applies missing migrations under a lock, loads the dataset if the tables are empty, and retries for a minute if the database isn't there yet. A lost connection is dropped from the pool and replaced. Nothing important lives in memory: tokens, carts, confirmations and orders are in Postgres, so a restart loses none of them. The exceptions are rate-limit counters and the note that the model's quota is used up.
+
+`/api/health` runs a query, so it fails when the database does. Logs are JSON lines with a request id, the route, the status and, for MCP, the tool name.
 
 ## The website
 

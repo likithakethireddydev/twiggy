@@ -17,6 +17,12 @@ Every tool has a typed input and output schema (`tools/list`). A refusal comes b
 
 To change a quantity, use `mode: "set"`. Quantity 0 removes the dish. To swap, pass the old dish as `replace_dish_id`.
 
+## Protocol errors
+
+These come back as JSON-RPC errors with an HTTP status: `400` broken JSON (`-32700`) or an unknown `mcp-protocol-version`, `401` bad token, `405` anything but POST, `406` an `Accept` without both JSON and event-stream, `413` over 200 KB, `415` not JSON, `429` more than 600 requests a minute, with `Retry-After`. The server speaks protocol versions 2024-10-07 to 2025-11-25.
+
+There is no `Origin` check: the token travels in a header that browsers never add by themselves, so another website can't borrow it.
+
 ## Confirming
 
 1. `preview_order` gives a `confirmation_id`, valid for ten minutes.
@@ -38,4 +44,5 @@ If the total is above ₹2,000 or the user's budget, step 3 answers `EXTRA_CONFI
 | `CONFIRMATION_INVALID`, `CONFIRMATION_EXPIRED`, `CONFIRMATION_USED`, `CART_CHANGED` | Preview again |
 | `EXTRA_CONFIRMATION_REQUIRED` | Ask the user a second time |
 | `NOT_CANCELLABLE` | Cooking has started, or it's already finished or cancelled |
+| `INVALID_INPUT` | The input has a character that can't be stored |
 | `NOT_FOUND` | No such dish, restaurant or order for this user |

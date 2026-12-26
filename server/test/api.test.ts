@@ -79,6 +79,22 @@ describe("orders over REST", () => {
   });
 });
 
+describe("running it", () => {
+  it("reports health, and says so when the database is down", async () => {
+    const up = await fetch(`${base}/api/health`); expect(await up.json()).toMatchObject({ ok: true, database: "up", answering: "rules" }); expect(up.headers.get("x-request-id")).toMatch(/^[0-9a-f]{8}$/);
+    const query = vi.spyOn(pool, "query").mockRejectedValueOnce(new Error("connect ECONNREFUSED") as never), quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const down = await fetch(`${base}/api/health`); expect(down.status).toBe(503); expect(await down.json()).toMatchObject({ ok: false, database: "down" });
+    query.mockRestore(); quiet.mockRestore();
+  });
+  it("recovers when every database connection is cut", async () => {
+    const quiet = vi.spyOn(console, "warn").mockImplementation(() => {}), noisy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await pool.query("select pg_terminate_backend(pid) from pg_stat_activity where datname = current_database() and pid <> pg_backend_pid()");
+    await new Promise((r) => setTimeout(r, 200));
+    expect((await fetch(`${base}/api/health`)).status).toBe(200); expect((await evalUser()).token).toBeTruthy();
+    quiet.mockRestore(); noisy.mockRestore();
+  });
+});
+
 describe("reorder suggestions", () => {
   it("remembers favourites, and drops one the profile no longer allows", async () => {
     const u = await evalUser({ diet: "nonveg" }), cookie = `twiggy_session=${await createSession(u.userId)}`;

@@ -10,6 +10,10 @@ const HTTP: Partial<Record<ErrorCode, number>> = {
   ALLERGEN_CONFLICT: 422, DIET_CONFLICT: 422, OVER_MAX_TOTAL: 422, OVER_MAX_ETA: 422,
 };
 
+/** Postgres can't store a null character. That is the caller's input, not our fault, so say so instead of "something went wrong". */
+export const asRefusal = (error: unknown) => (error instanceof TwiggyError ? error
+  : (error as { code?: unknown } | null)?.code === "22021" ? new TwiggyError("INVALID_INPUT", "That input has a character that isn't allowed") : null);
+
 /** An expected refusal. `details` is safe to show to the user and to a model. */
 export class TwiggyError extends Error {
   readonly code: ErrorCode;

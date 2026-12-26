@@ -5,14 +5,26 @@ import { one, pool } from "./db/pool.js";
 import { seed } from "./db/seed.js";
 import { getModel, modelName } from "./genie/model.js";
 import { createApp } from "./http/app.js";
+import { log, reason } from "./log.js";
 
-await migrate();
-if (!(await one<{ n: number }>(pool, "select count(*) n from dishes"))!.n) console.log("[seed]", await seed());
+// A database that is still waking up, or being replaced, is worth waiting for. After a minute, exit and let the host restart us.
+for (let attempt = 1; ; attempt++) {
+  try {
+    await migrate();
+    if (!(await one<{ n: number }>(pool, "select count(*) n from dishes"))!.n) log("info", "seeded", await seed());
+    break;
+  } catch (error) {
+    log(attempt < 12 ? "warn" : "error", "database_not_ready", { attempt, ...reason(error) });
+    if (attempt === 12) process.exit(1);
+    await new Promise((r) => setTimeout(r, 5000));
+  }
+}
 
 const stopSimulator = startSimulator();
 const server = createApp().listen(config.port, () => {
-  console.log(`[twiggy] API and MCP on port ${config.port}. Genie: ${getModel() ? modelName() : "built-in rules (no LLM key set)"}`);
+  log("info", "started", { port: config.port, genie: getModel() ? modelName() : "built-in rules (no LLM key set)", commit: config.commit, boot_ms: Math.round(performance.now()) });
 });
+process.on("unhandledRejection", (error) => { log("error", "unhandled_rejection", reason(error)); });
 for (const signal of ["SIGINT", "SIGTERM"] as const)
   process.once(signal, () => {
     stopSimulator();
