@@ -2,7 +2,7 @@ import { randomBytes, randomInt } from "node:crypto";
 import { config } from "../config.js";
 import { one, pool, rows, transaction, type Db } from "../db/pool.js";
 import { TwiggyError } from "../errors.js";
-import { log, reason } from "../log.js";
+import { audit, log, reason } from "../log.js";
 import { addToCart, loadCart, type Cart, type LoadedCart } from "./cart.js";
 import { isOpen } from "./catalog.js";
 import { tighten, type Diet, type DietaryNeeds } from "./guardrails.js";
@@ -121,8 +121,9 @@ export async function placeOrder(profile: Profile, input: { confirmation_id: str
     await db.query("update carts set version = version + 1, restaurant_id = null, updated_at = now() where user_id = $1", [profile.user_id]);
     await db.query("update group_links set closed_at = now() where user_id = $1 and closed_at is null", [profile.user_id]);
     return id;
-  });
-  if (outcome instanceof TwiggyError) throw outcome;
+  }).catch((error) => { if (error instanceof TwiggyError) audit("order_refused", { user: profile.user_id, code: error.code }, "warn"); throw error; });
+  if (outcome instanceof TwiggyError) { audit("order_needs_second_yes", { user: profile.user_id }); throw outcome; }
+  audit("order_placed", { user: profile.user_id, order: outcome });
   return getOrder(pool, profile.user_id, outcome);
 }
 
@@ -166,6 +167,7 @@ export async function cancelOrder(userId: string, orderId?: string): Promise<Ord
     throw new TwiggyError("NOT_CANCELLABLE", now.status === "CANCELLED" ? `Order ${now.id} is already cancelled`
       : `Order ${now.id} is ${now.status.toLowerCase().replaceAll("_", " ")}, so it can't be cancelled any more`, { status: now.status });
   }
+  audit("order_cancelled", { user: userId, order: current.id });
   return getOrder(pool, userId, current.id);
 }
 

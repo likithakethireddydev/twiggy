@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { leaveAsk } from "@/lib/genie";
 import { cn } from "@/lib/utils";
 import { SLIDES } from "@/lib/slides";
 import { Header } from "../shell";
@@ -77,7 +78,7 @@ export function Hero() {
               </motion.div>
             </AnimatePresence>
           </div>
-          <div className="pointer-events-auto mt-5 flex flex-wrap gap-2.5 lg:mt-8"><Button asChild size="lg"><Link href={`/genie?q=${encodeURIComponent(slide.ask)}`}>Order this</Link></Button><Button asChild size="lg" variant="outline" className="border-ivory/35"><Link href="/genie">Ask for something else</Link></Button></div>
+          <div className="pointer-events-auto mt-5 flex flex-wrap gap-2.5 lg:mt-8"><Button asChild size="lg"><Link href={`/genie?q=${encodeURIComponent(slide.ask)}`} onClick={() => leaveAsk(slide.ask)}>Order this</Link></Button><Button asChild size="lg" variant="outline" className="border-ivory/35"><Link href="/genie">Ask for something else</Link></Button></div>
           <div className="pointer-events-auto mt-7 flex items-center gap-3 lg:absolute lg:inset-x-8 lg:bottom-8 lg:mt-0">
             <Button variant="outline" size="icon" className="border-ivory/35" onClick={() => go(active - 1)} disabled={active === 0} aria-label="Previous dish"><ArrowLeft size={18} /></Button>
             <Button variant="outline" size="icon" className="border-ivory/35" onClick={() => go(active + 1)} disabled={active === LAST} aria-label="Next dish"><ArrowRight size={18} /></Button>

@@ -81,10 +81,11 @@ export async function getSuggestions(profile: Profile) {
     take(results);
     if (picks.length >= 4) break;
   }
-  if (!picks.length) { // some cities have none of these cuisines
-    reason = "Well rated near you";
-    const { results } = await searchRestaurants(pool, profile, { limit: 4, dishes_per_restaurant: 5 });
-    take(results);
+  // Some cities have none of these cuisines at this hour. Then anything that suits the weather, and after that anything good.
+  for (const f of [filters, {}]) {
+    if (picks.length) break;
+    if (!Object.keys(f).length) reason = "Well rated near you";
+    take((await searchRestaurants(pool, profile, { ...f, limit: 4, dishes_per_restaurant: 5 })).results);
   }
   return { reason, meal, weather, usuals, picks: picks.slice(0, 4) };
 }

@@ -74,10 +74,10 @@ async function areFoods(db: Db, words: string[]) {
 export async function searchRestaurants(db: Db, profile: Profile, input: SearchInput): Promise<SearchResult> {
   const needs = tighten(profile, { diet: input.diet ?? (input.veg_only ? "veg" : undefined), allergens: input.avoid_allergens });
   const restaurants = await rows<RestaurantRow>(db,
-    `select * from restaurants where city = $1 and ($2::text is null or cuisine ilike $2) and rating >= $3`,
+    `select * from restaurants where city = $1 and ($2::text is null or cuisine ilike $2) and rating >= $3::numeric`,
     [profile.city, input.cuisine?.trim() || null, input.min_rating ?? 0]);
   const dishes = await rows<DishRow>(db,
-    `select d.* from dishes d where d.restaurant_id = any($1) and d.price <= $2 and d.spice_level between $3 and $4`,
+    `select d.* from dishes d where d.restaurant_id = any($1) and d.price <= $2::numeric and d.spice_level between $3::numeric and $4::numeric`,
     [restaurants.map((r) => r.id), input.max_price ?? 1e6, input.min_spice ?? 0, input.max_spice ?? 5]);
   const byRestaurant = Map.groupBy(dishes, (d) => d.restaurant_id);
 

@@ -7,13 +7,12 @@ import { useEffect, useState } from "react";
 import { mutate } from "swr";
 import { api, forgetAll, type Profile } from "@/lib/api";
 import { photoUrl } from "@/lib/photos";
-import { cn } from "@/lib/utils";
+import { cn, safeNext } from "@/lib/utils";
 import { Logo } from "./shell";
 import { Button } from "./ui/button";
 
 /** photo, line, and where to centre the crop */
 const PHOTOS = { login: [["chai-pour", "The chai's already on.", "46% 50%"], ["rogan-josh", "Someone kept it warm for you.", "50% 50%"]], signup: [["pani-puri", "Tell us what you can't eat. We'll remember.", "50% 50%"], ["thali-table", "Four questions, then dinner.", "38% 60%"]] } as const;
-const safeNext = (n: string | null) => (n && /^\/(?![/\\])/.test(n) ? n : "/restaurants"); // only ever a path on this site
 type Field = "name" | "email" | "password";
 const EASE = [.7, 0, .2, 1] as const;
 

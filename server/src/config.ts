@@ -25,6 +25,8 @@ export const config = {
   /** "true" verifies the certificate (add DATABASE_CA for a private authority such as Supabase's). "no-verify" only encrypts. */
   databaseSsl: env.DATABASE_SSL === "true" ? { rejectUnauthorized: true, ...(env.DATABASE_CA && { ca: env.DATABASE_CA.replaceAll("\\n", "\n") }) }
     : env.DATABASE_SSL === "no-verify" ? { rejectUnauthorized: false } : undefined,
+  /** The longest one query may run. 0 turns it off, for connection poolers that refuse the setting. */
+  statementTimeoutMs: int("DB_STATEMENT_TIMEOUT_MS", 15_000),
   /** How many proxies sit in front of this server. Used to find the caller's real address. */
   trustProxy: int("TRUST_PROXY", 1),
   jwtSecret: secret(),
@@ -49,6 +51,8 @@ export const config = {
     /** The longest a request may wait for a free slot. Beyond this the built-in rules answer now, instead of a model that would time out. */
     maxWaitMs: int("LLM_MAX_WAIT_MS", 25_000),
     timeoutMs: int("LLM_TIMEOUT_MS", 45_000),
+    /** Replies from the model one account may use in a day. After that the built-in rules answer, so one person can't use up everyone's quota. */
+    turnsPerUserPerDay: int("LLM_TURNS_PER_USER", 60),
     retries: int("LLM_RETRIES", 1),
     /** USD per million tokens, used only for the cost estimate. Look these up for your model. */
     inputPrice: int("LLM_INPUT_USD_PER_MTOK", 0),

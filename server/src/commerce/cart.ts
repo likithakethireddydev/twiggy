@@ -115,7 +115,8 @@ export async function addToCart(db: Db, profile: Profile, input: AddInput): Prom
   const next = mode === "set" ? quantity : before + quantity;
   if (next > MAX_QUANTITY) throw new TwiggyError("QUANTITY_LIMIT", `You can order up to ${MAX_QUANTITY} of one dish`, { quantity: next });
   const contributors = mode === "set" || input.replace_cart ? {} : { ...existing?.contributors };
-  if (input.contributor) contributors[input.contributor] = (contributors[input.contributor] ?? 0) + quantity;
+  // hasOwn: a guest called "constructor" would otherwise pick up a function that every object carries, and break the host's cart.
+  if (input.contributor) contributors[input.contributor] = (Object.hasOwn(contributors, input.contributor) ? contributors[input.contributor]! : 0) + quantity;
   await db.query(
     `insert into cart_items (user_id, dish_id, quantity, contributors) values ($1,$2,$3,$4)
      on conflict (user_id, dish_id) do update set quantity = $3, contributors = $4`,

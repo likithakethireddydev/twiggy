@@ -39,6 +39,7 @@ test("order with Genie: ask, change, confirm, track @phone", async ({ page }) =>
 test("the tool trace opens, and a reload keeps the chat", async ({ page }) => {
   await join(page);
   await page.goto("/genie?q=" + encodeURIComponent("masala dosa"));
+  await page.getByRole("button", { name: "Send" }).click(); // a link only fills the box
   await page.getByRole("button", { name: /Used \d+ tools/ }).click();
   await expect(page.getByText("search_restaurants", { exact: true })).toBeVisible();
   await expect(page.getByText("Shall I place this order?")).toBeVisible(); // the answer is complete, so it has been saved
@@ -195,4 +196,28 @@ test("voice: a spoken Hindi order is heard, understood and answered aloud", asyn
   if (await page.getByRole("button", { name: "Send" }).isEnabled()) await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByRole("region", { name: "Order preview" }).getByText(/Masala Dosa/)).toBeVisible();
   await expect.poll(() => page.evaluate(() => (window as unknown as { spoken: string[] }).spoken.join(" "))).toMatch(/Masala Dosa/);
+});
+
+test("security: a link can't make Genie act, only fill the box", async ({ page }) => {
+  await join(page); const sent: string[] = []; page.on("request", (r) => { if (r.url().endsWith("/api/genie/chat")) sent.push(r.postData() ?? ""); });
+  await page.goto("/genie?q=" + encodeURIComponent("cancel my order")); await expect(page.getByLabel("Message Genie")).toHaveValue("cancel my order");
+  await page.waitForTimeout(1500); expect(sent).toEqual([]);
+});
+
+test("security: signing in never leads to another site", async ({ page, context }) => {
+  await join(page); const me = await (await page.request.get("/api/me")).json();
+  for (const next of ["//evil.example", "/\\evil.example", "/\t/evil.example", "/\n/evil.example", "https://evil.example", "javascript:alert(1)"]) {
+    await context.clearCookies(); await page.goto("/login?next=" + encodeURIComponent(next));
+    await page.getByLabel("Email").fill(me.email); await page.getByLabel("Password", { exact: true }).fill("correct horse"); await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page).not.toHaveURL(/\/login/); expect(new URL(page.url()).origin).toBe(new URL(test.info().project.use.baseURL!).origin);
+  }
+});
+
+test("security: hostile model text is shown as words, never run (scripted reply, no model)", async ({ page }) => {
+  await join(page); const evil = '<img src=x onerror="window.hacked=1"><script>window.hacked=1</script> [free food](javascript:window.hacked=1) ![x](https://evil.example/steal?q=1) <a href="https://evil.example">win</a>';
+  const outside: string[] = []; page.on("request", (r) => { if (r.url().includes("evil.example")) outside.push(r.url()); }); page.on("dialog", (d) => { outside.push("dialog"); void d.dismiss(); });
+  await page.route("**/api/genie/chat", (r) => r.fulfill({ contentType: "text/event-stream", body: [{ type: "engine", engine: "model" }, { type: "text", delta: evil }].map((e) => `data: ${JSON.stringify(e)}\n\n`).join("") }));
+  await page.goto("/genie"); await tell(page, "hello");
+  await expect(page.getByText("window.hacked=1", { exact: false }).first()).toBeVisible(); expect(await page.evaluate(() => (window as { hacked?: number }).hacked)).toBeUndefined();
+  expect(outside).toEqual([]); await expect(page.locator('a[href*="evil.example"], a[href^="javascript"], img[src*="evil.example"], img[src="x"]')).toHaveCount(0);
 });

@@ -10,6 +10,7 @@ export const pool = new pg.Pool({
   max: 10,
   connectionTimeoutMillis: 10_000, // an unreachable database gives an error, not a request that hangs
   keepAlive: true,
+  ...(config.statementTimeoutMs && { statement_timeout: config.statementTimeoutMs, idle_in_transaction_session_timeout: 30_000 }),
   ssl: config.databaseSsl,
 });
 pool.on("error", (error) => log("warn", "db_connection_lost", { error: error.message }));

@@ -2,6 +2,10 @@
 **/dist
 **/.next
 **/.env
+**/.env.*
+finish-report
+CLAUDE.md
+**/test-results
 .git
 art
 docs

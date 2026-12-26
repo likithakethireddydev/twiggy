@@ -3,7 +3,7 @@ import { simulateReadableStream } from "ai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { pool } from "../src/db/pool.js";
 import { pacer, setModelForTests } from "../src/genie/model.js";
-import { base, genie, useServer } from "./helpers.js";
+import { base, genie, useServer, script } from "./helpers.js";
 
 useServer();
 afterEach(() => setModelForTests(null));
@@ -215,25 +215,6 @@ describe("approval", () => {
     expect(await g.orders()).toBe(0); expect(r.reply).toMatch(/fresh preview/);
   });
 });
-
-/** A scripted model. Each step is either tool calls or text. */
-type Step = { text: string } | { tools: [string, object][] };
-function script(steps: Step[]) {
-  let i = 0;
-  const seen: { tools: string[]; prompt: string }[] = [];
-  setModelForTests(new MockLanguageModelV4({
-    doStream: async (options) => {
-      seen.push({ tools: (options.tools ?? []).map((t) => t.name), prompt: JSON.stringify(options.prompt) });
-      const step = steps[Math.min(i++, steps.length - 1)]!;
-      const usage = { inputTokens: { total: 100, noCache: 100, cacheRead: undefined, cacheWrite: undefined }, outputTokens: { total: 10, text: 10, reasoning: undefined } };
-      const chunks = "text" in step
-        ? [{ type: "text-start" as const, id: "1" }, { type: "text-delta" as const, id: "1", delta: step.text }, { type: "text-end" as const, id: "1" }]
-        : step.tools.map(([toolName, input], n) => ({ type: "tool-call" as const, toolCallId: `c${i}-${n}`, toolName, input: JSON.stringify(input) }));
-      return { stream: simulateReadableStream({ chunks: [{ type: "stream-start" as const, warnings: [] }, ...chunks, { type: "finish" as const, usage, finishReason: { unified: "text" in step ? "stop" as const : "tool-calls" as const, raw: undefined } }] }) };
-    },
-  }));
-  return seen;
-}
 
 describe("with a model", () => {
   it("orders through the same tools, and code places the order", async () => {

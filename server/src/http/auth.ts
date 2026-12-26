@@ -2,6 +2,7 @@ import { randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { jwtVerify, SignJWT } from "jose";
 import { config } from "../config.js";
+import { passwordProblem } from "./password.js";
 import { one, pool, transaction, type Db } from "../db/pool.js";
 import { TwiggyError } from "../errors.js";
 import { saveProfile, type ProfileInput } from "../commerce/profile.js";
@@ -12,15 +13,19 @@ type Audience = "twiggy-web" | "twiggy-mcp";
 export const SESSION_SECONDS = 7 * 24 * 3600;
 
 const scryptAsync = promisify(scrypt) as (p: string, s: Buffer, n: number, o: object) => Promise<Buffer>;
-const COST = { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
+/** scrypt at the strength OWASP recommends: 32 MB of memory, three passes. Stored as salt:hash:passes; early accounts have one pass and no third part. */
+const PASSES = 3;
+const cost = (p: number) => ({ N: 2 ** 15, r: 8, p, maxmem: 64 * 1024 * 1024 });
 export async function hashPassword(password: string) {
   const salt = randomBytes(16);
-  return `${salt.toString("base64")}:${(await scryptAsync(password, salt, 32, COST)).toString("base64")}`;
+  return `${salt.toString("base64")}:${(await scryptAsync(password, salt, 32, cost(PASSES))).toString("base64")}:${PASSES}`;
 }
-const DUMMY = `${Buffer.alloc(16).toString("base64")}:${Buffer.alloc(32).toString("base64")}`;
+const DUMMY = `${Buffer.alloc(16).toString("base64")}:${Buffer.alloc(32).toString("base64")}:${PASSES}`;
 async function checkPassword(password: string, stored: string) {
-  const [salt, hash] = stored.split(":").map((s) => Buffer.from(s, "base64")) as [Buffer, Buffer];
-  return timingSafeEqual(await scryptAsync(password, salt, 32, COST), hash);
+  const [s, h, p = "1"] = stored.split(":") as [string, string, string?], salt = Buffer.from(s, "base64"), passes = Number(p);
+  const ok = timingSafeEqual(await scryptAsync(password, salt, 32, cost(passes)), Buffer.from(h, "base64"));
+  if (passes < PASSES) await scryptAsync(password, salt, 32, cost(PASSES - passes)); // an older account takes as long to check as any other, or as none
+  return { ok, old: passes < PASSES };
 }
 
 const sign = (userId: string, audience: Audience, seconds: number, jti: string) =>
@@ -45,11 +50,20 @@ export async function verifyToken(token: string | undefined, audience: Audience)
   if (audience === "twiggy-mcp") {
     // MCP tokens live long, so they are checked against the database and can be revoked.
     if (!(await one(pool, "select 1 from mcp_tokens where id = $1 and user_id = $2 and revoked_at is null and expires_at > now()", [claims.jti, claims.sub]))) throw refuse();
-  } else if (!(await one(pool, "select 1 from users where id = $1", [claims.sub]))) throw refuse();
+  } else if (!(await one(pool, "select 1 from users where id = $1 and not exists (select 1 from revoked_sessions where jti = $2)", [claims.sub, claims.jti]))) throw refuse();
   return claims.sub!;
 }
 
+/** Logging out has to work against a copied cookie too, so the session is refused from now on, not just forgotten by this browser. */
+export async function endSession(token: string | undefined) {
+  if (!token) return;
+  const claims = await jwtVerify(token, config.jwtSecret, { issuer: ISSUER, audience: "twiggy-web", algorithms: ["HS256"] }).then((r) => r.payload, () => null);
+  if (claims) await pool.query("insert into revoked_sessions (jti, expires_at) values ($1, to_timestamp($2)) on conflict do nothing", [claims.jti, claims.exp]);
+}
+
 export async function signUp(input: { email: string; password: string; name: string }) {
+  const weak = passwordProblem(input.password, [input.email.split("@")[0]!, input.email, input.name.replace(/\s+/g, "")]);
+  if (weak) throw new TwiggyError("INVALID_INPUT", weak);
   const hash = await hashPassword(input.password);
   return transaction(async (db) => {
     const user = await one<{ id: string }>(db, "insert into users (email, password_hash, name) values ($1,$2,$3) on conflict (email) do nothing returning id",
@@ -61,8 +75,9 @@ export async function signUp(input: { email: string; password: string; name: str
 }
 export async function logIn(email: string, password: string) {
   const user = await one<{ id: string; password_hash: string | null }>(pool, "select id, password_hash from users where email = $1", [email.toLowerCase()]);
-  const ok = await checkPassword(password, user?.password_hash ?? DUMMY); // same work either way, so timing doesn't reveal accounts
+  const { ok, old } = await checkPassword(password, user?.password_hash ?? DUMMY); // same work either way, so timing doesn't reveal accounts
   if (!ok || !user?.password_hash) throw new TwiggyError("UNAUTHENTICATED", "That email and password don't match");
+  if (old) await pool.query("update users set password_hash = $2 where id = $1", [user.id, await hashPassword(password)]);
   return user.id;
 }
 /** POST /api/eval/token: a brand-new user with exactly this profile. It can never return an existing user. */

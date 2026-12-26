@@ -4,11 +4,11 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 
 | Command | Result |
 |---|---|
-| `npm test` | 167 of 167 pass, with scripted models only |
+| `npm test` | 260 of 260 pass, with scripted models only. 60 of them are attacks on Genie |
 | `npm run eval -- --engine rules` | 40 of 40 intents, 0 violations |
 | `npm run eval` (`gemini-3.5-flash-lite`) | 38 of 40 intents, 0 violations, no fallbacks to the rules. Measured before the Genie changes listed below; **not rerun since** |
-| `npm run eval:mcp -w server` | 30 of 30 tasks: 15 orders and 15 hostile or awkward clients |
-| `npm run test:e2e` | 16 of 16 pass (desktop and phone), on the built-in rules |
+| `npm run eval:mcp -w server` | 51 of 51 tasks: orders, hostile clients, and allergen, budget and injection traps. [Results by category](server/evals/results/mcp-traps.md) |
+| `npm run test:e2e` | 19 of 19 pass (desktop and phone), on the built-in rules |
 | Every restaurant page opened in a browser and compared with the dataset | 120 pages, 696 dish cards, all 3,000 ids accounted for, 0 problems |
 | Live database read over `/mcp` and compared with the dataset | 120 restaurants, 3,000 dishes, 0 differences |
 | `npm run eval:mcp -w server -- https://twiggy-72vi.onrender.com` | 30 of 30 tasks on the live site (`edcb180`), from a laptop. The first 15 were also run from GitHub's machines |
@@ -90,6 +90,12 @@ Read from the saved transcripts in `server/evals/results/model.json`. No new mod
 | 20, "a dessert under 150", Mumbai | It said no dessert matched the budget, then ordered Pani Puri safely | The model's wording. No Mumbai kitchen sells dessert at any price, so blaming the budget was misleading | The same note now says "at any price or time. It isn't the budget". The wording is still the model's |
 
 ## Bugs this audit found and fixed
+
+0. **The security audit's findings**, 16 of them, are in [SECURITY_AUDIT.md](SECURITY_AUDIT.md).
+
+0. **"Don't cancel my order" cancelled it**, in the built-in rules. It now shows the order instead.
+
+0. **After 11 pm, suggestions could ignore the weather** in a city whose late-night kitchens had nothing suitable. Every hour in every city is now checked.
 
 0. **Weather suggestions had stopped working on the live site.** Open-Meteo limits free use by address, Render shares its addresses, and strangers had used up the day. The failure was silent. Twiggy now logs it and reads the city airport instead.
 

@@ -17,6 +17,8 @@ RUN rm -rf node_modules && npm ci --omit=dev -w server
 FROM node:22-slim
 ENV NODE_ENV=production PORT=3000
 WORKDIR /app
+# Nothing is installed at run time, so the package managers and their own dependencies go.
+RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* /usr/local/bin/yarn*
 COPY --from=build /app/node_modules node_modules
 COPY --from=build /app/server/dist server/dist
 COPY --from=build /app/server/package.json server/package.json

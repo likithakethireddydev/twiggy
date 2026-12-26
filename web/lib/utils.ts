@@ -18,3 +18,11 @@ export const CUISINE: Record<string, { dish: string; line: string }> = {
 export const CUISINES = Object.keys(CUISINE);
 export const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
 export const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+/** Where to go after signing in: only ever a page on this site. Browsers drop tabs and line breaks from addresses, so "/<tab>/evil.example" has to be read the way they read it. */
+export function safeNext(next: string | null) {
+  try {
+    const url = new URL(next ?? "", window.location.origin), path = url.pathname + url.search + url.hash;
+    if (next?.startsWith("/") && url.origin === window.location.origin && !path.startsWith("//")) return path;
+  } catch { /* not an address */ }
+  return "/restaurants";
+}

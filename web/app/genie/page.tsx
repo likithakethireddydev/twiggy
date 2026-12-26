@@ -13,7 +13,7 @@ import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { api, useApi, useCart, useMe, type Suggestions } from "@/lib/api";
-import { useGenie } from "@/lib/genie";
+import { takeAsk, useGenie } from "@/lib/genie";
 import { speak, useListening } from "@/lib/speech";
 import { allergenName, cn, DIET_LABEL, rupees } from "@/lib/utils";
 
@@ -64,7 +64,12 @@ function Workspace() {
   const say = useCallback((m: string, dish?: string) => { setPanel(null); void send(m, dish); }, [send]);
   const heard = useCallback((t: string, final: boolean) => { setText(t); if (final) { setVoice(true); setText(""); void send(t); } }, [send]);
   const mic = useListening(lang, heard, useCallback((m: string) => toast(m, "bad"), [toast]));
-  useEffect(() => { const q = params.get("q"); if (q && !sent.current) { sent.current = true; router.replace("/genie"); void send(q); } }, [params, router, send]);
+  // Only our own buttons may speak for the user. A link from anywhere else fills the box and waits for Send, or it could cancel an order by being opened.
+  useEffect(() => {
+    const q = params.get("q"); if (!q || sent.current) return;
+    sent.current = true; router.replace("/genie");
+    if (takeAsk() === q) void send(q); else { setText(q.slice(0, 1000)); input.current?.focus(); }
+  }, [params, router, send]);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [messages]);
   useEffect(() => { const el = input.current; if (el) { el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight, 150)}px`; } }, [text]);
   useEffect(() => () => { if ("speechSynthesis" in window) speechSynthesis.cancel(); }, []);

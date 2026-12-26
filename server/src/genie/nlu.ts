@@ -97,6 +97,9 @@ export type Intent =
 const ORDINAL: Record<string, number> = { first: 0, "1st": 0, pehla: 0, pehli: 0, second: 1, "2nd": 1, doosra: 1, dusra: 1, doosri: 1, third: 2, "3rd": 2, teesra: 2, fourth: 3, "4th": 3, last: -1 };
 const num = (w: string) => NUMBER_WORD[w] ?? Number(w);
 
+/** "Don't cancel my order" mentions cancelling, and must not cancel anything. */
+export const asksToCancel = (heard: string) => /\bcancel/i.test(heard) && !/\b(?:do not|don'?t|dont|never|not|without|mat|nahi|nahin)\b[^.!?,]*\bcancel|\bcancel\w*\s+(?:mat|nahi|nahin|na)\b/i.test(heard.replace(/’/g, "'"));
+
 export function parseIntent(rest: string, hasCart: boolean): Intent {
   const t = clean(rest).replace(/[.!?]+/g, " ").replace(/\s+/g, " ").trim()
     .replace(/^(?:(?:actually|well|hmm+)[, ]+(?=\S)|(?:yes|yeah|haan|ok|okay|sure)(?:,| but| lekin)+ +(?=\S))+/, "").replace(/^no,? (?=(?:clear|empty) )/, "");
@@ -111,7 +114,7 @@ export function parseIntent(rest: string, hasCart: boolean): Intent {
   if (/^cancel (?:kar do|kardo|karo|kar de)$/.test(t)) return { kind: "cancel_order" };
   // Not an approval: consent() decides those. This only shows a fresh preview, which then needs its own yes.
   if (/^(?:(?:theek|thik) hai|haan|ji|accha|acha|chalo|ok|okay|bas|ab|bhai|yaar|[ ,])*(?:order (?:kar do|kardo|karo|kar de)|(?:kar do|kardo) order|(?:order )?(?:confirm|place) (?:kar do|kardo|karo))(?: bhai| yaar| ji)*$/.test(t)) return { kind: "checkout" };
-  if (/\bcancel\b.*\border\b|\border cancel\b|^cancel(?: it)?$/.test(t)) return { kind: "cancel_order" };
+  if (/\bcancel\b.*\border\b|\border cancel\b|^cancel(?: it)?$/.test(t)) return { kind: asksToCancel(t) ? "cancel_order" : "track" };
   if (/^(?:please )?(?:clear|empty|delete|remove) (?:everything|it all|all)$|^sab (?:hatao|hata do|nikal do)$/.test(t)) return { kind: "clear_cart" };
   if (/^(?:please )?undo(?: that| it| this)?$|^go back$/.test(t)) return { kind: "undo" };
   if (hasCart) { // questions about what is in the cart, not searches for more food

@@ -8,6 +8,7 @@ const directory = new URL("../../migrations/", import.meta.url);
 export async function migrate() {
   // The advisory lock stops two instances that boot together from migrating at once.
   await transaction(async (db) => {
+    await db.query("set local statement_timeout = 0"); // a migration may take longer than a request is allowed to
     await db.query("select pg_advisory_xact_lock(827413)");
     await db.query("create table if not exists schema_migrations (name text primary key, at timestamptz not null default now())");
     await db.query("alter table schema_migrations enable row level security");

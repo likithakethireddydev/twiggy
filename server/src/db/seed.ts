@@ -23,6 +23,7 @@ export async function seed() {
   const restaurants = await load("restaurants.json", Restaurant);
   const dishes = await load("dishes.json", Dish);
   await transaction(async (db) => {
+    await db.query("set local statement_timeout = 0");
     await db.query(
       `insert into restaurants select * from jsonb_populate_recordset(null::restaurants, $1::jsonb)
        on conflict (id) do update set name=excluded.name, city=excluded.city, cuisine=excluded.cuisine,

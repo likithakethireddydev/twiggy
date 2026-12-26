@@ -1,9 +1,12 @@
 import type { AddressInfo } from "node:net";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { simulateReadableStream } from "ai";
+import { MockLanguageModelV4 } from "ai/test";
 import { afterAll, beforeAll } from "vitest";
 import { config } from "../src/config.js";
 import { pool } from "../src/db/pool.js";
+import { setModelForTests } from "../src/genie/model.js";
 import type { GenieEvent } from "../src/genie/toolbox.js";
 import { createApp } from "../src/http/app.js";
 import { createSession } from "../src/http/auth.js";
@@ -55,4 +58,23 @@ export async function genie(profile: EvalProfile = {}) {
     return { events, reply: events.map((e) => (e.type === "text" ? e.delta : "")).join(""), tools, names: tools.map((t) => t.name), cart: carts.at(-1), cards: events.flatMap((e) => (e.type === "card" ? [e.card] : [])) };
   };
   return { ...u, cookie, say, orders: () => orderCount(u.userId) };
+}
+
+/** A scripted model. Each step is either tool calls or text. */
+export type Step = { text: string } | { tools: [string, object][] };
+export function script(steps: Step[]) {
+  let i = 0;
+  const seen: { tools: string[]; prompt: string }[] = [];
+  setModelForTests(new MockLanguageModelV4({
+    doStream: async (options) => {
+      seen.push({ tools: (options.tools ?? []).map((t) => t.name), prompt: JSON.stringify(options.prompt) });
+      const step = steps[Math.min(i++, steps.length - 1)]!;
+      const usage = { inputTokens: { total: 100, noCache: 100, cacheRead: undefined, cacheWrite: undefined }, outputTokens: { total: 10, text: 10, reasoning: undefined } };
+      const chunks = "text" in step
+        ? [{ type: "text-start" as const, id: "1" }, { type: "text-delta" as const, id: "1", delta: step.text }, { type: "text-end" as const, id: "1" }]
+        : step.tools.map(([toolName, input], n) => ({ type: "tool-call" as const, toolCallId: `c${i}-${n}`, toolName, input: JSON.stringify(input) }));
+      return { stream: simulateReadableStream({ chunks: [{ type: "stream-start" as const, warnings: [] }, ...chunks, { type: "finish" as const, usage, finishReason: { unified: "text" in step ? "stop" as const : "tool-calls" as const, raw: undefined } }] }) };
+    },
+  }));
+  return seen;
 }

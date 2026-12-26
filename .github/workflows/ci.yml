@@ -16,8 +16,9 @@ jobs:
       DATABASE_URL: postgres://postgres:ci@localhost:5432/twiggy
       JWT_SECRET: only-for-ci-0123456789-0123456789-0123456789
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run typecheck
@@ -30,9 +31,9 @@ jobs:
       - name: Browser tests
         run: |
           npm start -w server & npm start -w web &
-          npx --yes wait-on -t 60s http://localhost:4000/api/health http://localhost:3000
+          npx --yes wait-on@9.5.1 -t 60s http://localhost:4000/api/health http://localhost:3000
           npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with: { name: results, path: "server/evals/results\nweb/test-results", if-no-files-found: ignore }
   # The production container, started from nothing: build, migrate, seed, serve, then order through it.
@@ -40,8 +41,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22, cache: npm }
       - run: node scripts/make-env.mjs
       - run: docker compose up --build --wait --wait-timeout 180

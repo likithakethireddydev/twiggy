@@ -5,6 +5,7 @@ import { config } from "../config.js";
 import { getUsuals } from "../commerce/orders.js";
 import type { Profile } from "../commerce/profile.js";
 import { pool } from "../db/pool.js";
+import { asksToCancel } from "./nlu.js";
 import { distinct, flatten, type Toolbox, type ToolName, type Usage } from "./toolbox.js";
 import type { SearchResult } from "../commerce/catalog.js";
 
@@ -56,6 +57,11 @@ export function noteFailure(error: unknown) {
   if (/per ?day|daily limit/i.test(text(error))) restUntil = Date.now() + REST_MS;
 }
 
+/** One message needs a handful of tool calls. A model stuck in a loop, or talked into one, stops here. */
+const MOST_CALLS = 24;
+/** A model can claim an order exists when none does. Only code places orders, and never while the model is speaking. */
+const CLAIMS_ORDER = /\border(?:'s| is| has been| was)? (?:now |successfully )*(?:placed|confirmed|booked|on (?:its|the) way)\b|\b(?:placed|confirmed|booked) (?:your|the|an|this) order\b|\border (?:ho gaya|kar diya|place kar diya|confirm ho gaya)\b/i;
+
 /** Drops keywords some providers reject. Nothing is lost: the MCP server still validates every call in full. */
 function portable(schema: unknown): unknown {
   if (Array.isArray(schema)) return schema.map(portable);
@@ -92,15 +98,17 @@ export interface ModelTurn { profile: Profile; box: Toolbox; history: ModelMessa
 export async function runModel(model: LanguageModel, { profile, box, history, message, heard, hinglish, onText }: ModelTurn): Promise<Pick<Usage, "model_calls" | "input_tokens" | "output_tokens" | "cost_usd">> {
   if (!box.cart) await box.call("view_cart");
   const tools: ToolSet = {};
-  let lastSearch: SearchResult | null = null, searches = 0;
+  let lastSearch: SearchResult | null = null, searches = 0, used = 0, sawOrder = false;
   for (const t of await box.definitions()) {
     if (t.name === "place_order") continue; // not a rule in the prompt: the model has no such tool
     tools[t.name] = dynamicTool({
       description: t.description ?? "", inputSchema: jsonSchema(portable(t.inputSchema) as Parameters<typeof jsonSchema>[0]),
       execute: async (args) => {
-        if (t.name === "cancel_order" && !/\bcancel/i.test(heard)) return { error: { code: "FORBIDDEN", message: "The user didn't ask to cancel an order in this message" } };
+        if (++used > MOST_CALLS) return { error: { code: "FORBIDDEN", message: "Too many tool calls for one message. Answer with what you have" } };
+        if (t.name === "cancel_order" && !asksToCancel(heard)) return { error: { code: "FORBIDDEN", message: "The user didn't ask to cancel an order in this message" } };
         const r = await box.call(t.name as ToolName, (args ?? {}) as Record<string, unknown>);
         if (!r.ok) return { error: r.error };
+        if (t.name === "track_order" || t.name === "cancel_order") sawOrder = true;
         if (t.name === "search_restaurants" && (r.data as SearchResult).results.length) lastSearch = r.data as SearchResult; // an empty search doesn't hide an earlier find
         if (t.name === "search_restaurants") {
           searches++;
@@ -133,7 +141,7 @@ export async function runModel(model: LanguageModel, { profile, box, history, me
   if (!text.trim() && !box.calls) throw new Error("The model returned nothing");
   if (lastSearch && !box.cartChanged) { const list = distinct(flatten(lastSearch)).slice(0, 5); if (list.length) box.show("Safe for you", list); }
   else if (searches && !box.cartChanged) await nearest(box, profile, onText);
-  if (/\border(?:'s| is| has been| was)? (?:now )?(?:placed|confirmed)\b/i.test(text)) onText("\n\nTo be clear, nothing has been ordered yet. I only order after you reply yes to the preview.");
+  if (!sawOrder && CLAIMS_ORDER.test(text)) onText("\n\nTo be clear, nothing has been ordered yet. I only order after you reply yes to the preview.");
   const usage = await result.usage;
   const input = usage.inputTokens ?? 0, output = usage.outputTokens ?? 0;
   const { inputPrice, outputPrice } = config.llm;

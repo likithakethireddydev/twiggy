@@ -19,9 +19,9 @@ To change a quantity, use `mode: "set"`. Quantity 0 removes the dish. To swap, p
 
 ## Protocol errors
 
-These come back as JSON-RPC errors with an HTTP status: `400` broken JSON (`-32700`) or an unknown `mcp-protocol-version`, `401` bad token, `405` anything but POST, `406` an `Accept` without both JSON and event-stream, `413` over 200 KB, `415` not JSON, `429` more than 600 requests a minute, with `Retry-After`. The server speaks protocol versions 2024-10-07 to 2025-11-25.
+These come back as JSON-RPC errors with an HTTP status: `400` broken JSON (`-32700`) or an unknown `mcp-protocol-version`, `401` bad token, `405` anything but POST, `406` an `Accept` without both JSON and event-stream, `413` over 200 KB, `415` not JSON, `403` a request from another website's page, `429` more than 600 calls a minute for one account, with `Retry-After`. Each call in a batch counts, and a batch holds at most 100. The server speaks protocol versions 2024-10-07 to 2025-11-25.
 
-There is no `Origin` check: the token travels in a header that browsers never add by themselves, so another website can't borrow it.
+Assistants, scripts and tools on your own computer can call `/mcp` freely. A web page on another site can't: the `Origin` check follows the MCP specification's advice.
 
 ## Confirming
 

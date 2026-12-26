@@ -67,7 +67,7 @@ People get their own key on the website, under **Profile > Connect an assistant*
 
 Checked with MCP Inspector 2.21.0 on the live site: all eight tools, a refused peanut dish, a refused made-up confirmation, and an order placed and cancelled. The other three setups are standard but I haven't tested them. Tool reference: [docs/MCP.md](docs/MCP.md).
 
-After a deployment, `gh workflow run live.yml` wakes the site and runs the thirty MCP tasks against the live address from GitHub's machines.
+After a deployment, `gh workflow run live.yml` wakes the site and runs the 51 MCP tasks against the live address from GitHub's machines.
 
 ## Evals
 
@@ -103,9 +103,10 @@ The two columns are never mixed: an intent where the model was unavailable and t
 ## Tests
 
 ```sh
-npm test                          # 167 unit, integration and adversarial tests
-npm run eval:mcp -w server       # 30 tasks against a running server: 15 orders, 15 hostile clients
-npx playwright install chromium && npm run test:e2e     # 16 browser tests, against a running app
+npm test                          # 260 unit, integration and adversarial tests
+npm run test:ai                   # 60 of them: attacks on Genie with scripted, hostile models
+npm run eval:mcp -w server        # 51 tasks against a running server, with a score for each kind of trap
+npx playwright install chromium && npm run test:e2e     # 19 browser tests, against a running app
 ```
 
 The server tests use a database whose name must contain `test` (`TEST_DATABASE_URL`), which they wipe. The adversarial ones cover forged and revoked tokens, other users' confirmations and orders, expired and replayed confirmations, ten simultaneous `place_order` calls, a cart edited mid-order, a price changed after the preview, every kind of dish against every diet, the dataset's prompt injections and variations on them, and a scripted hostile model.
@@ -146,7 +147,7 @@ Website, API and `/mcp` run in one container ([Dockerfile](Dockerfile)) on one a
 
 - An external assistant decides for itself when its user said yes. The server guarantees that a preview came first, that nothing changed since, and that large orders need a second confirmation. It can't see the conversation. Genie, where Twiggy does see it, checks the user's own words.
 - `/mcp` takes bearer tokens. It has no OAuth sign-in, so clients that only support OAuth can't connect.
-- Rate limits are per process. Use a shared store before running several copies.
+- Rate limits are per process. Use a shared store before running several copies. The rest of the security limits are in [SECURITY.md](SECURITY.md).
 - Hindi script is read by turning it into Hinglish first. Common words are covered; rare ones may be missed by the built-in rules.
 - Voice uses the browser's speech recognition, which not every browser has. The microphone button is hidden where it's missing.
 - Weather comes from Open-Meteo, or from the city's airport when that fails (Open-Meteo's free limit is per address, and free hosts share theirs). Pune's airport publishes no reports. With neither, suggestions go by time of day.
@@ -163,4 +164,4 @@ art                   Photo manifest with licences, and the script that makes we
 data                  the dataset, unchanged
 ```
 
-[ARCHITECTURE.md](ARCHITECTURE.md) covers the design and the safety model, and [docs/API.md](docs/API.md) the REST API.
+[ARCHITECTURE.md](ARCHITECTURE.md) covers the design and the safety model, [docs/API.md](docs/API.md) the REST API, and [SECURITY.md](SECURITY.md) and [SECURITY_AUDIT.md](SECURITY_AUDIT.md) the protections, the attacks tried and what remains.

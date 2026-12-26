@@ -9,6 +9,7 @@ import { Page } from "@/components/shell";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { useMe, type Profile } from "@/lib/api";
+import { safeNext } from "@/lib/utils";
 
 const STEPS = [DietField, AllergenField, AddressField, BudgetField];
 const SCENES = ["thali-table", "spices", "dining-room", "chai-pour"];
@@ -23,7 +24,7 @@ function Steps({ me }: { me: Profile }) {
     try {
       await mutate("/me", await saveDraft(draft), { revalidate: false });
       const next = new URLSearchParams(window.location.search).get("next");
-      router.replace(next && /^\/(?![/\\])/.test(next) ? next : "/restaurants");
+      router.replace(safeNext(next));
     } catch (e) { toast((e as Error).message, "bad"); setBusy(false); }
   }
   return (

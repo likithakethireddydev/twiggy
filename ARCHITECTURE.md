@@ -71,7 +71,7 @@ Assume the model is hostile and ask what still holds.
 | Someone else's cart or order | No tool takes a user id. Ownership is part of each query, and another user's id reads as "not found" |
 | Model claims an order was placed | The order card appears only after the tool succeeds, and a false claim in text gets a correction |
 
-Tokens for the website and for MCP have different audiences, so one can't be used as the other. MCP tokens are checked against the database on each request and can be revoked. Website sessions are HTTP-only cookies with an origin check on changes. Row-level security is on for every table with no policies, so Supabase's public API can't read anything.
+Tokens for the website and for MCP have different audiences, so one can't be used as the other. MCP tokens are checked against the database on each request and can be revoked. Website sessions are HTTP-only cookies with an origin check on changes, and logging out ends them on the server. Row-level security is on for every table with no policies, so Supabase's public API can't read anything.
 
 ## Genie's two engines
 

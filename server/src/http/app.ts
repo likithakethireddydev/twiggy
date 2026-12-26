@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { z } from "zod";
 import { addToCart, clearCart, loadCart, MAX_QUANTITY } from "../commerce/cart.js";
@@ -12,12 +12,12 @@ import { getShowcase, getSuggestions } from "../commerce/suggestions.js";
 import { config } from "../config.js";
 import { pool, rows, transaction } from "../db/pool.js";
 import { asRefusal, TwiggyError } from "../errors.js";
-import { log, reason } from "../log.js";
+import { audit, log, reason } from "../log.js";
 import { chat } from "../genie/agent.js";
 import { getModel, modelName, modelResting } from "../genie/model.js";
 import { handleMcp } from "../mcp/route.js";
-import { createEvalUser, createMcpToken, createSession, logIn, SESSION_SECONDS, signUp, verifyToken } from "./auth.js";
-import { rateLimit } from "./rate-limit.js";
+import { createEvalUser, createMcpToken, createSession, endSession, logIn, SESSION_SECONDS, signUp, verifyToken } from "./auth.js";
+import { address, Counter, DAY, rateLimit, tooMany } from "./rate-limit.js";
 
 type Handler = (req: Request, res: Response) => Promise<unknown>;
 const route = (handler: Handler) => async (req: Request, res: Response, next: NextFunction) => {
@@ -27,6 +27,8 @@ const COOKIE = "twiggy_session";
 const cookie = (req: Request, name: string) => req.headers.cookie?.split(/;\s*/).find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1);
 const user = (req: Request) => verifyToken(cookie(req, COOKIE), "twiggy-web");
 const me = async (req: Request) => getProfile(pool, await user(req));
+/** Tells repeat callers apart in the logs without storing anyone's address. */
+const who = (req: Request) => createHmac("sha256", config.jwtSecret).update(address(req)).digest("hex").slice(0, 10);
 const param = (req: Request, name: string) => String(req.params[name]);
 
 const allergens = z.array(z.string().trim().min(1).max(40)).max(20);
@@ -47,16 +49,17 @@ const SearchQuery = z.object({
   avoid_allergens: z.string().max(200).transform((s) => s.split(",").filter(Boolean)).optional(), max_price: number, min_rating: number, max_eta_minutes: number,
   min_spice: number, max_spice: number, include_closed: flag, sort: z.enum(["relevance", "rating", "price", "eta"]).optional(), limit: z.coerce.number().int().min(1).max(50).optional(),
 });
-const CartBody = z.object({ dish_id: z.string(), quantity: z.number().int().min(0).max(MAX_QUANTITY).optional(), mode: z.enum(["add", "set"]).optional(), replace_cart: z.boolean().optional(), replace_dish_id: z.string().optional() });
+const CartBody = z.object({ dish_id: z.string().max(20), quantity: z.number().int().min(0).max(MAX_QUANTITY).optional(), mode: z.enum(["add", "set"]).optional(), replace_cart: z.boolean().optional(), replace_dish_id: z.string().max(20).optional() });
 
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", config.trustProxy);
-  app.use((_req, res, next) => { res.set({ "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin", "Cache-Control": "no-store" }); next(); });
+  app.use((_req, res, next) => { res.set({ "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin", "Cache-Control": "no-store", "X-Frame-Options": "DENY",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'", ...(config.production && { "Strict-Transport-Security": "max-age=31536000; includeSubDomains" }) }); next(); });
   // One line per request. A group link's address is a secret, so it's cut, and query strings are left out.
   app.use((req, res, next) => {
-    const started = performance.now(), id = randomUUID().slice(0, 8), path = req.path.replace(/^(\/api\/group\/).+?(\/|$)/, "$1…$2");
+    const started = performance.now(), id = randomUUID().slice(0, 8), path = req.path.replace(/^(\/api\/group\/).+?(\/|$)/i, "$1…$2");
     res.locals.id = id; res.set("X-Request-Id", id);
     res.on("close", () => {
       if (path === "/api/health" && res.statusCode < 400) return;
@@ -74,17 +77,18 @@ export function createApp() {
   }));
 
   /* ---------- MCP ---------- */
-  app.all("/mcp", rateLimit(600, "credential"), route(async (req, res) => { await handleMcp(req, res); }));
+  app.all("/mcp", route(async (req, res) => { await handleMcp(req, res); }));
 
+  app.use("/api", rateLimit(1200)); // a ceiling for everything; the routes that cost more have their own
   // Browsers send Origin on every state-changing request. With SameSite=Lax cookies, this closes off CSRF.
-  app.use("/api", (req, _res, next) => {
+  app.use("/api", (req, res, next) => {
     const origin = req.headers.origin;
-    if (origin && !["GET", "HEAD", "OPTIONS"].includes(req.method) && cookie(req, COOKIE) && !config.webOrigins.includes(origin)) return next(new TwiggyError("FORBIDDEN", "Requests from this site aren't allowed"));
+    if (origin && !["GET", "HEAD", "OPTIONS"].includes(req.method) && cookie(req, COOKIE) && !config.webOrigins.includes(origin)) { audit("csrf_refused", { id: res.locals.id, who: who(req) }, "warn"); return next(new TwiggyError("FORBIDDEN", "Requests from this site aren't allowed")); }
     next();
   });
 
   /* ---------- accounts ---------- */
-  app.post("/api/eval/token", rateLimit(300), route(async (req, res) => {
+  app.post("/api/eval/token", rateLimit(600), rateLimit(10_000, DAY), route(async (req, res) => {
     if (!config.evalTokenEnabled) throw new TwiggyError("NOT_FOUND", "Eval tokens are turned off here");
     const { token } = await createEvalUser(EvalBody.parse(req.body ?? {}));
     res.status(201).json({ token });
@@ -93,16 +97,40 @@ export function createApp() {
     res.cookie(COOKIE, await createSession(userId), { httpOnly: true, sameSite: "lax", secure: config.production, maxAge: SESSION_SECONDS * 1000, path: "/" });
     return getProfile(pool, userId);
   };
-  app.post("/api/auth/signup", rateLimit(20), route(async (req, res) => startSession(res, await signUp(Credentials.extend({ name: z.string().trim().min(1).max(80) }).parse(req.body)))));
-  app.post("/api/auth/login", rateLimit(20), route(async (req, res) => { const b = z.object({ email: z.string().max(200), password: z.string().max(200) }).parse(req.body); return startSession(res, await logIn(b.email, b.password)); }));
-  app.post("/api/auth/logout", route(async (_req, res) => { res.clearCookie(COOKIE, { path: "/" }); return { ok: true }; }));
+  app.post("/api/auth/signup", rateLimit(20), rateLimit(500, DAY), route(async (req, res) => {
+    const id = await signUp(Credentials.extend({ name: z.string().trim().min(1).max(80) }).parse(req.body));
+    audit("signed_up", { user: id, who: who(req) });
+    return startSession(res, id);
+  }));
+  // Wrong passwords are counted for the account as well as the address, so many addresses can't share one guessing run.
+  const wrongHere = new Counter(10, 15 * 60_000), wrongAnywhere = new Counter(100, 15 * 60_000);
+  app.post("/api/auth/login", rateLimit(20), route(async (req, res) => { const b = z.object({ email: z.string().max(200), password: z.string().max(200) }).parse(req.body); 
+    const account = b.email.toLowerCase(), here = `${account}|${address(req)}`;
+    if (wrongHere.full(here) || wrongAnywhere.full(account)) { audit("login_blocked", { who: who(req) }, "warn"); throw tooMany(res, wrongHere.full(here) ? wrongHere.retryAfter(here) : wrongAnywhere.retryAfter(account), "Too many wrong passwords. Wait 15 minutes and try again."); }
+    try {
+      const id = await logIn(b.email, b.password);
+      wrongHere.clear(here); audit("logged_in", { user: id, who: who(req) });
+      return await startSession(res, id);
+    } catch (error) {
+      if (error instanceof TwiggyError && error.code === "UNAUTHENTICATED") { wrongHere.take(here); wrongAnywhere.take(account); audit("login_failed", { who: who(req) }, "warn"); }
+      throw error;
+    }
+  }));
+  app.post("/api/auth/logout", route(async (req, res) => { await endSession(cookie(req, COOKIE)); res.clearCookie(COOKIE, { path: "/" }); return { ok: true }; }));
   app.get("/api/me", route(me));
   app.put("/api/me", route(async (req) => { const id = await user(req); const body = ProfileBody.parse(req.body); return transaction((db) => saveProfile(db, id, body)); }));
   app.get("/api/options", route(async () => ({ cities: Object.entries(CITIES).map(([name, c]) => ({ name, ...c })), allergens: KNOWN_ALLERGENS, diets: DIETS })));
 
-  app.get("/api/mcp-tokens", route(async (req) => rows(pool, "select id, label, expires_at, created_at from mcp_tokens where user_id = $1 and revoked_at is null and expires_at > now() and label <> 'genie' order by created_at desc", [await user(req)])));
-  app.post("/api/mcp-tokens", rateLimit(20), route(async (req) => createMcpToken(pool, await user(req), z.object({ label: z.string().trim().min(1).max(40) }).parse(req.body).label, 30 * 24 * 3600)));
-  app.delete("/api/mcp-tokens/:id", route(async (req) => { await pool.query("update mcp_tokens set revoked_at = now() where id = $1 and user_id = $2", [z.uuid().parse(req.params.id), await user(req)]); return { ok: true }; }));
+  app.get("/api/mcp-tokens", route(async (req) => rows(pool, "select id, label, expires_at, created_at from mcp_tokens where user_id = $1 and revoked_at is null and expires_at > now() and (label <> 'genie' or expires_at > created_at + interval '1 hour') order by created_at desc", [await user(req)])));
+  app.post("/api/mcp-tokens", rateLimit(20), route(async (req) => {
+    const id = await user(req), { label } = z.object({ label: z.string().trim().min(1).max(40).refine((l) => l.toLowerCase() !== "genie", "Genie uses that name itself. Pick another") }).parse(req.body);
+    const [active] = await rows<{ n: number }>(pool, "select count(*) n from mcp_tokens where user_id = $1 and revoked_at is null and expires_at > now() and label <> 'genie'", [id]);
+    if (active!.n >= 20) throw new TwiggyError("CONFLICT", "You already have 20 tokens. Remove one you don't use first.");
+    const made = await createMcpToken(pool, id, label, 30 * 24 * 3600);
+    audit("mcp_token_created", { user: id, token: made.id });
+    return made;
+  }));
+  app.delete("/api/mcp-tokens/:id", route(async (req) => { const id = await user(req), token = z.uuid().parse(req.params.id); if ((await pool.query("update mcp_tokens set revoked_at = now() where id = $1 and user_id = $2", [token, id])).rowCount) audit("mcp_token_revoked", { user: id, token }); return { ok: true }; }));
 
   /* ---------- catalogue ---------- */
   app.get("/api/showcase", rateLimit(120), route(getShowcase));
@@ -121,8 +149,13 @@ export function createApp() {
   app.post("/api/orders/:id/cancel", route(async (req) => cancelOrder(await user(req), param(req, "id"))));
   app.post("/api/orders/:id/reorder", route(async (req) => reorder(await me(req), param(req, "id"))));
   // The stream reads the database, not this process's memory, so it works whichever instance runs the simulator.
+  const streams = new Map<string, number>();
   app.get("/api/orders/:id/stream", route(async (req, res) => {
     const userId = await user(req);
+    const open = streams.get(userId) ?? 0;
+    if (open >= 12) throw tooMany(res, 5, "Too many live trackers are open. Close a tab and try again."); // each one asks the database every second
+    streams.set(userId, open + 1);
+    res.once("close", () => { const left = streams.get(userId)! - 1; if (left) streams.set(userId, left); else streams.delete(userId); });
     let order = await getOrder(pool, userId, param(req, "id"));
     const write = openStream(req, res);
     write(order);
@@ -151,8 +184,11 @@ export function createApp() {
   app.get("/api/genie/conversations/:id", route(async (req) => rows(pool,
     "select m.role, m.content, m.parts, m.created_at from messages m join conversations c on c.id = m.conversation_id where c.id = $1 and c.user_id = $2 order by m.id", [z.uuid().parse(req.params.id), await user(req)])));
   app.delete("/api/genie/conversations/:id", route(async (req) => { await pool.query("delete from conversations where id = $1 and user_id = $2", [z.uuid().parse(req.params.id), await user(req)]); return { ok: true }; }));
-  app.post("/api/genie/chat", rateLimit(40, "credential"), route(async (req, res) => {
+  const chats = new Counter(40), chatsToday = new Counter(1000, DAY);
+  app.post("/api/genie/chat", route(async (req, res) => {
     const userId = await user(req);
+    if (!chats.take(userId)) throw tooMany(res, chats.retryAfter(userId));
+    if (!chatsToday.take(userId)) throw tooMany(res, chatsToday.retryAfter(userId), "That's a lot of messages for one day. You can still order from the menus.");
     const body = z.object({ conversation_id: z.uuid().optional(), message: z.string().trim().min(1).max(1000), dish_id: z.string().max(10).optional() }).parse(req.body);
     let write: ReturnType<typeof openStream> | undefined;
     try { await chat(userId, body, (event) => { (write ??= openStream(req, res))(event); }); } catch (error) {
@@ -166,6 +202,7 @@ export function createApp() {
   app.use((_req, _res, next) => next(new TwiggyError("NOT_FOUND", "There's nothing at this address")));
   app.use((error: unknown, req: Request, res: Response, _next: NextFunction) => {
     if (res.headersSent) return void res.end();
+    if (error instanceof TwiggyError && error.code === "RATE_LIMITED") audit("rate_limited", { id: res.locals.id, who: who(req) }, "warn");
     if (req.path === "/mcp") { // an MCP client reads JSON-RPC errors, not ours
       const refusal = asRefusal(error), status = refusal?.status ?? (error as { status?: number }).status ?? 500;
       if (status >= 500) log("error", "mcp_failed", { id: res.locals.id, ...reason(error) });

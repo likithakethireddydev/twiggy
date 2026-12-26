@@ -9,6 +9,10 @@ export interface Usage { tool_calls: number; input_tokens: number; output_tokens
 type Event = { type: "text"; delta: string } | ({ type: "tool" } & Tool) | { type: "card"; card: Card } | { type: "cart"; cart: Cart } | { type: "engine"; engine: "model" | "rules"; model?: string; note?: string } | { type: "done"; conversation_id: string; usage: Usage } | { type: "error"; message: string };
 export interface Message { id: number; role: "user" | "assistant"; text: string; tools: Tool[]; cards: Card[]; engine?: string; note?: string; usage?: Usage; error?: string }
 
+/** A button on this site leaves its question here, in storage no other site can write to. The address alone proves nothing about who made the link. */
+export const leaveAsk = (ask: string) => { try { sessionStorage.setItem("ask", ask); } catch { /* private mode: the box is filled instead */ } };
+export const takeAsk = () => { try { const ask = sessionStorage.getItem("ask"); sessionStorage.removeItem("ask"); return ask; } catch { return null; } };
+
 let nextId = 1;
 const blank = (role: Message["role"], text = ""): Message => ({ id: nextId++, role, text, tools: [], cards: [] });
 function apply(m: Message, e: Event): Message {

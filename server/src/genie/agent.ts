@@ -1,7 +1,9 @@
 import type { ModelMessage } from "ai";
 import { getProfile } from "../commerce/profile.js";
 import { one, pool, rows } from "../db/pool.js";
+import { config } from "../config.js";
 import { TwiggyError } from "../errors.js";
+import { Counter, DAY } from "../http/rate-limit.js";
 import { log } from "../log.js";
 import { consent, extractConstraints, isHinglish, mergeConstraints } from "./nlu.js";
 import { romanise } from "./devanagari.js";
@@ -10,7 +12,8 @@ import { acceptOffer, runRules, type Turn } from "./rules.js";
 import { freshState, Toolbox, type GenieEvent, type State, type Usage } from "./toolbox.js";
 
 export interface ChatInput { conversation_id?: string; message: string; dish_id?: string; engine?: "auto" | "rules" }
-const running = new Set<string>();
+const running = new Set<string>(), turns = new Counter(config.llm.turnsPerUserPerDay, DAY);
+const LONGEST_CHAT = 400;
 
 /**
  * One turn. The order of steps is the safety argument:
@@ -26,6 +29,8 @@ export async function chat(userId: string, input: ChatInput, emit: (e: GenieEven
     ? await one<{ id: string; state: Partial<State> }>(pool, "select id, state from conversations where id = $1 and user_id = $2", [input.conversation_id, userId])
     : await one<{ id: string; state: Partial<State> }>(pool, "insert into conversations (user_id, title) values ($1, $2) returning id, state", [userId, message.slice(0, 60)]);
   if (!conversation) throw new TwiggyError("NOT_FOUND", "That conversation doesn't exist");
+  if (running.has(conversation.id)) throw new TwiggyError("CONFLICT", "Genie is still answering your last message");
+  if ((await one<{ n: number }>(pool, "select count(*) n from messages where conversation_id = $1", [conversation.id]))!.n >= LONGEST_CHAT) throw new TwiggyError("CONFLICT", "This chat has got very long. Start a new one, and your cart will still be there.");
   if (running.has(conversation.id)) throw new TwiggyError("CONFLICT", "Genie is still answering your last message");
   running.add(conversation.id);
   const state: State = { ...freshState(), ...conversation.state };
@@ -67,7 +72,7 @@ export async function chat(userId: string, input: ChatInput, emit: (e: GenieEven
     } else if (state.offer && answer === "yes") {
       await box.call("view_cart");
       await acceptOffer(turn, state.offer);
-    } else if (answer === "yes" && history.length && usesModel(input) && !await hasCart(userId)) {
+    } else if (answer === "yes" && history.length && usesModel(input, userId) && !await hasCart(userId)) {
       // The model offered something in its own words. Let it act on the yes: it can fill the cart, but it still can't order.
       await plan(turn, input, message, "checkout", history, hinglish, send, usage);
     } else if (answer === "yes" || (answer === "unsure" && !state.offer && await hasCart(userId))) {
@@ -92,7 +97,8 @@ export async function chat(userId: string, input: ChatInput, emit: (e: GenieEven
 
 const UNAVAILABLE = "The AI model is unavailable, so Genie's built-in rules answered this one.";
 const USED_UP = "Today's free AI limit is used up, so Genie's built-in rules are answering. Ordering still works.";
-const usesModel = (input: ChatInput) => input.engine !== "rules" && getModel() !== null && !modelResting();
+const YOURS_USED_UP = "You've used today's AI replies, so Genie's built-in rules are answering. Ordering still works.";
+const usesModel = (input: ChatInput, userId: string) => input.engine !== "rules" && getModel() !== null && !modelResting() && !turns.full(userId);
 async function hasCart(userId: string) { return Boolean(await one(pool, "select 1 from cart_items where user_id = $1 limit 1", [userId])); }
 
 async function plan(turn: Turn, input: ChatInput, message: string, rest: string, history: ModelMessage[], hinglish: boolean, send: (e: GenieEvent) => void, usage: Usage) {
@@ -100,6 +106,7 @@ async function plan(turn: Turn, input: ChatInput, message: string, rest: string,
   const { box, state, say } = turn;
   if (!model) { send({ type: "engine", engine: "rules" }); return runRules(turn, rest); }
   if (modelResting()) { send({ type: "engine", engine: "rules", note: USED_UP }); return runRules(turn, rest); }
+  if (!turns.take(turn.profile.user_id)) { send({ type: "engine", engine: "rules", note: YOURS_USED_UP }); return runRules(turn, rest); }
   send({ type: "engine", engine: "model", model: modelName() });
   let spoke = false;
   state.offer = null; state.asked = null;

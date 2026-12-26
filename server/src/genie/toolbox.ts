@@ -73,7 +73,7 @@ export class Toolbox {
       const strict = { nonveg: 0, eggetarian: 1, veg: 2, jain: 3 };
       const asked = out.diet as keyof typeof strict | undefined;
       if (c.diet && (!asked || strict[c.diet] > strict[asked])) out.diet = c.diet;
-      const avoid = [...new Set([...((out.avoid_allergens as string[] | undefined) ?? []), ...c.allergens])];
+      const avoid = [...new Set([...(Array.isArray(out.avoid_allergens) ? out.avoid_allergens as string[] : typeof out.avoid_allergens === "string" ? [out.avoid_allergens] : []), ...c.allergens])];
       if (avoid.length) out.avoid_allergens = avoid;
     }
     const cap = (key: string, limit?: number) => { if (limit !== undefined) out[key] = Math.min(Number(out[key] ?? Infinity), limit); };
