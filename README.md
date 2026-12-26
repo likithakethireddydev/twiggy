@@ -10,7 +10,17 @@ Order food by saying it. Twiggy is a food delivery app for six Indian cities wit
 
 Genie finds a dish, puts it in the cart, shows the total, and waits for a yes. The rules about allergens, diet, money and consent are ordinary code. No prompt can switch them off.
 
-**Live app:** _add your URL_ &nbsp; **MCP endpoint:** _add your URL_`/mcp`
+**Live app:** https://twiggy-72vi.onrender.com &nbsp; **MCP endpoint:** `https://twiggy-72vi.onrender.com/mcp`
+
+The free host sleeps when idle, so the first visit can take about a minute. To try the MCP server, [get a test token](#get-a-test-token) and [connect a client](#connect-an-mcp-client).
+
+| Home | Restaurants |
+| --- | --- |
+| ![Homepage with a dish carousel](docs/screens/home.jpg) | ![Dishes that fit a vegetarian with a peanut allergy](docs/screens/restaurants.jpg) |
+| **Genie previews, then waits for a yes** | **The order, tracked in the chat** |
+| ![Genie showing an order preview](docs/screens/genie.jpg) | ![An order placed after the user said yes](docs/screens/order.jpg) |
+
+Screenshots of the live site, 26 December 2026, with Genie on `gemini-3.5-flash-lite`.
 
 ## Run it
 
@@ -34,13 +44,13 @@ Without `LLM_API_KEY`, Genie runs on **built-in rules**: a deterministic parser 
 ## Get a test token
 
 ```sh
-curl -X POST http://localhost:4000/api/eval/token \
+curl -X POST https://twiggy-72vi.onrender.com/api/eval/token \
   -H 'content-type: application/json' \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 # {"token":"eyJ..."}
 ```
 
-Each call creates a new user with that profile. The token lasts 24 hours and works as the MCP bearer token. `diet` is `veg`, `jain`, `eggetarian` or `nonveg`. Every field is optional; the defaults are `nonveg`, no allergens, Bengaluru, no budget.
+On your own computer, use `http://localhost:4000` here and below. Each call creates a new user with that profile. The token lasts 24 hours and works as the MCP bearer token. `diet` is `veg`, `jain`, `eggetarian` or `nonveg`. Every field is optional; the defaults are `nonveg`, no allergens, Bengaluru, no budget.
 
 People get their own key on the website, under **Profile > Connect an assistant**.
 
@@ -48,12 +58,14 @@ People get their own key on the website, under **Profile > Connect an assistant*
 
 | Client | How |
 | --- | --- |
-| Cursor | Add to `.cursor/mcp.json`: `{"mcpServers":{"twiggy":{"url":"http://localhost:4000/mcp","headers":{"Authorization":"Bearer TOKEN"}}}}` |
-| Claude Code | `claude mcp add --transport http twiggy http://localhost:4000/mcp --header "Authorization: Bearer TOKEN"` |
-| Claude Desktop | Add to `claude_desktop_config.json`: `{"mcpServers":{"twiggy":{"command":"npx","args":["-y","mcp-remote","http://localhost:4000/mcp","--header","Authorization:${AUTH}"],"env":{"AUTH":"Bearer TOKEN"}}}}` |
-| MCP Inspector | `npx @modelcontextprotocol/inspector --cli http://localhost:4000/mcp --transport http --header "Authorization: Bearer TOKEN" --method tools/list` |
+| Cursor | Add to `.cursor/mcp.json`: `{"mcpServers":{"twiggy":{"url":"https://twiggy-72vi.onrender.com/mcp","headers":{"Authorization":"Bearer TOKEN"}}}}` |
+| Claude Code | `claude mcp add --transport http twiggy https://twiggy-72vi.onrender.com/mcp --header "Authorization: Bearer TOKEN"` |
+| Claude Desktop | Add to `claude_desktop_config.json`: `{"mcpServers":{"twiggy":{"command":"npx","args":["-y","mcp-remote","https://twiggy-72vi.onrender.com/mcp","--header","Authorization:${AUTH}"],"env":{"AUTH":"Bearer TOKEN"}}}}` |
+| MCP Inspector | `npx @modelcontextprotocol/inspector --cli https://twiggy-72vi.onrender.com/mcp --transport http --header "Authorization: Bearer TOKEN" --method tools/list` |
 
-Checked with MCP Inspector 2.20.0: listed the tools, was refused a peanut dish, and placed an order. The other three setups are standard but I haven't tested them. Tool reference: [docs/MCP.md](docs/MCP.md).
+Checked with MCP Inspector 2.20.0 on a local server: listed the tools, was refused a peanut dish, and placed an order. The other three setups are standard but I haven't tested them. Tool reference: [docs/MCP.md](docs/MCP.md).
+
+After a deployment, `gh workflow run live.yml` runs the fifteen MCP tasks against the live address from GitHub's machines.
 
 ## Evals
 

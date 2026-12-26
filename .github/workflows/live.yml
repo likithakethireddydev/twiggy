@@ -1,0 +1,23 @@
+# Started by hand: what an outside assistant and a stranger's address see on the deployed site.
+#   gh workflow run live.yml -f url=https://YOUR-APP.onrender.com
+name: Live check
+on:
+  workflow_dispatch:
+    inputs: { url: { description: Address of the deployed site, required: true, default: "https://twiggy-72vi.onrender.com" } }
+permissions: { contents: read }
+env: { SITE: "${{ inputs.url }}" }
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - name: Wake the site
+        run: curl -fsS --retry 12 --retry-delay 10 --retry-all-errors "$SITE/api/health"
+      - name: This address's own rate limit (use up another address's meanwhile)
+        run: for i in $(seq 20); do echo "$(date -u +%T) $(curl -s -m 10 -o /dev/null -w '%{http_code}' "$SITE/api/showcase")"; sleep 3; done
+      - run: npm ci
+      - name: Fifteen MCP ordering tasks
+        run: npm run eval:mcp -w server -- "$SITE"
