@@ -103,7 +103,7 @@ The two columns are never mixed: an intent where the model was unavailable and t
 ## Tests
 
 ```sh
-npm test                          # 165 unit, integration and adversarial tests
+npm test                          # 167 unit, integration and adversarial tests
 npm run eval:mcp -w server       # 30 tasks against a running server: 15 orders, 15 hostile clients
 npx playwright install chromium && npm run test:e2e     # 16 browser tests, against a running app
 ```
@@ -149,7 +149,7 @@ Website, API and `/mcp` run in one container ([Dockerfile](Dockerfile)) on one a
 - Rate limits are per process. Use a shared store before running several copies.
 - Hindi script is read by turning it into Hinglish first. Common words are covered; rare ones may be missed by the built-in rules.
 - Voice uses the browser's speech recognition, which not every browser has. The microphone button is hidden where it's missing.
-- Weather suggestions use Open-Meteo. When it can't be reached, suggestions go by time of day.
+- Weather comes from Open-Meteo, or from the city's airport when that fails (Open-Meteo's free limit is per address, and free hosts share theirs). Pune's airport publishes no reports. With neither, suggestions go by time of day.
 
 ## Where things are
 

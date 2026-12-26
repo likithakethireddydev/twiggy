@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import { mealFor } from "../src/commerce/suggestions.js";
+import { forgetWeather, mealFor } from "../src/commerce/suggestions.js";
 import { pool } from "../src/db/pool.js";
 import { createSession } from "../src/http/auth.js";
 import { base, evalUser, useServer } from "./helpers.js";
@@ -109,16 +109,19 @@ describe("reorder suggestions", () => {
 
 describe("time and weather suggestions", () => {
   it("follows the clock in India", () => expect([8, 13, 17, 20, 1].map((h) => mealFor(h * 60).meal)).toEqual(["breakfast", "lunch", "an evening snack", "dinner", "a late-night bite"]));
-  // Stand-in weather replies, one city each because replies are cached. Everything else is real.
+  // Stand-in weather replies. Everything else is real.
   it.each([
     ["rain", "Mumbai", { temperature_2m: 26.2, precipitation: 1.4 }, /^It's raining in Mumbai/, (spice: number) => spice >= 3],
     ["heat", "Chennai", { temperature_2m: 36.4, precipitation: 0 }, /^It's 36°C in Chennai/, (spice: number) => spice <= 1],
+    ["the airport, when the first source is full", "Hyderabad", null, /^It's raining in Hyderabad/, (spice: number) => spice >= 3, { temp: 24, wxString: "-TSRA BR", obsTime: Date.now() / 1000 }],
+    ["rain near the airport isn't rain here", "Bengaluru", null, /^Good for /, () => true, { temp: 24, wxString: "VCSH HZ", obsTime: Date.now() / 1000 }],
     ["no weather service", "Delhi", null, /^Good for /, () => true],
-  ])("%s", async (_, city, current, reason, spiceFits) => {
-    const real = globalThis.fetch;
+  ] as [string, string, object | null, RegExp, (spice: number) => boolean, object?][])("%s", async (_, city, current, reason, spiceFits, airport) => {
+    forgetWeather(); const real = globalThis.fetch, quiet = vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.stubGlobal("fetch", async (url: string | URL | Request, init?: RequestInit) => {
+      if (String(url).startsWith("https://aviationweather.gov/")) return airport ? Response.json([airport]) : new Response("", { status: 503 });
       if (!String(url).startsWith("https://api.open-meteo.com/")) return real(url, init);
-      if (!current) throw new Error("offline");
+      if (!current) return Response.json({ reason: "Daily API request limit exceeded" }, { status: 429 });
       return Response.json({ current });
     });
     try {
@@ -126,7 +129,7 @@ describe("time and weather suggestions", () => {
       const s = (await (await fetch(`${base}/api/suggestions`, { headers: { cookie: `twiggy_session=${await createSession(u.userId)}` } })).json()) as { reason: string; picks: { dish: { spice_level: number; veg_type: string; allergens: string[] } }[] };
       expect(s.reason).toMatch(reason); expect(s.picks.length).toBeGreaterThan(0);
       for (const { dish } of s.picks) { expect(spiceFits(dish.spice_level)).toBe(true); expect(dish.veg_type).toBe("veg"); expect(dish.allergens).not.toContain("peanut"); }
-    } finally { vi.unstubAllGlobals(); }
+    } finally { vi.unstubAllGlobals(); quiet.mockRestore(); forgetWeather(); }
   });
 });
 

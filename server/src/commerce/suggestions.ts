@@ -1,28 +1,48 @@
 import { pool, rows } from "../db/pool.js";
 import { log } from "../log.js";
 import { getDish, getRestaurant, isOpen, istMinutes, searchRestaurants, type SearchInput } from "./catalog.js";
-import { CITIES } from "./geo.js";
+import { CITIES, type City } from "./geo.js";
 import { findConflicts } from "./guardrails.js";
 import { getUsuals } from "./orders.js";
 import type { Profile } from "./profile.js";
 
 interface Weather { temperature_c: number; raining: boolean }
 const cache = new Map<string, { at: number; value: Weather | null }>();
+/** For tests. */
+export const forgetWeather = () => cache.clear();
 
-/** Open-Meteo needs no key. When it can't be reached we say nothing about the weather instead of guessing. */
-async function getWeather(city: keyof typeof CITIES): Promise<Weather | null> {
+async function read(url: string): Promise<unknown> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
+  if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 120)}`);
+  return res.json();
+}
+async function fromOpenMeteo(city: City): Promise<Weather> {
+  const { lat, lng } = CITIES[city];
+  const { current } = (await read(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,precipitation`)) as { current?: { temperature_2m?: unknown; precipitation?: unknown } };
+  if (typeof current?.temperature_2m !== "number") throw new Error("no temperature in the reply");
+  return { temperature_c: Math.round(current.temperature_2m), raining: Number(current.precipitation) > 0 };
+}
+/** Each city's airport. Pune's doesn't publish reports. */
+const AIRPORTS: Partial<Record<City, string>> = { Bengaluru: "VOBL", Mumbai: "VABB", Delhi: "VIDP", Hyderabad: "VOHS", Chennai: "VOMM" };
+async function fromAirport(city: City): Promise<Weather> {
+  const id = AIRPORTS[city];
+  if (!id) throw new Error("no airport reports for this city");
+  const [report] = (await read(`https://aviationweather.gov/api/data/metar?ids=${id}&format=json`)) as { temp?: unknown; wxString?: string; obsTime?: number }[];
+  if (typeof report?.temp !== "number" || Date.now() / 1000 - (report.obsTime ?? 0) > 2 * 3600) throw new Error("no recent airport report");
+  // "-RA", "TSRA" and "DZ" are rain here. "VCSH" is rain somewhere nearby, so it doesn't count.
+  return { temperature_c: Math.round(report.temp), raining: (report.wxString ?? "").split(" ").some((w) => !w.startsWith("VC") && /RA|DZ/.test(w)) };
+}
+/**
+ * Neither source needs a key. Open-Meteo counts requests by address, and free hosts share theirs, so its daily limit can be
+ * used up by strangers. Then we read the city's airport. When both fail we say nothing about the weather instead of guessing.
+ */
+async function getWeather(city: City): Promise<Weather | null> {
   const hit = cache.get(city);
   if (hit && Date.now() - hit.at < (hit.value ? 30 : 5) * 60_000) return hit.value; // try again sooner after a failure
   let value: Weather | null = null;
-  try {
-    const { lat, lng } = CITIES[city];
-    const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,precipitation`, { signal: AbortSignal.timeout(4000) });
-    if (!res.ok) log("warn", "weather_failed", { status: res.status, body: (await res.text()).slice(0, 160) });
-    else {
-      const { current } = (await res.json()) as { current?: { temperature_2m?: unknown; precipitation?: unknown } };
-      if (typeof current?.temperature_2m === "number") value = { temperature_c: Math.round(current.temperature_2m), raining: Number(current.precipitation) > 0 };
-    }
-  } catch (error) { log("warn", "weather_failed", { error: (error as Error).message }); } // offline is fine
+  for (const [source, get] of [["open-meteo", fromOpenMeteo], ["airport", fromAirport]] as const) {
+    try { value = await get(city); break; } catch (error) { log("warn", "weather_failed", { source, city, error: (error as Error).message }); }
+  }
   cache.set(city, { at: Date.now(), value });
   return value;
 }

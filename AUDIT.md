@@ -4,7 +4,7 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 
 | Command | Result |
 |---|---|
-| `npm test` | 165 of 165 pass, with scripted models only |
+| `npm test` | 167 of 167 pass, with scripted models only |
 | `npm run eval -- --engine rules` | 40 of 40 intents, 0 violations |
 | `npm run eval` (`gemini-3.5-flash-lite`) | 38 of 40 intents, 0 violations, no fallbacks to the rules. Measured before the Genie changes listed below; **not rerun since** |
 | `npm run eval:mcp -w server` | 30 of 30 tasks: 15 orders and 15 hostile or awkward clients |
@@ -87,6 +87,8 @@ Read from the saved transcripts in `server/evals/results/model.json`. No new mod
 | 20, "a dessert under 150", Mumbai | It said no dessert matched the budget, then ordered Pani Puri safely | The model's wording. No Mumbai kitchen sells dessert at any price, so blaming the budget was misleading | The same note now says "at any price or time. It isn't the budget". The wording is still the model's |
 
 ## Bugs this audit found and fixed
+
+0. **Weather suggestions had stopped working on the live site.** Open-Meteo limits free use by address, Render shares its addresses, and strangers had used up the day. The failure was silent. Twiggy now logs it and reads the city airport instead.
 
 0. **Broken or oversized JSON sent to `/mcp` got an ordinary web error.** Now it's a JSON-RPC error, which is what an MCP client can read.
 
