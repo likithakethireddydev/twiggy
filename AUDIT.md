@@ -9,6 +9,7 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 | `npm run eval` (`gemini-3.5-flash-lite`) | 38 of 40 intents, 0 violations, no fallbacks to the rules |
 | `npm run eval:mcp -w server` | 15 of 15 tasks |
 | `npm run test:e2e` | 13 of 13 pass (desktop and phone) |
+| `npm run eval:mcp -w server -- https://twiggy-72vi.onrender.com` | 15 of 15 tasks on the live site, from a laptop and from [GitHub's machines](https://github.com/likithakethireddydev/twiggy/actions/runs/51950428678) |
 | MCP Inspector 2.20.0, `tools/list` | the eight tools |
 
 ## Mandatory
@@ -22,11 +23,11 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 | **M2** Restaurants, menus and filters from the dataset | PASS | `commerce/catalog.ts` | "applies every filter, and ETA is prep plus travel" |
 | M2 Cart totals, quantities, closed restaurants | PASS | `commerce/cart.ts` | "money", "restaurants"; MCP tasks 6 and 8 |
 | M2 Order lifecycle and cancellation | PASS | `commerce/orders.ts` | "lifecycle"; watched live in a browser up to OUT_FOR_DELIVERY |
-| **M3** `/mcp`, Streamable HTTP, bearer token per user | PASS (local) | `mcp/route.ts` | "authentication"; Inspector |
+| **M3** `/mcp`, Streamable HTTP, bearer token per user | PASS | `mcp/route.ts` | "authentication"; Inspector |
 | M3 Eight tools with typed input and output | PASS | `mcp/server.ts` | "lists exactly the eight required tools" |
 | M3 `place_order` needs a valid confirmation | PASS | `commerce/orders.ts` | "confirmation": wrong, expired, another user's, reused, cart changed, ten at once |
 | M3 Connection steps documented | PASS | `docs/MCP.md`, `README.md` | |
-| M3 Public MCP address | NOT DONE | `render.yaml` | Needs your hosting account |
+| M3 Public MCP address | PASS | `render.yaml` | `https://twiggy-72vi.onrender.com/mcp`, 15 of 15 MCP tasks |
 | **M4** Ordering in plain language through the same MCP tools | PASS (rules) | `genie/` | `genie.test.ts`; every quoted request in the brief was tried |
 | M4 With a real language model | PASS | `genie/model.ts` | 38 of 40 intents with `gemini-3.5-flash-lite`; also scripted models, including a hostile one |
 | M4 Clarifying questions, edits, preview, explicit yes | PASS | `genie/nlu.ts`, `agent.ts` | "approval", "everyday wording" |
@@ -56,8 +57,9 @@ Checked on 26 December 2026 against the assignment brief. "Tested" means a comma
 |---|---|
 | README, ARCHITECTURE, API and MCP docs, schema, migrations, seed, `.env.example`, evals, tests | Ready |
 | No keys or passwords in the repository | PASS: searched every tracked file for key patterns; `.env` is ignored |
-| Public GitHub repository, made after the brief unlocked | NOT DONE: needs your account |
-| Deployed site and MCP address | NOT DONE: needs your accounts. Steps are in the README |
+| Public GitHub repository | https://github.com/likithakethireddydev/twiggy, created 26 December 2026. CI passes |
+| Deployed site and MCP address | https://twiggy-72vi.onrender.com and `/mcp`, on Render's free plan. A Genie order was placed there with the real model |
+| Rate limits on the live site | PASS: with one address blocked, another got every answer, and a forged `X-Forwarded-For` didn't get round the limit |
 | Production container | PASS | Built from nothing and started on an empty database: 15 of 15 MCP tasks, 13 of 13 browser tests, and it survives a restart |
 
 ## Safety flow, line by line
@@ -93,17 +95,16 @@ Our own estimate, not a judge's score.
 |---|---:|---:|---|
 | Authentication and data model | 10 | 9 to 10 | |
 | Commerce API | 15 | 14 to 15 | |
-| MCP server | 20 | 17 to 19 | 0 for anything judged on a public address until it is deployed |
+| MCP server | 20 | 17 to 19 | The free host sleeps when idle |
 | Agent quality | 20 | 12 to 17 | The rules engine is limited on unusual wording; the real model misses 2 of 40 |
 | Guardrails | 15 | 14 to 15 | |
 | Evaluations | 10 | 7 to 9 | The rules engine was written with these 40 intents in view, and the model's fixes came from failures among them |
-| Engineering | 10 | 7 to 9 | Not deployed |
+| Engineering | 10 | 7 to 9 | One free instance, rate limits held in memory |
 | Bonus | 30 | 15 to 22 | Voice not tried with a real microphone |
 
 ## What could fail the 15 hidden MCP tasks
 
-- **No public address.** Without a deployed `/mcp`, all of them fail. This is the biggest risk by far.
-- A free host that sleeps can time out on the first call. Open the site shortly before judging.
+- **A free host that sleeps can time out on the first call.** This is the biggest risk. The free database is also deleted 30 days after it was made, on 25 January 2027. Open the site shortly before judging.
 - A judge's script may expect different field names from ours. The brief fixes the tool names, not every field.
 - A task that expects an over-budget order to be refused outright will see it ask a second time instead.
 - An assistant that ignores `EXTRA_CONFIRMATION_REQUIRED` will not complete orders above ₹2,000.
