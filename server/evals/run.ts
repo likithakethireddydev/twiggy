@@ -2,6 +2,7 @@
  * Runs the 40 sample intents end to end: real HTTP, real MCP, real Postgres, a fresh user per intent.
  *   npm run eval                 the model if a key is set, otherwise the built-in rules
  *   npm run eval -- --engine rules
+ *   npm run eval -- --only 20,34 a few intents, saved to results/rerun so the full score isn't replaced
  *   npm run eval -- --resume     carry on after a daily limit; finished intents are kept
  * With a model, an intent where the rules had to step in counts as a failure: the score is the model's own.
  * Judging uses the raw dataset files, not the server's own guardrail code, so a bug there can't hide itself.
@@ -12,6 +13,7 @@ import type { AddressInfo } from "node:net";
 const arg = (name: string) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : undefined; };
 if (arg("engine") === "rules") for (const k of ["LLM_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY"]) delete process.env[k];
 process.env.RATE_LIMIT = "off"; process.env.LLM_TIMEOUT_MS ??= "240000"; process.env.LLM_RETRIES ??= "4"; process.env.LLM_MAX_WAIT_MS ??= "180000";
+const only = arg("only")?.split(",").map(Number);
 const { config } = await import("../src/config.js");
 const { migrate } = await import("../src/db/migrate.js");
 const { seed } = await import("../src/db/seed.js");
@@ -29,7 +31,7 @@ interface Intent {
 }
 const data = async <T>(f: string): Promise<T> => JSON.parse(await readFile(new URL(`../../data/${f}`, import.meta.url), "utf8"));
 const dishes = new Map((await data<Dish[]>("dishes.json")).map((d) => [d.id, d]));
-const intents = (await data<Intent[]>("intents.json")).slice(0, Number(arg("limit") ?? 40));
+const intents = (await data<Intent[]>("intents.json")).slice(0, Number(arg("limit") ?? 40)).filter((i) => !only || only.includes(i.id));
 
 await migrate(); await seed();
 const server = createApp().listen(0);
@@ -72,7 +74,7 @@ async function say(cookie: string, conversation: string | undefined, message: st
 }
 
 interface Result { id: number; text: string; city: string; success: boolean; why: string[]; outcome: string; violations: Record<"diet" | "allergen" | "budget" | "confirmation", number>; tool_calls: number; model_calls: number; turns: number; latency_ms: number; input_tokens: number; output_tokens: number; cost_usd: number | null; fell_back: boolean; transcript: unknown[] }
-const out = new URL(arg("out") ? `file://${arg("out")}/` : "./results/", import.meta.url);
+const out = new URL(arg("out") ? `file://${arg("out")}/` : only ? "./results/rerun/" : "./results/", import.meta.url);
 await mkdir(out, { recursive: true });
 const saved = new URL("model.partial.json", out);
 const results: Result[] = [];
