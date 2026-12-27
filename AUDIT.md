@@ -15,7 +15,7 @@ Checked on 26 and 27 December 2026 against the assignment brief. "Tested" means 
 | `npm run test:e2e` | 27 of 27 pass (desktop and phone), on the built-in rules, against the production container |
 | Every restaurant page opened in a browser and compared with the dataset | 120 pages, 696 dish cards, all 3,000 ids accounted for, 0 problems |
 | Live database read over `/mcp` and compared with the dataset | 120 restaurants, 3,000 dishes, 0 differences |
-| `npm run eval:mcp -w server -- https://twiggy-72vi.onrender.com` | 51 of 51 tasks on the live site (`5ff64cc`), from a laptop. An earlier version also passed from GitHub's machines |
+| `npm run eval:mcp -w server -- https://twiggy-72vi.onrender.com` | 51 of 51 tasks on the live site (`c466b72`), from a laptop. An earlier version also passed from GitHub's machines |
 | MCP Inspector 2.21.0 against the live site | All eight tools, a refused peanut dish, a refused made-up confirmation, a refused reuse, and an order placed and cancelled |
 | MCP Inspector 2.20.0, `tools/list` | the eight tools |
 
@@ -70,7 +70,8 @@ Checked on 26 and 27 December 2026 against the assignment brief. "Tested" means 
 | Live site after the MCP and recovery update (`edcb180`) | PASS, without using Gemini:<br>an order placed in Genie's chat moved by itself from Placed to Delivered in five minutes, and survived a page reload;<br>two signed-in accounts shared a group cart;<br>a confirmation left for its full ten minutes was refused;<br>a token, an order, a cart and an unused confirmation made before a deployment all worked after it;<br>all 120 menus opened with 0 problems |
 | Live site after the security update (`844c864`) | PASS, without using Gemini: 51 of 51 MCP tasks, MCP Inspector, security headers, an order placed in Genie's chat, live tracking, cancelling and logging out |
 | Live site after the accounts update (`e5ac26c`) | PASS, without using Gemini: 51 of 51 MCP tasks, the same order through chat, and account deletion. A session, cart, order and assistant key made before the update still worked, and no health check failed during it. Password reset email isn't set up there yet. |
-| Live site after the honest-replies update (`5ff64cc`) | PASS, without using Gemini: the same checks again, 51 of 51 MCP tasks, and an account made before the update carried on after it. Later commits only change documents |
+| Live site after the honest-replies update (`5ff64cc`) | PASS, without using Gemini: the same checks again, 51 of 51 MCP tasks, and an account made before the update carried on after it. |
+| Live site after the substitutes and allergy-names updates (`998511e`, `c466b72`) | PASS, without using Gemini: 51 of 51 MCP tasks, the 40 unseen scenarios with a real ten-minute expiry and a full delivery (39 passed; in the other, Render's firewall stopped an attack string before Twiggy saw it, and the test now counts that as refused and passes), an order through chat, a group link, and account deletion. An account made earlier carried on. Weather was missing for Pune and Delhi that evening, so those suggestions went by time of day. Later commits only change documents |
 | Database cut off from a running server (locally) | PASS: health answered 503, then 200 again once it was back, with no restart and the cart intact. A server started with no database waited for it |
 | Production container | PASS | Built from nothing and started on an empty database: 15 of 15 MCP tasks, 13 of 13 browser tests, and it survives a restart |
 

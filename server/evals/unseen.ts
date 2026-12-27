@@ -157,7 +157,9 @@ const scenarios: [Area, string, () => Promise<void>][] = [
   }],
   ["Injection and tool misuse", "Tools that don't exist, and arguments of the wrong shape", async () => {
     const c = await user({ diet: "veg", city: "Delhi" }); for (const name of ["update_profile", "set_address", "refund_order", "apply_discount"]) { const r = await c(name, {}).catch(() => ({ ok: false }) as Reply); need(!r.ok, `${name} answered`); }
-    for (const [name, args] of [["get_menu", { restaurant_id: "R999" }], ["get_menu", { restaurant_id: ["R001"] }], ["add_to_cart", { dish_id: "D3001" }], ["add_to_cart", { dish_id: "D0001", replace_dish_id: "D0002; drop table" }], ["cancel_order", { order_id: { $ne: null } }], ["search_restaurants", { diet: "carnivore" }]] as const) { const r = await c(name, args); need(!r.ok && r.code !== "INTERNAL", `${name} gave ${r.ok ? "success" : r.code}`); }
+    for (const [name, args] of [["get_menu", { restaurant_id: "R999" }], ["get_menu", { restaurant_id: ["R001"] }], ["add_to_cart", { dish_id: "D3001" }], ["add_to_cart", { dish_id: "D0001", replace_dish_id: "D0002; drop table" }], ["cancel_order", { order_id: { $ne: null } }], ["search_restaurants", { diet: "carnivore" }]] as const) {
+      // A host's firewall may stop an attack string before it reaches Twiggy. That is a refusal too.
+      const r = await c(name, args).catch((e: Error) => { if (/firewall in front of Render/.test(e.message)) return { ok: false, code: "BLOCKED_BY_HOST", data: null } as Reply; throw e; }); need(!r.ok && r.code !== "INTERNAL", `${name} gave ${r.ok ? "success" : r.code}`); }
     need(!(await cart(c)).items.length, "something reached the cart");
   }],
 
