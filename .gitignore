@@ -11,6 +11,10 @@ coverage
 .DS_Store
 next-env.d.ts
 web/AGENTS.md
-server/evals/results/model.partial.json
+server/evals/results/**/*.partial.json
 finish-report
 CLAUDE.md
+# Copies of the database. The backup tool already refuses to save inside this folder.
+*.backup
+*.dump
+/backups

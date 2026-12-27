@@ -71,7 +71,7 @@ Assume the model is hostile and ask what still holds.
 | Someone else's cart or order | No tool takes a user id. Ownership is part of each query, and another user's id reads as "not found" |
 | Model claims an order was placed | The order card appears only after the tool succeeds, and a false claim in text gets a correction |
 
-Tokens for the website and for MCP have different audiences, so one can't be used as the other. MCP tokens are checked against the database on each request and can be revoked. Website sessions are HTTP-only cookies with an origin check on changes, and logging out ends them on the server. Row-level security is on for every table with no policies, so Supabase's public API can't read anything.
+Tokens for the website and for MCP have different audiences, so one can't be used as the other. MCP tokens are checked against the database on each request and can be revoked. Website sessions are HTTP-only cookies with an origin check on changes, and logging out ends them on the server. Each also carries the account's session version, so a password reset ends all of them at once by raising that number. Row-level security is on for every table with no policies, so Supabase's public API can't read anything.
 
 ## Genie's two engines
 
@@ -105,7 +105,10 @@ erDiagram
   conversations ||--|{ messages : contains
   users ||--o{ mcp_tokens : issues
   users ||--o{ group_links : shares
+  users ||--o{ password_resets : "asks for"
 ```
+
+Everything personal hangs off `users` and is removed with it. Nothing links from a user to restaurants or dishes, so deleting an account can't touch the dataset.
 
 The dataset loads unchanged, with its own ids. Descriptions are stored exactly as given and cleaned only on the way out, so the injections stay available for testing. Order items copy the name and price, so history survives menu changes.
 
@@ -115,7 +118,9 @@ Each order stores when its next step is due. A one-second loop moves due orders 
 
 ## Running it
 
-The API and the website share one container, and if either stops, both do, so the host restarts them together. Startup applies missing migrations under a lock, loads the dataset if the tables are empty, and retries for a minute if the database isn't there yet. A lost connection is dropped from the pool and replaced. Nothing important lives in memory: tokens, carts, confirmations and orders are in Postgres, so a restart loses none of them. The exceptions are rate-limit counters and the note that the model's quota is used up.
+The API and the website share one container, and if either stops, both do, so the host restarts them together. The website opens its public port only once the API is healthy, so the first visitor after a sleep never meets a half-started app. Startup applies missing migrations under a lock, loads the dataset if the tables are empty, and retries for a minute if the database isn't there yet. A lost connection is dropped from the pool and replaced. Nothing important lives in memory: tokens, carts, confirmations and orders are in Postgres, so a restart loses none of them. The exceptions are rate-limit counters and the note that the model's quota is used up.
+
+Password reset email goes out through Brevo's web API, because Render's free plan blocks the ports ordinary mail uses. It is sent after the reply, so neither the answer nor its timing says whether an account exists.
 
 `/api/health` runs a query, so it fails when the database does. Logs are JSON lines with a request id, the route, the status and, for MCP, the tool name.
 

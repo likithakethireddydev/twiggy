@@ -14,8 +14,10 @@ import { pool, rows, transaction } from "../db/pool.js";
 import { asRefusal, TwiggyError } from "../errors.js";
 import { audit, log, reason } from "../log.js";
 import { chat } from "../genie/agent.js";
+import { emailReady } from "../email.js";
 import { getModel, modelName, modelResting } from "../genie/model.js";
 import { handleMcp } from "../mcp/route.js";
+import { deleteAccount, ownPassword, resetPassword, sendResetLink } from "./account.js";
 import { createEvalUser, createMcpToken, createSession, endSession, logIn, SESSION_SECONDS, signUp, verifyToken } from "./auth.js";
 import { address, Counter, DAY, rateLimit, tooMany } from "./rate-limit.js";
 
@@ -93,8 +95,8 @@ export function createApp() {
     const { token } = await createEvalUser(EvalBody.parse(req.body ?? {}));
     res.status(201).json({ token });
   }));
-  const startSession = async (res: Response, userId: string) => {
-    res.cookie(COOKIE, await createSession(userId), { httpOnly: true, sameSite: "lax", secure: config.production, maxAge: SESSION_SECONDS * 1000, path: "/" });
+  const startSession = async (res: Response, userId: string, version?: number) => {
+    res.cookie(COOKIE, await createSession(userId, version), { httpOnly: true, sameSite: "lax", secure: config.production, maxAge: SESSION_SECONDS * 1000, path: "/" });
     return getProfile(pool, userId);
   };
   app.post("/api/auth/signup", rateLimit(20), rateLimit(500, DAY), route(async (req, res) => {
@@ -108,15 +110,43 @@ export function createApp() {
     const account = b.email.toLowerCase(), here = `${account}|${address(req)}`;
     if (wrongHere.full(here) || wrongAnywhere.full(account)) { audit("login_blocked", { who: who(req) }, "warn"); throw tooMany(res, wrongHere.full(here) ? wrongHere.retryAfter(here) : wrongAnywhere.retryAfter(account), "Too many wrong passwords. Wait 15 minutes and try again."); }
     try {
-      const id = await logIn(b.email, b.password);
+      const { id, version } = await logIn(b.email, b.password);
       wrongHere.clear(here); audit("logged_in", { user: id, who: who(req) });
-      return await startSession(res, id);
+      return await startSession(res, id, version);
     } catch (error) {
       if (error instanceof TwiggyError && error.code === "UNAUTHENTICATED") { wrongHere.take(here); wrongAnywhere.take(account); audit("login_failed", { who: who(req) }, "warn"); }
       throw error;
     }
   }));
   app.post("/api/auth/logout", route(async (req, res) => { await endSession(cookie(req, COOKIE)); res.clearCookie(COOKIE, { path: "/" }); return { ok: true }; }));
+  // The same answer whether or not the account exists, sent before we look. The caps protect inboxes, and the email service's free daily allowance.
+  const asked = new Counter(3, 60 * 60_000), sentToday = new Counter(200, DAY);
+  app.post("/api/auth/forgot", rateLimit(5), rateLimit(30, DAY), route(async (req, res) => {
+    const { email } = z.object({ email: Credentials.shape.email }).parse(req.body);
+    if (!emailReady()) throw new TwiggyError("UNAVAILABLE", "Twiggy can't send email yet, so passwords can't be reset here.");
+    audit("reset_requested", { who: who(req) });
+    res.status(202).json({ ok: true });
+    if (!asked.take(email.toLowerCase())) return audit("reset_withheld", { who: who(req) }, "warn");
+    if (!sentToday.take("all")) return log("error", "reset_daily_limit");
+    await sendResetLink(email);
+  }));
+  app.post("/api/auth/reset", rateLimit(10), route(async (req, res) => {
+    const { token, password } = z.object({ token: z.string().max(100), password: Credentials.shape.password }).parse(req.body);
+    const { email } = await resetPassword(token, password);
+    wrongHere.clear(`${email}|${address(req)}`); wrongAnywhere.clear(email); // the owner is back, with a password nobody has been guessing at
+    res.clearCookie(COOKIE, { path: "/" });
+    return { ok: true };
+  }));
+  // Whose account goes is decided by the session alone. The password proves it isn't someone at an unlocked computer, and the word that it isn't a slip.
+  app.post("/api/me/delete", rateLimit(10), route(async (req, res) => {
+    const id = await user(req), { password } = z.object({ password: z.string().min(1, "Enter your password").max(200), confirm: z.literal("DELETE", "Type DELETE to confirm") }).parse(req.body);
+    const account = (await getProfile(pool, id)).email, here = `${account}|${address(req)}`;
+    if (wrongHere.full(here) || wrongAnywhere.full(account)) throw tooMany(res, Math.max(wrongHere.retryAfter(here), wrongAnywhere.retryAfter(account)), "Too many wrong passwords. Wait 15 minutes and try again.");
+    if (!await ownPassword(id, password)) { wrongHere.take(here); wrongAnywhere.take(account); audit("delete_refused", { user: id, who: who(req) }, "warn"); throw new TwiggyError("FORBIDDEN", "That isn't your password, so nothing was deleted."); }
+    const result = await deleteAccount(id);
+    res.clearCookie(COOKIE, { path: "/" });
+    return { ok: true, ...result };
+  }));
   app.get("/api/me", route(me));
   app.put("/api/me", route(async (req) => { const id = await user(req); const body = ProfileBody.parse(req.body); return transaction((db) => saveProfile(db, id, body)); }));
   app.get("/api/options", route(async () => ({ cities: Object.entries(CITIES).map(([name, c]) => ({ name, ...c })), allergens: KNOWN_ALLERGENS, diets: DIETS })));
@@ -159,10 +189,11 @@ export function createApp() {
     let order = await getOrder(pool, userId, param(req, "id"));
     const write = openStream(req, res);
     write(order);
-    let last: string = order.status;
+    let last: string = order.status, beats = 0;
     while (!res.writableEnded && !req.destroyed && order.status !== "DELIVERED" && order.status !== "CANCELLED") {
       await new Promise((r) => setTimeout(r, 1000));
       if (res.closed) return;
+      if (++beats % 15 === 0) await user(req); // a session that was ended stops here too
       order = await getOrder(pool, userId, order.id);
       if (order.status !== last) { last = order.status; write(order); } else res.write(": still here\n\n");
     }

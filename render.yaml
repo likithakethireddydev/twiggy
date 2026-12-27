@@ -17,6 +17,8 @@ services:
         fromDatabase: { name: twiggy-db, property: connectionString }
       - { key: JWT_SECRET, generateValue: true }
       - { key: LLM_API_KEY, sync: false }
+      - { key: EMAIL_API_KEY, sync: false } # optional: password reset email, from brevo.com
+      - { key: EMAIL_FROM, sync: false } # optional: the sender address verified there
       - { key: LLM_PROVIDER, value: gemini }
       - { key: LLM_MODEL, value: gemini-3.5-flash-lite }
       - { key: LLM_RPM, value: "10" }

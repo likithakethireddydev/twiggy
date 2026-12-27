@@ -12,7 +12,7 @@ export const STATUSES = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", 
 export type OrderStatus = (typeof STATUSES)[number] | "CANCELLED";
 /** Seconds an order spends in each state at SIMULATOR_SPEED=1. */
 const STAGE_SECONDS: Partial<Record<OrderStatus, number>> = { PLACED: 20, ACCEPTED: 70, PREPARING: 90, OUT_FOR_DELIVERY: 120 };
-const CANCELLABLE: OrderStatus[] = ["PLACED", "ACCEPTED"];
+export const CANCELLABLE: OrderStatus[] = ["PLACED", "ACCEPTED"];
 
 type ExtraReason = "HIGH_VALUE" | "OVER_BUDGET";
 export interface Preview {

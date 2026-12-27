@@ -13,6 +13,7 @@ export async function cleanUp() {
     confirmations: await gone("delete from confirmations where id in (select id from confirmations where consumed_at is null and expires_at < now() - interval '1 day' limit 500)"),
     tokens: await gone("delete from mcp_tokens where id in (select id from mcp_tokens where expires_at < now() - interval '1 day' limit 500)"),
     links: await gone("delete from group_links where token_hash in (select token_hash from group_links where expires_at < now() - interval '1 day' limit 500)"),
+    resets: await gone("delete from password_resets where token_hash in (select token_hash from password_resets where expires_at < now() limit 500)"),
     sessions: await gone("delete from revoked_sessions where jti in (select jti from revoked_sessions where expires_at < now() limit 500)"),
   };
 }

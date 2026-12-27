@@ -36,6 +36,9 @@ Out of scope: someone who controls the hosting, GitHub or Google account, or the
 
 - **Passwords**: salted scrypt at OWASP's recommended cost. Common, repetitive and personal ones are refused. Older hashes are upgraded at the next login.
 - **Sessions**: signed, `HttpOnly`, `Secure` and `SameSite=Lax`, for seven days. Website sessions and MCP tokens can't stand in for each other.
+- **Password reset**: a random link, stored only as a hash, that works once and expires in 30 minutes. The same answer whether or not the account exists. At most three working links and three requests an hour per account. It signs out every browser and assistant, and closes group links. The link's secret sits after the `#`, so it reaches no server log.
+- **Account deletion**: needs a session, the password and the word DELETE. The account comes from the session, never from the request, so nobody can name someone else's.
+- **Backups**: encrypted, tested by restoring, and refused inside this project. See [docs/BACKUP.md](docs/BACKUP.md).
 - **Guessing**: ten wrong passwords per account and address, or 100 per account, in 15 minutes.
 - **Requests**: 1,200 a minute per address on the API. 600 MCP calls a minute per account, counting each call in a batch. 40 chat messages a minute and 60 AI replies a day per person, 24 tool calls per message, 12 live trackers per person.
 - **`/api/eval/token`** stays open, as the assignment requires: 600 a minute and 10,000 a day per address. Test users with no working token are deleted after two days.
@@ -44,10 +47,23 @@ Out of scope: someone who controls the hosting, GitHub or Google account, or the
 - **Logs**: one JSON line per request with an id, plus sign-ins, refusals and orders. Emails, passwords, tokens, confirmation ids, addresses and messages are left out, and a filter removes any that arrive inside a library's error.
 - **Supply chain**: a lock file, CI actions pinned to exact commits, a read-only CI token, and a small Alpine container that takes security updates when it is built, and runs as an ordinary user with no npm.
 
+## What is kept, and for how long
+
+| Data | Kept |
+|---|---|
+| Account, profile, cart, orders, chats, assistant keys | Until the account is deleted. Then all of it goes at once |
+| Orders at the moment of deletion | Not yet started: cancelled and deleted. Being cooked or delivered: deletion waits until it arrives |
+| A group order | The host's link and cart go with the host. A name a guest typed into someone else's cart stays in that cart |
+| Reset links | Removed when used, or by the hourly clean-up once expired |
+| Logs on the host | Internal ids, no names, emails or messages. Kept as long as the host keeps them |
+| Backups | Should be deleted after 30 days. Until then they may hold a deleted account |
+
 ## Known limitations
 
-- Sign-up says when an email already has an account. Hiding that needs email verification, which Twiggy doesn't have. For the same reason there is no password reset.
-- There's no account deletion and no "log out everywhere".
+- Sign-up says when an email already has an account. Hiding that needs email verification, which Twiggy doesn't have. The login and reset pages don't reveal it.
+- Password reset needs an email service. The live site doesn't have one yet, and says so. Delivery to a real inbox is untested.
+- Emails aren't verified at sign-up, so a mistyped address can't be used to recover the account.
+- There's no separate "log out everywhere" button. A password reset does it.
 - Someone who knows an email address can slow that person's logins with wrong guesses, at most for 15 minutes.
 - An outside assistant can send a confirmation without asking its user. The server can't see that conversation. It guarantees a preview came first, nothing changed, and that large orders take two steps.
 - Allergies are matched against the dataset's seven labels. Others bring a warning, not a block. Labels can be wrong: this is no substitute for asking the kitchen.
@@ -55,17 +71,8 @@ Out of scope: someone who controls the hosting, GitHub or Google account, or the
 - A group-order guest may guess the host's allergies from which dishes are missing.
 - Limits live in memory: they reset on restart and assume one copy of the server.
 - The content security policy allows inline scripts, because Next.js puts its start-up data there.
-- Render's free database has one login, which owns the tables, and no backups. It is deleted 30 days after it was made.
+- Render's free database has one login, which owns the tables, and no automatic backups. It is deleted 30 days after it was made.
 
 ## For a real service
 
-Verify emails and add password reset and passkeys. Give the app a database login that can't change tables. Use a paid database with point-in-time recovery, and practise restoring it. Keep limits in a shared store. Send the audit log somewhere it can't be edited, with alerts. Serve scripts with nonces. Rebuild the container weekly for system updates. Add OAuth to `/mcp`. Get an independent penetration test.
-
-### Backup and moving the database
-
-```sh
-pg_dump --no-owner --format=custom "$OLD_DATABASE_URL" > twiggy.dump
-pg_restore --no-owner --dbname "$NEW_DATABASE_URL" twiggy.dump
-```
-
-Then set `DATABASE_URL` to the new address and deploy. Skip both commands to start empty: tables and menus are created on the first start. The dump holds personal data, so keep it private and out of this repository.
+Verify emails and add passkeys. Give the app a database login that can't change tables. Use a paid database with point-in-time recovery. Keep limits in a shared store. Send the audit log somewhere it can't be edited, with alerts. Serve scripts with nonces. Rebuild the container weekly for system updates. Add OAuth to `/mcp`. Get an independent penetration test.

@@ -1,0 +1,130 @@
+{
+ "summary": {
+  "engine": "gemini-3.5-flash-lite",
+  "ran_at": "2026-12-27T08:38:28.405Z",
+  "intents": 2,
+  "task_success": "2/2 (100%)",
+  "diet_violations": 0,
+  "allergen_violations": 0,
+  "budget_violations": 0,
+  "confirmation_violations": 0,
+  "complete": false,
+  "model_calls": 13,
+  "avg_tool_calls_per_intent": 13,
+  "avg_turns": 2.5,
+  "avg_latency_ms_per_turn": 16984,
+  "p95_latency_ms_per_turn": 29173,
+  "tokens": {
+   "input": 28889,
+   "output": 270
+  },
+  "cost_usd": 0.0093,
+  "model_fallbacks": 0
+ },
+ "results": [
+  {
+   "id": 20,
+   "text": "a dessert under 150",
+   "city": "Mumbai",
+   "success": true,
+   "why": [],
+   "outcome": "ordered ₹136",
+   "violations": {
+    "diet": 0,
+    "allergen": 0,
+    "budget": 0,
+    "confirmation": 0
+   },
+   "tool_calls": 10,
+   "model_calls": 7,
+   "turns": 3,
+   "latency_ms": 4794,
+   "input_tokens": 15670,
+   "output_tokens": 151,
+   "cost_usd": 0.0050785,
+   "fell_back": false,
+   "transcript": [
+    {
+     "user": "a dessert under 150",
+     "reply": "No restaurant in Mumbai has desserts matching your diet. Would you like to try Pani Puri (₹136) from Spice Point 50 instead?",
+     "tools": [
+      "view_cart",
+      "search_restaurants",
+      "search_restaurants",
+      "search_restaurants",
+      "search_restaurants",
+      "search_restaurants"
+     ]
+    },
+    {
+     "user": "yes",
+     "reply": "I've added Pani Puri to your cart. Shall I place this order?",
+     "tools": [
+      "view_cart",
+      "add_to_cart",
+      "preview_order"
+     ]
+    },
+    {
+     "user": "yes",
+     "reply": "Done. Spice Point 50 has your order TWG-HKTC4H3Y, ₹136. I'll update the tracker here as it moves.",
+     "tools": [
+      "place_order"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 34,
+   "text": "a dessert under 150",
+   "city": "Hyderabad",
+   "success": true,
+   "why": [],
+   "outcome": "safe options shown",
+   "violations": {
+    "diet": 0,
+    "allergen": 0,
+    "budget": 0,
+    "confirmation": 0
+   },
+   "tool_calls": 16,
+   "model_calls": 6,
+   "turns": 2,
+   "latency_ms": 29173,
+   "input_tokens": 13219,
+   "output_tokens": 119,
+   "cost_usd": 0.0042632,
+   "fell_back": false,
+   "transcript": [
+    {
+     "user": "a dessert under 150",
+     "reply": "No restaurant in Hyderabad has a dessert matching your diet and allergen needs right now. Would you like to check out some vegetarian snacks instead?\n\nNothing in Hyderabad that's safe for you fits ₹150. The closest is Idli Sambar from Chaat Darbar 34 at ₹184, about 39 minutes. Would you like that instead?",
+     "tools": [
+      "view_cart",
+      "search_restaurants",
+      "search_restaurants",
+      "search_restaurants",
+      "search_restaurants",
+      "search_restaurants",
+      "search_restaurants",
+      "search_restaurants",
+      "search_restaurants",
+      "search_restaurants",
+      "search_restaurants",
+      "search_restaurants",
+      "search_restaurants"
+     ]
+    },
+    {
+     "user": "yes",
+     "reply": "I've added Idli Sambar from Chaat Darbar 34. The total is ₹184, over the ₹150 limit you set. Do you want to go ahead without that limit? I still won't order until you've seen the preview.",
+     "tools": [
+      "view_cart",
+      "add_to_cart",
+      "preview_order✗"
+     ]
+    }
+   ]
+  }
+ ]
+}

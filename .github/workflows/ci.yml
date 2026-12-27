@@ -27,8 +27,11 @@ jobs:
       - name: Evals (built-in rules, no key needed)
         run: npm run eval -- --engine rules
       - run: npm run build
+      - name: Back up, restore into a separate database, and carry on there
+        run: npm run backup:drill
       - run: npx playwright install --with-deps chromium
       - name: Browser tests
+        env: { EMAIL_API_KEY: stand-in, EMAIL_FROM: hello@twiggy.test, EMAIL_API_URL: "http://127.0.0.1:4025" }
         run: |
           npm start -w server & npm start -w web &
           npx --yes wait-on@9.5.1 -t 60s http://localhost:4000/api/health http://localhost:3000

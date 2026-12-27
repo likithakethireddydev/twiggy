@@ -20,19 +20,23 @@ export async function hashPassword(password: string) {
   const salt = randomBytes(16);
   return `${salt.toString("base64")}:${(await scryptAsync(password, salt, 32, cost(PASSES))).toString("base64")}:${PASSES}`;
 }
-const DUMMY = `${Buffer.alloc(16).toString("base64")}:${Buffer.alloc(32).toString("base64")}:${PASSES}`;
-async function checkPassword(password: string, stored: string) {
+export const DUMMY = `${Buffer.alloc(16).toString("base64")}:${Buffer.alloc(32).toString("base64")}:${PASSES}`;
+export async function checkPassword(password: string, stored: string) {
   const [s, h, p = "1"] = stored.split(":") as [string, string, string?], salt = Buffer.from(s, "base64"), passes = Number(p);
   const ok = timingSafeEqual(await scryptAsync(password, salt, 32, cost(passes)), Buffer.from(h, "base64"));
   if (passes < PASSES) await scryptAsync(password, salt, 32, cost(PASSES - passes)); // an older account takes as long to check as any other, or as none
   return { ok, old: passes < PASSES };
 }
 
-const sign = (userId: string, audience: Audience, seconds: number, jti: string) =>
-  new SignJWT({}).setProtectedHeader({ alg: "HS256" }).setSubject(userId).setIssuer(ISSUER).setAudience(audience)
+const sign = (userId: string, audience: Audience, seconds: number, jti: string, claims = {}) =>
+  new SignJWT(claims).setProtectedHeader({ alg: "HS256" }).setSubject(userId).setIssuer(ISSUER).setAudience(audience)
     .setJti(jti).setIssuedAt().setExpirationTime(`${seconds}s`).sign(config.jwtSecret);
 
-export const createSession = (userId: string) => sign(userId, "twiggy-web", SESSION_SECONDS, randomUUID());
+/** `version` is the one read together with the password. Then a password that is reset while someone logs in with the old one doesn't let them in. */
+export async function createSession(userId: string, version?: number) {
+  const v = version ?? (await one<{ session_version: number }>(pool, "select session_version from users where id = $1", [userId]))?.session_version ?? 0;
+  return sign(userId, "twiggy-web", SESSION_SECONDS, randomUUID(), { v });
+}
 
 export async function createMcpToken(db: Db, userId: string, label: string, seconds: number) {
   const id = randomUUID();
@@ -50,7 +54,7 @@ export async function verifyToken(token: string | undefined, audience: Audience)
   if (audience === "twiggy-mcp") {
     // MCP tokens live long, so they are checked against the database and can be revoked.
     if (!(await one(pool, "select 1 from mcp_tokens where id = $1 and user_id = $2 and revoked_at is null and expires_at > now()", [claims.jti, claims.sub]))) throw refuse();
-  } else if (!(await one(pool, "select 1 from users where id = $1 and not exists (select 1 from revoked_sessions where jti = $2)", [claims.sub, claims.jti]))) throw refuse();
+  } else if (!(await one(pool, "select 1 from users where id = $1 and session_version = $3 and not exists (select 1 from revoked_sessions where jti = $2)", [claims.sub, claims.jti, typeof claims.v === "number" ? claims.v : 0]))) throw refuse();
   return claims.sub!;
 }
 
@@ -74,11 +78,11 @@ export async function signUp(input: { email: string; password: string; name: str
   });
 }
 export async function logIn(email: string, password: string) {
-  const user = await one<{ id: string; password_hash: string | null }>(pool, "select id, password_hash from users where email = $1", [email.toLowerCase()]);
+  const user = await one<{ id: string; password_hash: string | null; session_version: number }>(pool, "select id, password_hash, session_version from users where email = $1", [email.toLowerCase()]);
   const { ok, old } = await checkPassword(password, user?.password_hash ?? DUMMY); // same work either way, so timing doesn't reveal accounts
   if (!ok || !user?.password_hash) throw new TwiggyError("UNAUTHENTICATED", "That email and password don't match");
-  if (old) await pool.query("update users set password_hash = $2 where id = $1", [user.id, await hashPassword(password)]);
-  return user.id;
+  if (old) await pool.query("update users set password_hash = $2 where id = $1 and password_hash = $3", [user.id, await hashPassword(password), user.password_hash]);
+  return { id: user.id, version: user.session_version };
 }
 /** POST /api/eval/token: a brand-new user with exactly this profile. It can never return an existing user. */
 export async function createEvalUser(profile: ProfileInput) {

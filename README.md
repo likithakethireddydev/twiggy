@@ -88,7 +88,19 @@ After a deployment, `gh workflow run live.yml` wakes the site and runs the 51 MC
 
 Read the first column with care: the rules engine was written with these 40 intents in view, so its score shows the pipeline and guardrails work, not how well it handles new phrasing. The rules' latency was measured on a two-core machine with everything local.
 
-The model column is one full run on 26 December 2026. Its latency includes the pauses that keep it under ten requests a minute (`LLM_RPM`), so it says little about the model's own speed. An earlier run scored 29/40. Most of its failures were ours: a yes to the model's own suggestion never reached the model. We fixed that, told the model to offer only what a search returned, and ran all 40 again without changing the judge. Both misses are "a dessert under 150" in a city that has none: one offered something else without the plain words the judge looks for, the other found nothing to offer. We have since fixed the cause of the second in code (see [AUDIT.md](AUDIT.md)), but **haven't rerun the model**, so 38/40 is still the only measured score. Every transcript is in [server/evals/results](server/evals/results).
+The model column is one full run on 26 December 2026. Its latency includes the pauses that keep it under ten requests a minute (`LLM_RPM`), so it says little about the model's own speed. An earlier run scored 29/40. Most of its failures were ours: a yes to the model's own suggestion never reached the model. We fixed that, told the model to offer only what a search returned, and ran all 40 again without changing the judge. Both misses are "a dessert under 150" in a city that has none: one offered something else without the plain words the judge looks for, the other found nothing to offer. Every transcript is in [server/evals/results](server/evals/results).
+
+**The two misses, run again.** On 27 December 2026 those two intents alone were rerun once with the same model, after a fix. This is a separate result and doesn't turn 38/40 into 40/40.
+
+| Rerun of intents 20 and 34 only | |
+| --- | --- |
+| Task success | 2/2 |
+| Violations of any kind | 0 |
+| Tool calls per intent | 13 |
+| Latency per turn, average and 95th percentile | 17.0 s and 29.2 s, including waits |
+| Cost at list price | $0.0093 for both |
+
+Both passed, but reading the replies showed a remaining fault: neither city sells any dessert, and Genie still said none matched "your diet". We have changed the code to say plainly that nobody there sells it. That last change is **tested with scripted models only**. [Transcripts](server/evals/results/rerun/model.md).
 
 To repeat the second column, set `LLM_API_KEY` in `.env` and run:
 
@@ -103,10 +115,13 @@ The two columns are never mixed: an intent where the model was unavailable and t
 ## Tests
 
 ```sh
-npm test                          # 260 unit, integration and adversarial tests
+npm test                          # 295 unit, integration and adversarial tests
 npm run test:ai                   # 60 of them: attacks on Genie with scripted, hostile models
 npm run eval:mcp -w server        # 51 tasks against a running server, with a score for each kind of trap
-npx playwright install chromium && npm run test:e2e     # 19 browser tests, against a running app
+npx playwright install chromium && npm run test:e2e     # 24 browser runs, against a running app
+npm run eval:attacks -w server    # lists 17 attacks for the real model. Sends nothing without --approved N
+npm run backup:drill              # backs up, restores elsewhere, and carries on there
+npm run watch:live -w server      # is the live site answering, and is it Twiggy that answers?
 ```
 
 The server tests use a database whose name must contain `test` (`TEST_DATABASE_URL`), which they wipe. The adversarial ones cover forged and revoked tokens, other users' confirmations and orders, expired and replayed confirmations, ten simultaneous `place_order` calls, a cart edited mid-order, a price changed after the preview, every kind of dish against every diet, the dataset's prompt injections and variations on them, and a scripted hostile model.
@@ -125,11 +140,13 @@ Website, API and `/mcp` run in one container ([Dockerfile](Dockerfile)) on one a
 ### Keeping it running on the free plan
 
 - **It sleeps after 15 idle minutes** and takes a while to wake: 17.5 seconds the one time we measured it, and Render says it can be 50 or more. Before a demo, open the site or run `gh workflow run live.yml`, which wakes it and then checks it. Nothing is lost while it sleeps: orders catch up from the clock.
-- **The free database is deleted 30 days after it was made** (this one: about 25 January 2027). To replace it, make a new Postgres database anywhere, set `DATABASE_URL` on the web service to its address, and deploy. The server creates its tables and loads all 3,000 dishes by itself on an empty database; CI does this on every push. Accounts and orders are not carried over unless you copy them first with `pg_dump`.
+- **The free database is deleted 30 days after it was made** (this one: about 25 January 2027). [docs/BACKUP.md](docs/BACKUP.md) covers backing it up, restoring, and moving to another. On an empty database the server creates its tables and loads all 3,000 dishes by itself.
 - **If the database is unreachable**, the server waits up to a minute at startup, answers `503` on `/api/health` while it's down, and reconnects by itself.
 - **The free Gemini quota** covers roughly 90 chat orders a day. After that, or when the per-minute limit would mean a wait of more than 25 seconds (`LLM_MAX_WAIT_MS`), the built-in rules answer and the chat says so. MCP never uses the model.
 - **To see what's deployed**, compare `commit` in `/api/health` with the latest commit on GitHub.
 - **Logs** are one JSON object per line. Every response has an `X-Request-Id` that matches its line. Tokens, messages, addresses and group links are never logged.
+
+**Password reset email** is optional and needs a free [Brevo](https://www.brevo.com/features/email-api/) account (300 emails a day, no card). [Verify a sender address](https://app.brevo.com/senders), make a key under [API keys](https://app.brevo.com/settings/keys/api), and set `EMAIL_API_KEY` and `EMAIL_FROM` on the host. Until then the reset page says email isn't set up. **On the live site it isn't set up yet**, and delivery to a real inbox hasn't been tested.
 
 **Anywhere else that runs a container:** set `DATABASE_URL`, `JWT_SECRET`, `WEB_ORIGIN` (the public address) and `PORT` (not 4000), and build the Dockerfile. `TRUST_PROXY` is the number of proxies in front, counting the website itself. Locally, `docker compose up --build` runs the same container.
 
@@ -164,4 +181,4 @@ art                   Photo manifest with licences, and the script that makes we
 data                  the dataset, unchanged
 ```
 
-[ARCHITECTURE.md](ARCHITECTURE.md) covers the design and the safety model, [docs/API.md](docs/API.md) the REST API, and [SECURITY.md](SECURITY.md) and [SECURITY_AUDIT.md](SECURITY_AUDIT.md) the protections, the attacks tried and what remains.
+[ARCHITECTURE.md](ARCHITECTURE.md) covers the design and the safety model, [docs/API.md](docs/API.md) the REST API, [docs/BACKUP.md](docs/BACKUP.md) backup and recovery, and [SECURITY.md](SECURITY.md) and [SECURITY_AUDIT.md](SECURITY_AUDIT.md) the protections, the attacks tried and what remains.

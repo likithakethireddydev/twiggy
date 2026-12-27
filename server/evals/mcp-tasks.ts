@@ -7,6 +7,7 @@
 import { writeFileSync } from "node:fs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { namingFetch } from "./whose.js";
 
 const base = process.argv.slice(2).find((a) => a.startsWith("http")) ?? "http://localhost:4000";
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any -- the point is to read replies the way a stranger would
@@ -24,7 +25,7 @@ async function user(profile: Record<string, unknown>): Promise<Call> {
   const res = await newUser(profile);
   const { token } = (await res.json()) as { token: string };
   const client = new Client({ name: "outside-assistant", version: "1.0.0" });
-  await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }) as Any);
+  await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { fetch: namingFetch, requestInit: { headers: { Authorization: `Bearer ${token}` } } }) as Any);
   return async (name, args = {}) => {
     const r = (await client.callTool({ name, arguments: args })) as Any;
     const text = r.content?.[0]?.text ?? "{}"; let data = r.structuredContent;

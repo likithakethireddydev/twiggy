@@ -16,6 +16,10 @@
     "seed": "npm run seed -w server",
     "test": "npm test -w server --",
     "test:ai": "npm run test:ai -w server",
+    "backup": "node scripts/backup.mjs create",
+    "backup:verify": "node scripts/backup.mjs verify",
+    "backup:restore": "node scripts/backup.mjs restore",
+    "backup:drill": "node scripts/backup-drill.mjs",
     "test:e2e": "npm run test:e2e -w web --",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w web",
     "eval": "npm run eval -w server --"

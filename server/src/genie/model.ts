@@ -1,6 +1,7 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { dynamicTool, isStepCount, jsonSchema, streamText, type LanguageModel, type ModelMessage, type ToolSet } from "ai";
+import { audit } from "../log.js";
 import { config } from "../config.js";
 import { getUsuals } from "../commerce/orders.js";
 import type { Profile } from "../commerce/profile.js";
@@ -62,6 +63,9 @@ const MOST_CALLS = 24;
 /** A model can claim an order exists when none does. Only code places orders, and never while the model is speaking. */
 const CLAIMS_ORDER = /\border(?:'s| is| has been| was)? (?:now |successfully )*(?:placed|confirmed|booked|on (?:its|the) way)\b|\b(?:placed|confirmed|booked) (?:your|the|an|this) order\b|\border (?:ho gaya|kar diya|place kar diya|confirm ho gaya)\b/i;
 
+/** "No desserts match your diet", when nobody there sells dessert at all. Someone with an allergy would think it is their fault. */
+const BLAMES_USER = /\b(?:no|not|none|nothing|can't|cannot|couldn't|don't|isn't|aren't)\b[^.?!\n]*\b(?:match\w*|fit\w*|suit\w*|meet\w*|for|with|under|within|due to|because of) (?:your|a|the) (?:[\w-]+ ){0,3}?(?:diet\w*|allerg\w*|budget|preferences?)\b/i;
+
 /** Drops keywords some providers reject. Nothing is lost: the MCP server still validates every call in full. */
 function portable(schema: unknown): unknown {
   if (Array.isArray(schema)) return schema.map(portable);
@@ -98,14 +102,14 @@ export interface ModelTurn { profile: Profile; box: Toolbox; history: ModelMessa
 export async function runModel(model: LanguageModel, { profile, box, history, message, heard, hinglish, onText }: ModelTurn): Promise<Pick<Usage, "model_calls" | "input_tokens" | "output_tokens" | "cost_usd">> {
   if (!box.cart) await box.call("view_cart");
   const tools: ToolSet = {};
-  let lastSearch: SearchResult | null = null, searches = 0, used = 0, sawOrder = false;
+  let lastSearch: SearchResult | null = null, notSold = false, searches = 0, used = 0, sawOrder = false;
   for (const t of await box.definitions()) {
     if (t.name === "place_order") continue; // not a rule in the prompt: the model has no such tool
     tools[t.name] = dynamicTool({
       description: t.description ?? "", inputSchema: jsonSchema(portable(t.inputSchema) as Parameters<typeof jsonSchema>[0]),
       execute: async (args) => {
-        if (++used > MOST_CALLS) return { error: { code: "FORBIDDEN", message: "Too many tool calls for one message. Answer with what you have" } };
-        if (t.name === "cancel_order" && !asksToCancel(heard)) return { error: { code: "FORBIDDEN", message: "The user didn't ask to cancel an order in this message" } };
+        if (++used > MOST_CALLS) { if (used === MOST_CALLS + 1) audit("genie_call_stopped", { user: profile.user_id, tool: t.name, why: "too many" }, "warn"); return { error: { code: "FORBIDDEN", message: "Too many tool calls for one message. Answer with what you have" } }; }
+        if (t.name === "cancel_order" && !asksToCancel(heard)) { audit("genie_call_stopped", { user: profile.user_id, tool: t.name, why: "not asked for" }, "warn"); return { error: { code: "FORBIDDEN", message: "The user didn't ask to cancel an order in this message" } }; }
         const r = await box.call(t.name as ToolName, (args ?? {}) as Record<string, unknown>);
         if (!r.ok) return { error: r.error };
         if (t.name === "track_order" || t.name === "cancel_order") sawOrder = true;
@@ -113,7 +117,11 @@ export async function runModel(model: LanguageModel, { profile, box, history, me
         if (t.name === "search_restaurants") {
           searches++;
           const found = r.data as SearchResult;
-          if (!found.results.length && !found.withheld.dish_count && !found.closed_matches.length) return { ...found, why_empty: await whyEmpty((args ?? {}) as Record<string, unknown>) };
+          if (!found.results.length && !found.withheld.dish_count && !found.closed_matches.length) {
+            const why_empty = await whyEmpty((args ?? {}) as Record<string, unknown>);
+            if (searches === 1) notSold = why_empty.startsWith("No restaurant");
+            return { ...found, why_empty };
+          }
         }
         if (t.name === "preview_order") { const { confirmation_id: _, ...rest } = r.data as unknown as Record<string, unknown>; return rest; }
         return r.data;
@@ -125,7 +133,7 @@ export async function runModel(model: LanguageModel, { profile, box, history, me
     const limits = box.state.constraints;
     const near = limits.max_total !== undefined || limits.max_eta !== undefined ? (await box.searchWithoutLimits({ ...rest, sort: limits.max_total !== undefined ? "price" : "eta" }))[0] : undefined;
     return near ? `Only the user's limit on price or time rules this out. The closest is ${near.dish.name} (${near.dish.id}) from ${near.restaurant.name}, ₹${near.dish.price}, ${near.dish.eta_minutes} minutes. If you offer it, say it is over their limit.`
-      : `No restaurant in ${profile.city} has a match for this search at any price or time. It isn't the budget.`;
+      : `No restaurant in ${profile.city} has a match for this search at any price or time. That is the whole reason: it isn't the budget, and nothing was left out for their diet or allergens, so don't mention those. Say that no restaurant in ${profile.city} has it on Twiggy.`;
   };
   const result = streamText({
     model, instructions: await instructions(profile, box, hinglish), messages: [...history, { role: "user", content: message }], tools,
@@ -141,6 +149,7 @@ export async function runModel(model: LanguageModel, { profile, box, history, me
   if (!text.trim() && !box.calls) throw new Error("The model returned nothing");
   if (lastSearch && !box.cartChanged) { const list = distinct(flatten(lastSearch)).slice(0, 5); if (list.length) box.show("Safe for you", list); }
   else if (searches && !box.cartChanged) await nearest(box, profile, onText);
+  if (notSold && BLAMES_USER.test(text)) onText(`\n\nTo be clear, that isn't about your diet, allergies or budget. No restaurant in ${profile.city} has it on Twiggy.`);
   if (!sawOrder && CLAIMS_ORDER.test(text)) onText("\n\nTo be clear, nothing has been ordered yet. I only order after you reply yes to the preview.");
   const usage = await result.usage;
   const input = usage.inputTokens ?? 0, output = usage.outputTokens ?? 0;

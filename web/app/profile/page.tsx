@@ -3,6 +3,7 @@ import { Check, Copy } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { mutate } from "swr";
+import { DeleteAccount } from "@/components/delete-account";
 import { AddressField, AllergenField, BudgetField, DietField, draftOf, saveDraft, type Draft } from "@/components/profile-fields";
 import { Page } from "@/components/shell";
 import { useToast } from "@/components/toast";
@@ -24,6 +25,7 @@ function Settings({ me }: { me: Profile }) {
         <div className={changed ? "sticky bottom-20 z-20 sm:bottom-5" : ""}><Button type="submit" size="lg" disabled={!changed || busy} className={changed ? "shadow-lift" : ""}>Save changes</Button></div>
       </form>
       <Assistants />
+      <DeleteAccount />
     </>
   );
 }
