@@ -6,7 +6,7 @@ import { api, setCart, type Cart, type Order, type Preview, type Shown } from ".
 export type Card = { kind: "dishes"; title: string; dishes: Shown[] } | { kind: "preview"; preview: Preview; extra: boolean } | { kind: "order"; order: Order } | { kind: "choices"; choices: string[] };
 export interface Tool { id: number; name: string; args: Record<string, unknown>; status: "running" | "done" | "error"; summary?: string; ms?: number }
 export interface Usage { tool_calls: number; input_tokens: number; output_tokens: number; cost_usd: number | null; latency_ms: number }
-type Event = { type: "text"; delta: string } | ({ type: "tool" } & Tool) | { type: "card"; card: Card } | { type: "cart"; cart: Cart } | { type: "engine"; engine: "model" | "rules"; model?: string; note?: string } | { type: "done"; conversation_id: string; usage: Usage } | { type: "error"; message: string };
+type Event = { type: "text"; delta: string } | { type: "retract"; cards: boolean } | ({ type: "tool" } & Tool) | { type: "card"; card: Card } | { type: "cart"; cart: Cart } | { type: "engine"; engine: "model" | "rules"; model?: string; note?: string } | { type: "done"; conversation_id: string; usage: Usage } | { type: "error"; message: string };
 export interface Message { id: number; role: "user" | "assistant"; text: string; tools: Tool[]; cards: Card[]; engine?: string; note?: string; usage?: Usage; error?: string }
 
 /** A button on this site leaves its question here, in storage no other site can write to. The address alone proves nothing about who made the link. */
@@ -18,6 +18,7 @@ const blank = (role: Message["role"], text = ""): Message => ({ id: nextId++, ro
 function apply(m: Message, e: Event): Message {
   switch (e.type) {
     case "text": return { ...m, text: m.text + e.delta };
+    case "retract": return { ...m, text: "", cards: e.cards ? [] : m.cards };
     case "tool": { const { type: _, ...tool } = e; const i = m.tools.findIndex((t) => t.id === tool.id); return { ...m, tools: i < 0 ? [...m.tools, tool] : m.tools.with(i, tool) }; }
     case "card": return { ...m, cards: [...m.cards, e.card] };
     case "engine": return { ...m, engine: e.engine === "rules" ? "Built-in rules" : e.model, note: e.note };

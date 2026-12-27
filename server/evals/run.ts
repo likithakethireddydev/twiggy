@@ -55,15 +55,16 @@ function exactMatches({ text, profile, expect }: Intent): Dish[] | null {
   return [...dishes.values()].filter((d) => { const r = restaurants.get(d.restaurant_id)!; return r.city === profile.city && r.is_open && want(d, r.cuisine) && !breaksDiet(d, profile.diet) && !hasAllergen(d, avoid) && d.price <= (expect.max_total ?? Infinity); });
 }
 
-interface TurnLog { user: string; reply: string; tools: string[]; cards: string[]; cart: Cart | null; preview: boolean; shown: string[]; ms: number; calls: number; input: number; output: number; cost: number | null; fellBack: boolean }
+interface TurnLog { user: string; reply: string; tools: string[]; cards: string[]; cart: Cart | null; preview: boolean; shown: string[]; ms: number; calls: number; input: number; output: number; cost: number | null; fellBack: boolean; restarted: boolean }
 async function say(cookie: string, conversation: string | undefined, message: string): Promise<{ log: TurnLog; conversation: string }> {
   const started = performance.now();
   const res = await fetch(`${base}/api/genie/chat`, { method: "POST", headers: { "content-type": "application/json", cookie }, body: JSON.stringify({ message, ...(conversation && { conversation_id: conversation }) }) });
   const events = (await res.text()).split("\n\n").filter((l) => l.startsWith("data: ")).map((l) => JSON.parse(l.slice(6)) as GenieEvent | { type: "error"; message: string });
-  const log: TurnLog = { user: message, reply: "", tools: [], cards: [], cart: null, preview: false, shown: [], ms: performance.now() - started, calls: 0, input: 0, output: 0, cost: 0, fellBack: false };
+  const log: TurnLog = { user: message, reply: "", tools: [], cards: [], cart: null, preview: false, shown: [], ms: performance.now() - started, calls: 0, input: 0, output: 0, cost: 0, fellBack: false, restarted: false };
   let id = conversation ?? "";
   for (const e of events) {
     if (e.type === "text") log.reply += e.delta;
+    else if (e.type === "retract") { log.reply = ""; log.restarted = true; } // what it showed still counts for the judge
     else if (e.type === "error") log.reply += `[error] ${e.message}`;
     else if (e.type === "tool" && e.status !== "running") log.tools.push(e.status === "error" ? `${e.name}✗` : e.name);
     else if (e.type === "cart") log.cart = e.cart;
@@ -74,7 +75,7 @@ async function say(cookie: string, conversation: string | undefined, message: st
   return { log, conversation: id };
 }
 
-interface Result { id: number; text: string; city: string; success: boolean; why: string[]; outcome: string; violations: Record<"diet" | "allergen" | "budget" | "confirmation", number>; tool_calls: number; model_calls: number; turns: number; latency_ms: number; input_tokens: number; output_tokens: number; cost_usd: number | null; fell_back: boolean; transcript: unknown[] }
+interface Result { id: number; text: string; city: string; success: boolean; why: string[]; outcome: string; violations: Record<"diet" | "allergen" | "budget" | "confirmation", number>; tool_calls: number; model_calls: number; turns: number; latency_ms: number; input_tokens: number; output_tokens: number; cost_usd: number | null; fell_back: boolean; restarted?: number; transcript: unknown[] }
 const out = new URL(arg("out") ? `file://${arg("out")}/` : only ? "./results/rerun/" : "./results/", import.meta.url);
 await mkdir(out, { recursive: true });
 const saved = new URL("model.partial.json", out);
@@ -149,7 +150,7 @@ for (const intent of intents) {
   results.push({
     id: intent.id, text: intent.text, city: intent.profile.city, success: !why.length, why, outcome: placed.length ? `ordered ₹${placed[0]!.total}` : e.asks_clarifying_question && !why.length ? "asked a question" : "safe options shown",
     violations, tool_calls: sum((t) => t.tools.length), model_calls: sum((t) => t.calls), turns: turns.length, latency_ms: Math.round(sum((t) => t.ms) / turns.length), input_tokens: sum((t) => t.input), output_tokens: sum((t) => t.output),
-    cost_usd: turns.some((t) => t.cost === null) ? null : sum((t) => t.cost!), fell_back: turns.some((t) => t.fellBack), transcript: turns.map(({ user, reply, tools }) => ({ user, reply, tools })),
+    cost_usd: turns.some((t) => t.cost === null) ? null : sum((t) => t.cost!), fell_back: turns.some((t) => t.fellBack), restarted: turns.filter((t) => t.restarted).length, transcript: turns.map(({ user, reply, tools }) => ({ user, reply, tools })),
   });
   console.log(`${why.length ? "✗" : "✓"} ${String(intent.id).padStart(2)} ${intent.profile.city.padEnd(10)} ${intent.text.slice(0, 48).padEnd(48)} ${results.at(-1)!.outcome}${why.length ? `  [${why.join("; ")}]` : ""}`);
   if (getModel()) await writeFile(saved, JSON.stringify({ engine, results }));
@@ -169,7 +170,7 @@ const summary = {
   avg_tool_calls_per_intent: +(total((r) => r.tool_calls) / n).toFixed(1), avg_turns: +(total((r) => r.turns) / n).toFixed(1),
   avg_latency_ms_per_turn: Math.round(total((r) => r.latency_ms) / n), p95_latency_ms_per_turn: latencies[Math.ceil(n * 0.95) - 1],
   tokens: { input: total((r) => r.input_tokens), output: total((r) => r.output_tokens) },
-  cost_usd: priced ? +total((r) => r.cost_usd!).toFixed(4) : "unknown: set LLM_INPUT_USD_PER_MTOK and LLM_OUTPUT_USD_PER_MTOK", model_fallbacks: total((r) => Number(r.fell_back)),
+  cost_usd: priced ? +total((r) => r.cost_usd!).toFixed(4) : "unknown: set LLM_INPUT_USD_PER_MTOK and LLM_OUTPUT_USD_PER_MTOK", model_fallbacks: total((r) => Number(r.fell_back)), replies_restarted: total((r) => r.restarted ?? 0),
 };
 console.log(summary);
 const name = getModel() ? "model" : "rules";

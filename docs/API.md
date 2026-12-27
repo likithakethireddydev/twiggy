@@ -25,5 +25,5 @@ The website uses this. Sign-up and login set an HTTP-only session cookie, and ev
 | `POST`, `DELETE /api/group` | Start or end a group order link |
 | `GET /api/group/:token`, `POST /api/group/:token/items` | Guests: view the menu and add a dish. No login |
 | `GET`, `POST`, `DELETE /api/mcp-tokens` | Manage keys for other assistants |
-| `POST /api/genie/chat` | `{message, conversation_id?, dish_id?}`. Streams `text`, `tool`, `card`, `cart`, `engine` and `done` events |
+| `POST /api/genie/chat` | `{message, conversation_id?, dish_id?}`. Streams `text`, `retract` (drop the text so far, and the cards if `cards` is true), `tool`, `card`, `cart`, `engine` and `done` events |
 | `GET`, `DELETE /api/genie/conversations/:id` | Past chats |

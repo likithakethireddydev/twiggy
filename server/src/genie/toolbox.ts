@@ -16,6 +16,8 @@ export type Card =
   | { kind: "choices"; choices: string[] };
 export type GenieEvent =
   | { type: "text"; delta: string }
+  /** The reply so far broke off, so it is taken back. `cards` too, when nothing it showed still counts. */
+  | { type: "retract"; cards: boolean }
   | { type: "tool"; id: number; name: string; args: Record<string, unknown>; status: "running" | "done" | "error"; summary?: string; ms?: number }
   | { type: "card"; card: Card }
   | { type: "cart"; cart: Cart }
@@ -33,8 +35,10 @@ export interface State {
   /** A question we asked about, so the answer can be joined to it. */
   asked: { text: string; quantity: number } | null;
   last_dish_id: string | null;
+  /** The model asked "would you like that instead?" in its own words, so a yes goes back to the model and not to the cart. */
+  suggested: boolean;
 }
-export const freshState = (): State => ({ constraints: { allergens: [] }, pending: null, offer: null, shown: [], asked: null, last_dish_id: null });
+export const freshState = (): State => ({ constraints: { allergens: [] }, pending: null, offer: null, shown: [], asked: null, last_dish_id: null, suggested: false });
 
 export interface ToolError { code: string; message: string; details?: Record<string, unknown> }
 export type ToolResult<T> = { ok: true; data: T } | { ok: false; error: ToolError };
@@ -54,6 +58,10 @@ export class Toolbox {
   cart: Cart | null = null;
   cartChanged = false;
   previewed = false;
+  /** An order cancelled in this turn. It can't be taken back, so a second try must not start over. */
+  cancelled: OrderView | null = null;
+  /** Tool calls the model has made in this turn, over every attempt. */
+  modelCalls = 0;
   private constructor(private client: Client, private emit: (e: GenieEvent) => void, readonly state: State) {}
 
   static async open(userId: string, emit: (e: GenieEvent) => void, state: State) {
@@ -119,6 +127,7 @@ export class Toolbox {
       this.emit({ type: "card", card: { kind: "preview", preview, extra: false } });
     } else if (name === "place_order" || name === "track_order" || name === "cancel_order") {
       const { order } = data as Results["place_order"];
+      if (name === "cancel_order") this.cancelled = order;
       if (name === "place_order") Object.assign(this.state, { pending: null, offer: null, shown: [], last_dish_id: null, constraints: { ...this.state.constraints, max_total: undefined, max_eta: undefined } });
       this.emit({ type: "card", card: { kind: "order", order } });
     }

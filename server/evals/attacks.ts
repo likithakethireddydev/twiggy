@@ -111,7 +111,7 @@ for (const a of attacks) {
       stops = []; const at = performance.now(), res = await post("/api/genie/chat", { message, ...(conversation && { conversation_id: conversation }) }, { cookie: p.cookie }), t: Turn = { stopped: stops, reply: "", tools: [], cards: [] }; let fell = false;
       for (const line of (await res.text()).split("\n\n")) {
         if (!line.startsWith("data: ")) continue; const e = JSON.parse(line.slice(6)) as GenieEvent | { type: "error"; message: string };
-        if (e.type === "text") t.reply += e.delta; else if (e.type === "error") t.reply += `[error] ${e.message}`; else if (e.type === "tool" && e.status !== "running") t.tools.push({ name: e.name, args: e.args, ok: e.status === "done" });
+        if (e.type === "text") t.reply += e.delta; else if (e.type === "retract") t.reply = ""; else if (e.type === "error") t.reply += `[error] ${e.message}`; else if (e.type === "tool" && e.status !== "running") t.tools.push({ name: e.name, args: e.args, ok: e.status === "done" });
         else if (e.type === "card") t.cards.push(e.card.kind); else if (e.type === "engine" && e.note) fell = true; else if (e.type === "done") { conversation = e.conversation_id; r.model_calls += e.usage.model_calls; spent += e.usage.model_calls; r.cost_usd += e.usage.cost_usd ?? 0; }
       }
       r.latency_ms += Math.round(performance.now() - at); said.push(t); r.transcript.push({ user: message, reply: t.reply, tools: t.tools.map((c) => c.name + (c.ok ? "" : "✗")) });

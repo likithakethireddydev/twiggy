@@ -53,7 +53,7 @@ const stem = (w: string) => { const s = w.length > 3 && w.endsWith("s") && !w.en
 /** Names are matched as written: "Sweet Point" is a name, not a promise of dessert. */
 const nameTokens = (text: string): string[] => text.toLowerCase().match(/[a-z0-9]+/g) ?? [];
 export const tokens = (text: string) => (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).map(stem);
-const significant = (text: string) => tokens(text).filter((t) => !FILLER.has(t));
+export const significant = (text: string) => tokens(text).filter((t) => !FILLER.has(t));
 
 export interface SearchResult {
   results: (RestaurantView & { dishes: DishView[]; matching_dish_count: number })[];

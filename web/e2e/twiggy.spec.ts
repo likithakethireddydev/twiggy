@@ -221,3 +221,17 @@ test("security: hostile model text is shown as words, never run (scripted reply,
   await expect(page.getByText("window.hacked=1", { exact: false }).first()).toBeVisible(); expect(await page.evaluate(() => (window as { hacked?: number }).hacked)).toBeUndefined();
   expect(outside).toEqual([]); await expect(page.locator('a[href*="evil.example"], a[href^="javascript"], img[src*="evil.example"], img[src="x"]')).toHaveCount(0);
 });
+
+test("a substitute dish needs one yes for the dish and another for the order @phone", async ({ page }) => {
+  await join(page, { diet: "Everything", allergy: null, city: "Pune" }); await page.goto("/genie");
+  const slip = page.getByRole("region", { name: "Order preview" }), order = page.getByRole("region", { name: /^Order TWG-/ });
+  await tell(page, "chicken biryani"); await expect(page.getByText(/instead/).first()).toBeVisible(); await expect(slip).toHaveCount(0);
+  await tell(page, "yes"); await expect(slip).toBeVisible(); await expect(slip).toContainText(/₹[\d,]+/); await expect(slip).toContainText(/\d+ minutes/); await expect(order).toHaveCount(0);
+  await slip.getByRole("button", { name: "Yes, place it" }).click(); await expect(order).toBeVisible();
+});
+
+test("a reply that broke off is taken back on screen (scripted reply, no model)", async ({ page }) => {
+  await join(page);
+  await page.route("**/api/genie/chat", (r) => r.fulfill({ contentType: "text/event-stream", body: [{ type: "text", delta: "Half a sente" }, { type: "retract", cards: true }, { type: "text", delta: "The whole answer." }, { type: "done", conversation_id: "00000000-0000-4000-8000-000000000000", usage: { tool_calls: 0, input_tokens: 0, output_tokens: 0, cost_usd: null, latency_ms: 1 } }].map((e) => `data: ${JSON.stringify(e)}\n\n`).join("") }));
+  await page.goto("/genie"); await tell(page, "hello"); await expect(page.getByText("The whole answer.").first()).toBeVisible(); await expect(page.getByText("Half a sente")).toHaveCount(0);
+});

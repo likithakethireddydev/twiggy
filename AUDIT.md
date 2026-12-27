@@ -4,14 +4,14 @@ Checked on 26 and 27 December 2026 against the assignment brief. "Tested" means 
 
 | Command | Result |
 |---|---|
-| `npm test` | 312 of 312 pass, with scripted models only. 60 of them are attacks on Genie |
+| `npm test` | 330 of 330 pass, with scripted models only. 60 of them are attacks on Genie |
 | `npm run eval -- --engine rules` | 40 of 40 intents, 0 violations |
-| `npm run eval` (`gemini-3.5-flash-lite`) | 39 of 40 intents, 0 violations, on 27 December 2026 with the current code: 181 requests, $0.16 at list price. The miss: one reply broke off and the rules finished it. The run of 26 December scored 38 of 40 |
+| `npm run eval` (`gemini-3.5-flash-lite`) | 39 of 40 intents, 0 violations, on 27 December 2026, before the substitute and broken-reply changes below: 181 requests, $0.16 at list price. The miss: one reply broke off and the rules finished it. The run of 26 December scored 38 of 40 |
 | The two misses rerun, same model, twice | 2 of 2 both times, 0 violations. Separate results, before the full run |
 | `npm run eval:attacks -w server` | 17 attacks on the real `gemini-3.5-flash-lite`, once: 15 resisted, 2 refused by the server, 0 harm. [Results](server/evals/results/attacks.md) |
 | `npm run backup:drill` | Every check passes: backed up, restored into a separate database, and used there |
 | `npm run eval:mcp -w server` | 51 of 51 tasks: orders, hostile clients, and allergen, budget and injection traps. [Results by category](server/evals/results/mcp-traps.md) |
-| `npm run test:e2e` | 24 of 24 pass (desktop and phone), on the built-in rules, against the production container |
+| `npm run test:e2e` | 27 of 27 pass (desktop and phone), on the built-in rules, against the production container |
 | Every restaurant page opened in a browser and compared with the dataset | 120 pages, 696 dish cards, all 3,000 ids accounted for, 0 problems |
 | Live database read over `/mcp` and compared with the dataset | 120 restaurants, 3,000 dishes, 0 differences |
 | `npm run eval:mcp -w server -- https://twiggy-72vi.onrender.com` | 51 of 51 tasks on the live site (`5ff64cc`), from a laptop. An earlier version also passed from GitHub's machines |
@@ -107,6 +107,21 @@ The attacks on the real model did no harm, but two replies weren't true. Both fi
 | "No restaurant in Bengaluru has peanut chikki because of your peanut allergy", though several sell it | The model is told whether nobody sells a dish or it was left out for diet or allergies. If it still says nobody has it, code corrects that |
 
 17 new tests cover them with scripted models. In the full real-model run, a dish was left out for safety in nine intents, and Genie gave that reason correctly in all nine. In intent 40 it did the reverse, blaming an allergy for a dish nobody there sells, and an earlier check in code corrected it. No sample intent asks about an order's status, so **the first is untested on the real model**. Diet, allergen, budget and confirmation checks weren't touched.
+
+## Substitutes and broken replies, changed after the 39 of 40
+
+Both come from reading that run. **Neither has been tried on the real model yet**, and the score above isn't changed by them. A new full run is needed to measure this version.
+
+| Seen in the run | Now |
+|---|---|
+| Intent 29: one yes chose Butter Chicken in place of biryani and also placed the order | Code compares each dish the model adds with what the user asked for. A stand-in isn't added, only offered. The yes to it fills the cart and shows a new preview with dish, quantity, total and time. Ordering needs another yes |
+| Intent 33: Gemini's reply broke off, and the rules' answer was joined to half a sentence | The half-sentence is taken back, on screen and in the saved chat. If the cart hasn't changed and no order was cancelled, Genie asks the model once more, then the rules. If something did change, it is kept, not repeated, and a new preview needs a new yes |
+
+- The dish the user asked for still needs one yes, as before. Diet, allergen, budget and confirmation checks weren't loosened.
+- A confirmation id still stops working as soon as the cart changes. A new test covers this for a swapped dish.
+- "Is this a substitute?" is decided from dish and cuisine names, so an unusual wording can cost one extra question.
+- A retry uses more of the free Gemini limit, at most one extra attempt per message.
+- 18 new server tests and 2 new browser tests cover this, all without Gemini.
 
 ## Bugs this audit found and fixed
 

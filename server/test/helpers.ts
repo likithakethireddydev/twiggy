@@ -55,13 +55,14 @@ export async function genie(profile: EvalProfile = {}) {
     const done = events.find((e) => e.type === "done"); if (done?.type === "done") conversation = done.conversation_id;
     const tools = events.flatMap((e) => (e.type === "tool" && e.status !== "running" ? [e] : []));
     const carts = events.flatMap((e) => (e.type === "cart" ? [e.cart] : []));
-    return { events, reply: events.map((e) => (e.type === "text" ? e.delta : "")).join(""), tools, names: tools.map((t) => t.name), cart: carts.at(-1), cards: events.flatMap((e) => (e.type === "card" ? [e.card] : [])) };
+    return { events, reply: events.reduce((t, e) => (e.type === "text" ? t + e.delta : e.type === "retract" ? "" : t), ""), tools, names: tools.map((t) => t.name), cart: carts.at(-1), cards: events.flatMap((e) => (e.type === "card" ? [e.card] : [])) };
   };
   return { ...u, cookie, say, orders: () => orderCount(u.userId) };
 }
 
 /** A scripted model. Each step is either tool calls or text. */
-export type Step = { text: string } | { tools: [string, object][] };
+/** `breaks`: the reply stops there, with an error, by just ending, or for a reason the provider gives. */
+export type Step = { text: string; breaks?: "error" | "ends" | "length" | "content-filter" } | { tools: [string, object][] };
 export function script(steps: Step[]) {
   let i = 0;
   const seen: { tools: string[]; prompt: string }[] = [];
@@ -73,6 +74,11 @@ export function script(steps: Step[]) {
       const chunks = "text" in step
         ? [{ type: "text-start" as const, id: "1" }, { type: "text-delta" as const, id: "1", delta: step.text }, { type: "text-end" as const, id: "1" }]
         : step.tools.map(([toolName, input], n) => ({ type: "tool-call" as const, toolCallId: `c${i}-${n}`, toolName, input: JSON.stringify(input) }));
+      if ("text" in step && step.breaks) {
+        const start = [{ type: "stream-start" as const, warnings: [] }, ...chunks.slice(0, 2)], why = step.breaks;
+        const end = why === "error" ? [{ type: "error" as const, error: new Error("Failed to process successful response") }] : why === "ends" ? [] : [chunks[2]!, { type: "finish" as const, usage, finishReason: { unified: why, raw: undefined } }];
+        return { stream: simulateReadableStream({ chunks: [...start, ...end] }) };
+      }
       return { stream: simulateReadableStream({ chunks: [{ type: "stream-start" as const, warnings: [] }, ...chunks, { type: "finish" as const, usage, finishReason: { unified: "text" in step ? "stop" as const : "tool-calls" as const, raw: undefined } }] }) };
     },
   }));

@@ -7,7 +7,7 @@ import { Counter, DAY } from "../http/rate-limit.js";
 import { log } from "../log.js";
 import { consent, extractConstraints, isHinglish, mergeConstraints } from "./nlu.js";
 import { romanise } from "./devanagari.js";
-import { getModel, modelName, modelResting, noteFailure, runModel } from "./model.js";
+import { getModel, Interrupted, modelName, modelResting, noteFailure, runModel } from "./model.js";
 import { acceptOffer, runRules, type Turn } from "./rules.js";
 import { freshState, Toolbox, type GenieEvent, type State, type Usage } from "./toolbox.js";
 
@@ -39,6 +39,7 @@ export async function chat(userId: string, input: ChatInput, emit: (e: GenieEven
   let reply = "";
   const send = (e: GenieEvent) => {
     if (e.type === "text") reply += e.delta;
+    else if (e.type === "retract") { reply = ""; if (e.cards) for (let i = parts.length; i--;) if (parts[i]!.type === "card") parts.splice(i, 1); }
     else if (e.type === "card" || e.type === "engine" || (e.type === "tool" && e.status !== "running")) parts.push(e);
     emit(e);
   };
@@ -58,6 +59,7 @@ export async function chat(userId: string, input: ChatInput, emit: (e: GenieEven
     if (constraints.allergens.length) state.shown = state.shown.filter((s) => !s.dish.allergens.some((a) => state.constraints.allergens.includes(a)));
     const turn: Turn = { box, state, profile, say, newConstraints };
     const answer = input.dish_id ? null : consent(heard);
+    const suggested = state.suggested; state.suggested = false;
 
     if (input.dish_id) { // a tap on a dish card: same tool, same checks
       state.pending = null;
@@ -72,7 +74,7 @@ export async function chat(userId: string, input: ChatInput, emit: (e: GenieEven
     } else if (state.offer && answer === "yes") {
       await box.call("view_cart");
       await acceptOffer(turn, state.offer);
-    } else if (answer === "yes" && history.length && usesModel(input, userId) && !await hasCart(userId)) {
+    } else if (answer === "yes" && history.length && usesModel(input, userId) && (suggested || !await hasCart(userId))) {
       // The model offered something in its own words. Let it act on the yes: it can fill the cart, but it still can't order.
       await plan(turn, input, message, "checkout", history, hinglish, send, usage);
     } else if (answer === "yes" || (answer === "unsure" && !state.offer && await hasCart(userId))) {
@@ -109,28 +111,53 @@ async function plan(turn: Turn, input: ChatInput, message: string, rest: string,
   if (!turns.take(turn.profile.user_id)) { send({ type: "engine", engine: "rules", note: YOURS_USED_UP }); return runRules(turn, rest); }
   send({ type: "engine", engine: "model", model: modelName() });
   let spoke = false;
-  state.offer = null; state.asked = null;
-  try {
-    Object.assign(usage, await runModel(model, { profile: turn.profile, box, history, message, heard: romanise(message), hinglish, onText: (delta) => { spoke = true; send({ type: "text", delta }); } }));
-    // The user always sees a preview after an edit, even if the model forgot to ask for one.
-    if (box.cartChanged && !box.previewed && box.cart?.items.length) {
-      const r = await box.call("preview_order");
-      say(r.ok ? "Here's the preview. Reply yes to place the order." : r.error.message, r.ok ? "Ye raha preview. Confirm karne ke liye haan likho." : undefined);
-      if (!r.ok && ["OVER_MAX_TOTAL", "OVER_MAX_ETA"].includes(r.error.code)) {
-        state.offer = { kind: "lift_limits" };
-        say("Do you want to go ahead without that limit? I still won't order until you've seen the preview.", "Kya limit hata doon? Order se pehle preview zaroor dikhaunga.");
-      }
-    } else if (!spoke) say(box.previewed ? "Here's the preview. Reply yes to place the order." : "Here's what I found. Which one would you like?");
-  } catch (error) {
-    noteFailure(error);
-    log("warn", "model_failed", { error: (error as Error).message.slice(0, 300), resting: modelResting() });
-    send({ type: "engine", engine: "rules", note: modelResting() ? USED_UP : UNAVAILABLE });
-    if (box.cartChanged) { // don't apply the same edit twice
-      if (!box.previewed && box.cart?.items.length) await box.call("preview_order");
-      return say(box.previewed ? "I've updated your cart. Reply yes to place the order." : "I've updated your cart, but I couldn't finish. Check it before you order.");
+  const shown = state.shown;
+  for (let attempt = 1; ; attempt++) {
+    state.offer = null; state.asked = null;
+    try {
+      Object.assign(usage, await runModel(model, { profile: turn.profile, box, history, message, heard: romanise(message), hinglish, onText: (delta) => { spoke = true; send({ type: "text", delta }); } }));
+      break;
+    } catch (error) {
+      noteFailure(error);
+      // A cart change or a cancelled order stands. Anything else can be thrown away and started again without doing something twice.
+      const done = box.cartChanged || box.cancelled !== null, again = attempt === 1 && !done && !modelResting() && error instanceof Interrupted && error.again;
+      log("warn", "model_failed", { error: (error as Error).message.slice(0, 300), resting: modelResting(), attempt, again });
+      if (spoke || !done) send({ type: "retract", cards: !done });
+      spoke = false;
+      state.offer = null; state.pending = null; state.suggested = false; // whatever it asked has been taken back
+      if (!done) state.shown = shown;
+      if (again) continue;
+      send({ type: "engine", engine: "rules", note: modelResting() ? USED_UP : UNAVAILABLE });
+      return recover(turn, rest);
     }
-    await runRules(turn, rest);
   }
+  // The user always sees a preview after an edit, even if the model forgot to ask for one.
+  // Not while a stand-in is on offer, though: the next yes must mean one thing only.
+  if (box.cartChanged && !box.previewed && box.cart?.items.length && !state.offer) {
+    const r = await box.call("preview_order");
+    say(r.ok ? "Here's the preview. Reply yes to place the order." : r.error.message, r.ok ? "Ye raha preview. Confirm karne ke liye haan likho." : undefined);
+    if (!r.ok && ["OVER_MAX_TOTAL", "OVER_MAX_ETA"].includes(r.error.code)) {
+      state.offer = { kind: "lift_limits" };
+      say("Do you want to go ahead without that limit? I still won't order until you've seen the preview.", "Kya limit hata doon? Order se pehle preview zaroor dikhaunga.");
+    }
+  } else if (!spoke) say(box.previewed ? "Here's the preview. Reply yes to place the order." : "Here's what I found. Which one would you like?");
+}
+
+/** The model stopped part-way. Say what did happen, repeat none of it, and let the built-in rules take what is left. */
+async function recover(turn: Turn, rest: string): Promise<void> {
+  const { box, state, say } = turn;
+  if (box.cancelled) say(`Order ${box.cancelled.id} is cancelled. You won't be charged.`, `Order ${box.cancelled.id} cancel ho gaya. Koi charge nahi lagega.`);
+  if (box.cartChanged) {
+    if (!box.cart?.items.length) return say("Your cart is empty now.", "Cart ab khali hai.");
+    say("My reply was cut off, so please check that your cart is right.", "Mera jawab beech mein ruk gaya, toh ek baar cart dekh lo.");
+    return runRules(turn, "checkout"); // only previews what is in the cart
+  }
+  if (box.cancelled) return;
+  if (rest === "checkout" && !box.cart?.items.length) { // a yes to something the model had offered
+    if (state.shown.length) box.show("Pick one to add", state.shown.slice(0, 4));
+    return say(`I couldn't finish that, and nothing was added or ordered. ${state.shown.length ? "Tap a dish, or tell me its name." : "Tell me the dish you'd like."}`, "Main woh poora nahi kar paya. Kuch add ya order nahi hua. Dish ka naam batao.");
+  }
+  await runRules(turn, rest);
 }
 
 async function tapDish(turn: Turn, dishId: string) {
