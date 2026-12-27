@@ -29,14 +29,22 @@ export function consent(text: string): "yes" | "no" | "unsure" | null {
 
 /* ---------- constraints ---------- */
 // Only true allergen words. "No paneer" is a taste, so it doesn't switch off all dairy.
-const ALLERGEN_WORD = "peanuts?|groundnuts?|moongphali|mungfali|tree[ -]?nuts?|nuts?|cashews?|kaju|almonds?|badam|walnuts?|pistachios?|dairy|milk|lactose|doodh|gluten|wheat|maida|soya?|soybeans?|shell ?fish|prawns?|shrimps?|crabs?|jhinga|eggs?|anda";
-const LIST = `((?:${ALLERGEN_WORD})(?:(?:\\s*,\\s*(?:and |or |no )?|\\s+(?:and|or|aur|ya|&)\\s+(?:no )?)(?:${ALLERGEN_WORD}))*)`;
+const ALLERGEN_WORD = "peanuts?|groundnuts?|moongphali|mungfali|tree[ -]?nuts?|nuts?|cashews?|kaju|almonds?|badam|walnuts?|pistachios?|pista|hazelnuts?|pecans?|macadamias?|akhrot|dairy|milk|lactose|doodh|gluten|wheat|maida|soya?|soybeans?|shell ?fish|prawns?|shrimps?|crabs?|jhinga|eggs?|anda";
+// "Allergic to paneer" isn't a taste, so there every food counts that carries a labelled allergen.
+const ALLERGY_FOOD = `peanut butter|almond milk|soy milk|${ALLERGEN_WORD}|sea ?food|lobsters?|clams?|mussels?|oysters?|scallops?|cheese|paneer|butter|ghee|curd|yogh?urt|dahi|cream|malai|whey|casein|khoya|atta|suji|sooji|rava|semolina|barley|tofu|edamame`;
+const list = (word: string) => { const item = `(?:${word})(?:\\s+(?:nuts?|products?|sauce|flour))?`; return `((?:${item})(?:(?:\\s*,\\s*(?:and |or |no )?|\\s+(?:and|or|aur|ya|&)\\s+(?:no )?)(?:${item}))*)`; };
+const LIST = list(ALLERGEN_WORD), ALLERGY = list(ALLERGY_FOOD);
 const AVOID = [
   new RegExp(`\\b(?:no|without|avoid|avoiding|minus|skip|bina|exclude|don't (?:want|eat|have)|dont (?:want|eat|have)|can't (?:eat|have)|cant (?:eat|have)|not? any)\\s+(?:any\\s+|the\\s+)?${LIST}\\b`, "g"),
-  new RegExp(`\\b(?:allergic|allergy|allergies|intolerant)\\s+(?:to|hai|is)?:?\\s*${LIST}\\b`, "g"),
-  new RegExp(`\\b${LIST}[ -]?(?:free|allergy|allergies|intolerant|intolerance)\\b`, "g"),
-  new RegExp(`\\b${LIST}\\s+(?:se\\s+(?:mujhe\\s+)?allergy|nahi|nahin|mat|ke bina|na ho)\\b`, "g"),
+  new RegExp(`\\b(?:allergic|allergy|allergies|intolerant)\\s+(?:to|hai|is)?:?\\s*${ALLERGY}\\b`, "g"),
+  new RegExp(`\\b${ALLERGY}[ -]?(?:allergy|allergies|intolerant|intolerance)\\b`, "g"),
+  new RegExp(`\\b${ALLERGY}\\s+se\\s+(?:mujhe\\s+)?allergy\\b`, "g"),
+  new RegExp(`\\b${LIST}[ -]?free\\b`, "g"),
+  new RegExp(`\\b${LIST}\\s+(?:nahi|nahin|mat|ke bina|na ho)\\b`, "g"),
 ];
+// "Allergic to mustard": menus don't label it, so nothing can be checked, and the person has to be told. It isn't a dish to search for.
+const OTHER = "(?!(?:i|im|order|get|want|give|show|find|please|but|so|can|need|add|like|everything|anything|nothing|it|that|them|this|a|an|the|my|any|some|no|what|you)\\b)[a-z]{3,20}";
+const UNLABELLED = new RegExp(`(?<!\\b(?:not|never|longer) )\\ballergic to (?:the )?(${OTHER}(?: (?:seeds?|oil))?(?:(?:, | and | or )${OTHER}(?: seeds?)?)*)`, "g");
 const NUMBER_WORD: Record<string, number> = { a: 1, an: 1, ek: 1, one: 1, single: 1, two: 2, do: 2, couple: 2, double: 2, three: 3, teen: 3, four: 4, chaar: 4, char: 4, five: 5, paanch: 5, panch: 5, six: 6, chhe: 6, seven: 7, saat: 7, eight: 8, aath: 8, nine: 9, nau: 9, ten: 10, das: 10, dozen: 12, twelve: 12 };
 
 const ETA = /\b(?:(?:in|within|under|less than|max|maximum|by|below)\s+)?(\d{1,3})\s*(?:minutes?|mins?|min)\b(?:\s*(?:mein|me|ke andar))?/;
@@ -47,7 +55,9 @@ export function extractConstraints(raw: string): { constraints: Constraints; res
   let text = ` ${clean(raw)} `;
   const found: string[] = [];
   for (const pattern of AVOID)
-    text = text.replace(pattern, (_, list: string) => { found.push(...list.split(/\s*,\s*|\s+(?:and|or|aur|ya|&)\s+/).map((w) => w.replace(/^(?:and|or|no) /, "").replace("shell fish", "shellfish"))); return " "; });
+    text = text.replace(pattern, (_, list: string) => { found.push(...list.split(/\s*,\s*|\s+(?:and|or|aur|ya|&)\s+/).map((w) => w.replace(/^(?:and|or|no) /, ""))); return " "; });
+  const unlabelled: string[] = [];
+  text = text.replace(UNLABELLED, (_, names: string) => { unlabelled.push(names); return " "; });
   let diet: Diet | undefined;
   const isNonVeg = /\bnon[ -]?veg/.test(text);
   if (/\bjain\b/.test(text)) diet = "jain";
@@ -57,7 +67,7 @@ export function extractConstraints(raw: string): { constraints: Constraints; res
   else if (!isNonVeg && /\b(?:pure veg|vegetarian|shakahari|veg only|only veg|i(?:'m| am) veg|veg khana|veg food)\b/.test(text)) diet = "veg";
   text = text.replace(/\b(?:i(?:'m| am)(?: a)?\s+)?(?:pure veg|vegetarian|vegan|eggless|eggetarian|jain|shakahari|veg only|only veg|veg khana|veg food)\b/g, " ");
 
-  const out: Constraints = { allergens: normaliseAllergens(found).filter((a) => (KNOWN_ALLERGENS as readonly string[]).includes(a)) };
+  const out: Constraints = { allergens: [...new Set([...normaliseAllergens(found).filter((a) => (KNOWN_ALLERGENS as readonly string[]).includes(a)), ...normaliseAllergens(unlabelled)])].sort() };
   if (diet) out.diet = diet;
   text = text.replace(HALF_HOUR, (_, d: string) => { out.max_eta = d.startsWith("half") ? 30 : 60; return " "; });
   text = text.replace(ETA, (_, n: string) => { out.max_eta ??= Number(n); return " "; });
@@ -136,6 +146,9 @@ export function parseIntent(rest: string, hasCart: boolean): Intent {
   // "Isko hata ke idli de do", "dosa ki jagah idli"
   if ((m = t.match(/^(.*?)\s*(?:ko\s+)?(?:(?:hata|nikal|badal) ?(?:ke|kar)|k[ei] jagah)\s+(.+?)\s*(?:de do|dedo|daal do|dal do|kar do|kardo|add (?:kar do|karo)|chahiye|mangwa do|lao)?$/)))
     return { kind: "swap", target: m[1]!.replace(/\b(?:isko|ise|iski|isk[ae]|usko|usk[ei]|us|is|ko)\b/g, "").trim(), wish: m[2]!, milder, hotter, cheaper };
+  // "Isko hata do aur idli daal do", "remove the dosa and add idli"
+  if ((m = t.match(/^(.*?)\s*(?:ko\s+)?(?:hata|nikal) ?(?:do|de)\s*(?:,|aur|and)\s*(.+?)\s*(?:de do|dedo|daal do|dal do|kar do|kardo|add (?:kar do|karo)|chahiye|mangwa do|lao)?$/)) || (m = t.match(/^(?:please )?(?:remove|take out|drop|delete) (?:the |my )?([a-z].*?),? (?:and|then) (?:add|get|give me|put)(?: in)? (?:a |an |some |the )?(.+)$/)))
+    return { kind: "swap", target: m[1]!.replace(/\b(?:isko|ise|usko|it|this|that|ko)\b/g, "").trim(), wish: m[2]!, milder, hotter, cheaper };
   if ((m = t.match(/\b(?:swap|replace|change|switch|exchange|badal\w*)\b\s*(?:the |my |out )?(.*?)(?:\s+(?:for|with|to|se)\s+(.*))?$/)))
     return { kind: "swap", target: m[1]!.replace(/\b(?:ko|do|de|kar|karo|something|less spicy|milder)\b/g, "").trim(), wish: m[2] ?? "", milder, hotter, cheaper };
   if (hasCart && (milder || hotter || cheaper) && /\b(?:something|instead|option|one|kuch|make it|want|isse|thoda|thodi|wala|wali|de do|dedo|chahiye|kar do)\b/.test(t)) return { kind: "swap", target: "", wish: "", milder, hotter, cheaper };

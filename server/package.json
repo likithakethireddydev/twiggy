@@ -14,6 +14,7 @@
     "test:ai": "vitest run test/ai-security.test.ts --reporter=verbose",
     "eval": "tsx --env-file-if-exists=../.env evals/run.ts",
     "eval:mcp": "tsx evals/mcp-tasks.ts",
+    "eval:unseen": "tsx evals/unseen.ts",
     "watch:live": "tsx evals/watch.ts",
     "eval:attacks": "tsx --env-file-if-exists=../.env evals/attacks.ts"
   },

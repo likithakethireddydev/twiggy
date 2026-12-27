@@ -54,6 +54,8 @@ jobs:
       - run: npm ci
       - name: MCP tasks against the container
         run: npm run eval:mcp -w server -- http://localhost:3000
+      - name: Unseen scenarios over MCP
+        run: npm run eval:unseen -w server -- http://localhost:3000
       - name: Browser tests against the container
         run: npx playwright install --with-deps chromium && npm run test:e2e
       - name: A second start keeps the data

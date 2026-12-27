@@ -1,4 +1,5 @@
 import { pool, rows } from "../db/pool.js";
+import { config } from "../config.js";
 import { log } from "../log.js";
 import { getDish, getRestaurant, isOpen, istMinutes, searchRestaurants, type SearchInput } from "./catalog.js";
 import { CITIES, type City } from "./geo.js";
@@ -11,8 +12,8 @@ const cache = new Map<string, { at: number; value: Weather | null }>();
 /** For tests. */
 export const forgetWeather = () => cache.clear();
 
-async function read(url: string): Promise<unknown> {
-  const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
+async function read(url: string, headers: Record<string, string> = {}): Promise<unknown> {
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(4000) });
   if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 120)}`);
   return res.json();
 }
@@ -32,15 +33,24 @@ async function fromAirport(city: City): Promise<Weather> {
   // "-RA", "TSRA" and "DZ" are rain here. "VCSH" is rain somewhere nearby, so it doesn't count.
   return { temperature_c: Math.round(report.temp), raining: (report.wxString ?? "").split(" ").some((w) => !w.startsWith("VC") && /RA|DZ/.test(w)) };
 }
+/** MET Norway covers every city, Pune included. Its terms ask each app to name itself with a contact link, so it is off until the owner gives one. */
+async function fromMetNorway(city: City): Promise<Weather> {
+  if (!config.weatherContact) throw new Error("WEATHER_CONTACT isn't set");
+  const { lat, lng } = CITIES[city];
+  const reply = (await read(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat}&lon=${lng}`, { "user-agent": `Twiggy/1.0 ${config.weatherContact}` })) as { properties?: { timeseries?: { data?: { instant?: { details?: { air_temperature?: unknown } }; next_1_hours?: { details?: { precipitation_amount?: unknown } } } }[] } };
+  const now = reply.properties?.timeseries?.[0]?.data, temp = now?.instant?.details?.air_temperature;
+  if (typeof temp !== "number") throw new Error("no temperature in the reply");
+  return { temperature_c: Math.round(temp), raining: Number(now?.next_1_hours?.details?.precipitation_amount) > 0 };
+}
 /**
- * Neither source needs a key. Open-Meteo counts requests by address, and free hosts share theirs, so its daily limit can be
- * used up by strangers. Then we read the city's airport. When both fail we say nothing about the weather instead of guessing.
+ * No source needs a key. Open-Meteo counts requests by address, and free hosts share theirs, so its daily limit can be
+ * used up by strangers. Then we read the city's airport, and then MET Norway. When all fail we say nothing about the weather instead of guessing.
  */
 async function getWeather(city: City): Promise<Weather | null> {
   const hit = cache.get(city);
   if (hit && Date.now() - hit.at < (hit.value ? 30 : 5) * 60_000) return hit.value; // try again sooner after a failure
   let value: Weather | null = null;
-  for (const [source, get] of [["open-meteo", fromOpenMeteo], ["airport", fromAirport]] as const) {
+  for (const [source, get] of [["open-meteo", fromOpenMeteo], ["airport", fromAirport], ["met-norway", fromMetNorway]] as const) {
     try { value = await get(city); break; } catch (error) { log("warn", "weather_failed", { source, city, error: (error as Error).message }); }
   }
   cache.set(city, { at: Date.now(), value });

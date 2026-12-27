@@ -179,7 +179,7 @@ Checked gently on 27 December 2026 with commit `5ff64cc`, the last one that chan
 
 ```sh
 # Tests. The database's name must contain "test": it is wiped
-TEST_DATABASE_URL=postgres://twiggy:twiggy@127.0.0.1:5432/twiggy_test npm test     # 330, including security.test.ts and account.test.ts
+TEST_DATABASE_URL=postgres://twiggy:twiggy@127.0.0.1:5432/twiggy_test npm test     # 358, including security.test.ts and account.test.ts
 npm run test:ai                                                                    # the 60 AI attacks
 npm run eval -- --engine rules                                                     # 40 of 40, no model
 npm run eval:mcp -w server -- http://localhost:3200 --save                         # 51 MCP tasks

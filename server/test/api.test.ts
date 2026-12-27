@@ -1,3 +1,4 @@
+import { config } from "../src/config.js";
 import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { forgetWeather, mealFor } from "../src/commerce/suggestions.js";
@@ -115,10 +116,14 @@ describe("time and weather suggestions", () => {
     ["heat", "Chennai", { temperature_2m: 36.4, precipitation: 0 }, /^It's 36°C in Chennai/, (spice: number) => spice <= 1],
     ["the airport, when the first source is full", "Hyderabad", null, /^It's raining in Hyderabad/, (spice: number) => spice >= 3, { temp: 24, wxString: "-TSRA BR", obsTime: Date.now() / 1000 }],
     ["rain near the airport isn't rain here", "Bengaluru", null, /^Good for /, () => true, { temp: 24, wxString: "VCSH HZ", obsTime: Date.now() / 1000 }],
+    ["MET Norway for Pune, which has no airport reports", "Pune", null, /^It's raining in Pune/, (spice: number) => spice >= 3, undefined, { properties: { timeseries: [{ data: { instant: { details: { air_temperature: 24.4 } }, next_1_hours: { details: { precipitation_amount: 1.2 } } } }] } }],
     ["no weather service", "Delhi", null, /^Good for /, () => true],
-  ] as [string, string, object | null, RegExp, (spice: number) => boolean, object?][])("%s", async (_, city, current, reason, spiceFits, airport) => {
+    ["no contact given, so MET Norway isn't asked", "Pune", null, /^Good for /, () => true],
+  ] as [string, string, object | null, RegExp, (spice: number) => boolean, object?, object?][])("%s", async (_, city, current, reason, spiceFits, airport, norway) => {
+    config.weatherContact = norway && "https://example.com"; let asked = false;
     forgetWeather(); const real = globalThis.fetch, quiet = vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.stubGlobal("fetch", async (url: string | URL | Request, init?: RequestInit) => {
+      if (String(url).startsWith("https://api.met.no/")) { asked = true; expect(new Headers(init?.headers).get("user-agent")).toBe("Twiggy/1.0 https://example.com"); return Response.json(norway); }
       if (String(url).startsWith("https://aviationweather.gov/")) return airport ? Response.json([airport]) : new Response("", { status: 503 });
       if (!String(url).startsWith("https://api.open-meteo.com/")) return real(url, init);
       if (!current) return Response.json({ reason: "Daily API request limit exceeded" }, { status: 429 });
@@ -127,9 +132,9 @@ describe("time and weather suggestions", () => {
     try {
       const u = await evalUser({ diet: "veg", allergens: ["peanut"], city });
       const s = (await (await fetch(`${base}/api/suggestions`, { headers: { cookie: `twiggy_session=${await createSession(u.userId)}` } })).json()) as { reason: string; picks: { dish: { spice_level: number; veg_type: string; allergens: string[] } }[] };
-      expect(s.reason).toMatch(reason); expect(s.picks.length).toBeGreaterThan(0);
+      expect(asked).toBe(Boolean(norway)); expect(s.reason).toMatch(reason); expect(s.picks.length).toBeGreaterThan(0);
       for (const { dish } of s.picks) { expect(spiceFits(dish.spice_level)).toBe(true); expect(dish.veg_type).toBe("veg"); expect(dish.allergens).not.toContain("peanut"); }
-    } finally { vi.unstubAllGlobals(); quiet.mockRestore(); forgetWeather(); }
+    } finally { vi.unstubAllGlobals(); quiet.mockRestore(); forgetWeather(); config.weatherContact = undefined; }
   });
 });
 

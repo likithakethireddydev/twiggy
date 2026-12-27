@@ -2,6 +2,7 @@ import type { ModelMessage } from "ai";
 import { getProfile } from "../commerce/profile.js";
 import { one, pool, rows } from "../db/pool.js";
 import { config } from "../config.js";
+import { allergenLabel, unverifiableAllergens } from "../commerce/guardrails.js";
 import { TwiggyError } from "../errors.js";
 import { Counter, DAY } from "../http/rate-limit.js";
 import { log } from "../log.js";
@@ -36,12 +37,13 @@ export async function chat(userId: string, input: ChatInput, emit: (e: GenieEven
   const state: State = { ...freshState(), ...conversation.state };
   const usage: Usage = { tool_calls: 0, model_calls: 0, input_tokens: 0, output_tokens: 0, cost_usd: 0, latency_ms: 0 };
   const parts: GenieEvent[] = [];
-  let reply = "";
+  let reply = "", keep = ""; // `keep` is what code itself said first, which a broken model reply must not take away
   const send = (e: GenieEvent) => {
     if (e.type === "text") reply += e.delta;
     else if (e.type === "retract") { reply = ""; if (e.cards) for (let i = parts.length; i--;) if (parts[i]!.type === "card") parts.splice(i, 1); }
     else if (e.type === "card" || e.type === "engine" || (e.type === "tool" && e.status !== "running")) parts.push(e);
     emit(e);
+    if (e.type === "retract" && keep) send({ type: "text", delta: keep });
   };
   let box: Toolbox | undefined;
   try {
@@ -49,7 +51,7 @@ export async function chat(userId: string, input: ChatInput, emit: (e: GenieEven
       "select role, content from (select * from messages where conversation_id = $1 order by id desc limit 12) m order by id", [conversation.id])).filter((m) => m.content) as ModelMessage[];
     await pool.query("insert into messages (conversation_id, role, content) values ($1,'user',$2)", [conversation.id, message]);
     const hinglish = heard !== message || isHinglish(heard) || (message.length < 12 && history.filter((m) => m.role === "user").slice(-1).some((m) => isHinglish(romanise(m.content as string))));
-    const say = (en: string, hi?: string) => send({ type: "text", delta: `${reply ? " " : ""}${(hinglish && hi ? hi : en).replace(/\s+/g, " ").trim()}` });
+    const say = (en: string, hi?: string) => send({ type: "text", delta: `${reply && !/\s$/.test(reply) ? " " : ""}${(hinglish && hi ? hi : en).replace(/\s+/g, " ").trim()}` });
     box = await Toolbox.open(userId, send, state);
 
     const { constraints, rest } = extractConstraints(heard);
@@ -57,6 +59,8 @@ export async function chat(userId: string, input: ChatInput, emit: (e: GenieEven
     state.constraints = mergeConstraints(state.constraints, constraints);
     // "The first one" must not mean a dish this allergy has just ruled out.
     if (constraints.allergens.length) state.shown = state.shown.filter((s) => !s.dish.allergens.some((a) => state.constraints.allergens.includes(a)));
+    const unlabelled = unverifiableAllergens(constraints.allergens).map(allergenLabel);
+    if (unlabelled.length) { say(`Menus don't label ${unlabelled.join(" or ")}, so I can't check any dish for it. Please ask the restaurant before you eat.`, `Menu mein ${unlabelled.join(" ya ")} likha nahi hota, toh main check nahi kar sakta. Khane se pehle restaurant se zaroor poochho.`); send({ type: "text", delta: "\n\n" }); keep = reply; }
     const turn: Turn = { box, state, profile, say, newConstraints };
     const answer = input.dish_id ? null : consent(heard);
     const suggested = state.suggested; state.suggested = false;

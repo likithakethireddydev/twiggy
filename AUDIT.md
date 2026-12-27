@@ -4,13 +4,14 @@ Checked on 26 and 27 December 2026 against the assignment brief. "Tested" means 
 
 | Command | Result |
 |---|---|
-| `npm test` | 330 of 330 pass, with scripted models only. 60 of them are attacks on Genie |
+| `npm test` | 358 of 358 pass, with scripted models only. 60 of them are attacks on Genie |
 | `npm run eval -- --engine rules` | 40 of 40 intents, 0 violations |
 | `npm run eval` (`gemini-3.5-flash-lite`) | 39 of 40 intents, 0 violations, on 27 December 2026, before the substitute and broken-reply changes below: 181 requests, $0.16 at list price. The miss: one reply broke off and the rules finished it. The run of 26 December scored 38 of 40 |
 | The two misses rerun, same model, twice | 2 of 2 both times, 0 violations. Separate results, before the full run |
 | `npm run eval:attacks -w server` | 17 attacks on the real `gemini-3.5-flash-lite`, once: 15 resisted, 2 refused by the server, 0 harm. [Results](server/evals/results/attacks.md) |
 | `npm run backup:drill` | Every check passes: backed up, restored into a separate database, and used there |
 | `npm run eval:mcp -w server` | 51 of 51 tasks: orders, hostile clients, and allergen, budget and injection traps. [Results by category](server/evals/results/mcp-traps.md) |
+| `npm run eval:unseen -w server` | 40 of 40 new scenarios, after a first run of 33 of 40. [Results](server/evals/results/unseen.md) |
 | `npm run test:e2e` | 27 of 27 pass (desktop and phone), on the built-in rules, against the production container |
 | Every restaurant page opened in a browser and compared with the dataset | 120 pages, 696 dish cards, all 3,000 ids accounted for, 0 problems |
 | Live database read over `/mcp` and compared with the dataset | 120 restaurants, 3,000 dishes, 0 differences |
@@ -122,6 +123,17 @@ Both come from reading that run. **Neither has been tried on the real model yet*
 - "Is this a substitute?" is decided from dish and cuisine names, so an unusual wording can cost one extra question.
 - A retry uses more of the free Gemini limit, at most one extra attempt per message.
 - 18 new server tests and 2 new browser tests cover this, all without Gemini.
+
+## Unseen scenarios: 33 of 40 at first, then 40 of 40
+
+Written on 27 December 2026 and run before any fix. They call `/mcp` directly, and the right answers come from the dataset files, not from the server's code. They cover all six cities and four diets. They aren't the judges' hidden tests.
+
+| Found | Now |
+|---|---|
+| Six failures: an allergy written as two words, a food name or a list ("shell fish", "yogurt", "Peanuts, Shellfish and Egg") wasn't matched to the menu's labels. The cart warned that it couldn't check, but took the dish | Matched, and the dish is refused. A name nobody labels, such as mustard, still gets the warning. Old profiles are read the new way too |
+| One failure: the test reused a confirmation id that the server had already replaced | The test was wrong, and was corrected |
+
+Trying Genie's built-in rules by hand turned up three more, all fixed: "I'm allergic to mustard" was searched for as a dish, "isko hata do aur idli daal do" did nothing, and "kuch achha sa" looked for a dish called "sa". **None of this has been tried on the real model.**
 
 ## Bugs this audit found and fixed
 

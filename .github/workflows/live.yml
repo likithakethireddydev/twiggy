@@ -22,3 +22,5 @@ jobs:
       - run: npm ci
       - name: Every MCP task, with the allergen, budget and injection traps
         run: npm run eval:mcp -w server -- "$SITE"
+      - name: Unseen scenarios over MCP
+        run: npm run eval:unseen -w server -- "$SITE"

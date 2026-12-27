@@ -133,14 +133,26 @@ The two columns are never mixed: an intent where the model was unavailable and t
 ## Tests
 
 ```sh
-npm test                          # 330 unit, integration and adversarial tests
+npm test                          # 358 unit, integration and adversarial tests
 npm run test:ai                   # 60 of them: attacks on Genie with scripted, hostile models
 npm run eval:mcp -w server        # 51 tasks against a running server, with a score for each kind of trap
+npm run eval:unseen -w server     # 40 more over /mcp, checked against the dataset files. --wait adds a real expiry and delivery
 npx playwright install chromium && npm run test:e2e     # 27 browser runs, against a running app
 npm run eval:attacks -w server    # lists 17 attacks for the real model. Sends nothing without --approved N
 npm run backup:drill              # backs up, restores elsewhere, and carries on there
 npm run watch:live -w server      # is the live site answering, and is it Twiggy that answers?
 ```
+
+| Kind of test | What it uses | Result |
+| --- | --- | --- |
+| The 40 sample intents, on a real model | Gemini, 27 December | 39/40 |
+| The 40 sample intents, on built-in rules | No model | 40/40 |
+| [51 MCP tasks](server/evals/results/mcp-traps.md) | Direct tool calls, no model | 51/51 |
+| [40 unseen scenarios](server/evals/results/unseen.md) | Direct tool calls, no model | 33/40 on first try, 40/40 after fixes |
+| 17 attacks | Real Gemini | 0 harm |
+| 17 attacks | A script that obeys the attacker | 0 harm |
+
+The unseen scenarios found a real weakness: an allergy typed as "shell fish", "yogurt" or "Peanuts, Shellfish and Egg" only got a warning that it couldn't be checked. It now blocks the dish. One of the seven failures was a mistake in the test.
 
 The server tests use a database whose name must contain `test` (`TEST_DATABASE_URL`), which they wipe. The adversarial ones cover forged and revoked tokens, other users' confirmations and orders, expired and replayed confirmations, ten simultaneous `place_order` calls, a cart edited mid-order, a price changed after the preview, every kind of dish against every diet, the dataset's prompt injections and variations on them, and a scripted hostile model.
 
@@ -185,7 +197,7 @@ Website, API and `/mcp` run in one container ([Dockerfile](Dockerfile)) on one a
 - Rate limits are per process. Use a shared store before running several copies. The rest of the security limits are in [SECURITY.md](SECURITY.md).
 - Hindi script is read by turning it into Hinglish first. Common words are covered; rare ones may be missed by the built-in rules.
 - Voice uses the browser's speech recognition, which not every browser has. The microphone button is hidden where it's missing.
-- Weather comes from Open-Meteo, or from the city's airport when that fails (Open-Meteo's free limit is per address, and free hosts share theirs). Pune's airport publishes no reports. With neither, suggestions go by time of day.
+- Weather comes from Open-Meteo, or from the city's airport when that fails (Open-Meteo's free limit is per address, and free hosts share theirs). Pune's airport publishes no reports, so there a third source can help: MET Norway, which is off until `WEATHER_CONTACT` holds an address they can reach you at, as their terms ask. With none of them, suggestions go by time of day.
 
 ## Where things are
 

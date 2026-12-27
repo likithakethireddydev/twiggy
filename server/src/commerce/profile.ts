@@ -13,7 +13,7 @@ export async function getProfile(db: Db, userId: string): Promise<Profile> {
     `select p.user_id, u.name, u.email, p.diet, p.allergens, p.city, p.address_line, p.lat, p.lng, p.budget, p.onboarded
      from profiles p join users u on u.id = p.user_id where p.user_id = $1`, [userId]);
   if (!profile) throw new TwiggyError("UNAUTHENTICATED", "This account no longer exists");
-  return profile;
+  return { ...profile, allergens: normaliseAllergens(profile.allergens) }; // saved before a name was understood
 }
 
 export interface ProfileInput {

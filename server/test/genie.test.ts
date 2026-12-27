@@ -216,6 +216,23 @@ describe("approval", () => {
   });
 });
 
+describe("allergies menus don't label, and more Hinglish", () => {
+  it.each(["I'm allergic to mustard, order a masala dosa", "I'm allergic to sesame and mustard. masala dosa please"])("says it can't check: %s", async (text) => {
+    const g = await genie({ diet: "veg" }), r = await g.say(text);
+    expect(r.reply).toMatch(/Menus don't label (?:.* or )?.*mustard.*, so I can't check/); expect(r.cart!.items[0]!.name).toMatch(/Masala Dosa/); expect(r.cart!.warnings.join()).toContain("mustard"); expect(await g.orders()).toBe(0);
+  });
+  it("keeps the warning when a model answers and its reply breaks off", async () => {
+    script([{ text: "Half a", breaks: "error" }]);
+    expect((await (await genie({ diet: "veg" })).say("I'm allergic to mustard, order a masala dosa")).reply).toMatch(/^Menus don't label mustard/);
+  });
+  it.each([["isko hata do aur idli daal do"], ["remove the dosa and add idli"]])("swaps in one sentence: %s", async (text) => {
+    const g = await genie({ diet: "veg", city: "Pune" }), { rows: [d] } = await pool.query("select a.id from dishes a join restaurants r on r.id = a.restaurant_id where r.city = 'Pune' and r.is_open and a.veg_type = 'veg' and a.name ilike '%dosa%' and exists (select 1 from dishes b where b.restaurant_id = r.id and b.name ilike '%idli%') limit 1");
+    await fetch(`${base}/api/cart`, { method: "POST", headers: { "content-type": "application/json", cookie: g.cookie }, body: JSON.stringify({ dish_id: d.id, quantity: 2 }) });
+    const r = await g.say(text); expect(r.cart!.items).toHaveLength(1); expect(r.cart!.items[0]!.name).toMatch(/Idli/); expect(r.cart!.items[0]!.quantity).toBe(2); expect(r.cards.some((c) => c.kind === "preview")).toBe(true); expect(await g.orders()).toBe(0);
+  });
+  it("asks one question for \"kuch achha sa\"", async () => { const r = await (await genie({ diet: "veg" })).say("kuch achha sa"); expect(r.reply).toMatch(/Kya mann hai/); expect(r.names).not.toContain("add_to_cart"); });
+});
+
 describe("with a model", () => {
   it("orders through the same tools, and code places the order", async () => {
     const seen = script([{ tools: [["search_restaurants", { query: "masala dosa" }]] }, { tools: [["add_to_cart", { dish_id: "D0008" }]] }, { tools: [["preview_order", {}]] }, { text: "One Masala Dosa. Reply yes to order." }]);

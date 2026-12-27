@@ -17,19 +17,27 @@ const ALLERGEN_ALIASES: Record<string, string[]> = {
   peanut: ["peanut"], groundnut: ["peanut"], moongphali: ["peanut"], mungfali: ["peanut"],
   // "Nuts" is ambiguous, so it covers both. Too strict beats too loose for an allergy.
   nut: ["tree_nut", "peanut"], tree_nut: ["tree_nut"], treenut: ["tree_nut"], cashew: ["tree_nut"], almond: ["tree_nut"],
-  walnut: ["tree_nut"], pistachio: ["tree_nut"], kaju: ["tree_nut"], badam: ["tree_nut"],
+  walnut: ["tree_nut"], pistachio: ["tree_nut"], kaju: ["tree_nut"], badam: ["tree_nut"], hazelnut: ["tree_nut"], pecan: ["tree_nut"], macadamia: ["tree_nut"], pista: ["tree_nut"], akhrot: ["tree_nut"],
+  peanut_butter: ["peanut"], almond_milk: ["tree_nut"], soy_milk: ["soy"], coconut_milk: ["coconut"],
   dairy: ["dairy"], milk: ["dairy"], lactose: ["dairy"], doodh: ["dairy"], cheese: ["dairy"], paneer: ["dairy"], butter: ["dairy"], ghee: ["dairy"], curd: ["dairy"],
-  egg: ["egg"], anda: ["egg"], gluten: ["gluten"], wheat: ["gluten"], maida: ["gluten"], soy: ["soy"], soya: ["soy"], soybean: ["soy"],
-  shellfish: ["shellfish"], prawn: ["shellfish"], shrimp: ["shellfish"], crab: ["shellfish"], jhinga: ["shellfish"], crustacean: ["shellfish"], lobster: ["shellfish"],
+  yogurt: ["dairy"], yoghurt: ["dairy"], dahi: ["dairy"], cream: ["dairy"], malai: ["dairy"], whey: ["dairy"], casein: ["dairy"], khoya: ["dairy"], buttermilk: ["dairy"],
+  egg: ["egg"], anda: ["egg"], gluten: ["gluten"], wheat: ["gluten"], maida: ["gluten"], atta: ["gluten"], suji: ["gluten"], sooji: ["gluten"], rava: ["gluten"], semolina: ["gluten"], barley: ["gluten"], tofu: ["soy"], edamame: ["soy"], soy: ["soy"], soya: ["soy"], soybean: ["soy"],
+  shellfish: ["shellfish"], prawn: ["shellfish"], shrimp: ["shellfish"], crab: ["shellfish"], jhinga: ["shellfish"], crustacean: ["shellfish"], lobster: ["shellfish"], shell_fish: ["shellfish"],
+  clam: ["shellfish"], mussel: ["shellfish"], oyster: ["shellfish"], scallop: ["shellfish"], mollusc: ["shellfish"], mollusk: ["shellfish"],
+  seafood: ["shellfish", "fish"], sea_food: ["shellfish", "fish"], // menus don't label fish, so that half gets a warning
 };
+
+const aliasOf = (key: string) => [key, key.replace(/s$/, "")].flatMap((k) => (Object.hasOwn(ALLERGEN_ALIASES, k) ? [ALLERGEN_ALIASES[k]!] : []))[0];
 
 export function normaliseAllergens(input: readonly string[]): string[] {
   const out = new Set<string>();
-  for (const raw of input) {
-    const key = raw.trim().toLowerCase().replace(/[\s-]+/g, "_").replace(/_?(allergy|free)$/, "");
+  // People write "Peanuts, Shellfish and Egg" in one go.
+  for (const part of input.flatMap((s) => s.toLowerCase().split(/[,;/&+\n]|\b(?:and|or|aur|ya)\b/))) {
+    const key = part.trim().replace(/[\s-]+/g, "_").replace(/_?(allergy|free)$/, "");
     if (!key) continue;
-    const match = ALLERGEN_ALIASES[key] ?? ALLERGEN_ALIASES[key.replace(/s$/, "")];
-    for (const a of match ?? [key]) out.add(a);
+    // "Cashew nuts", "milk products", "soy sauce": if the phrase isn't known, its words may be. The plain word "nuts" only counts alone.
+    const words = key.split("_").flatMap((w) => (w.startsWith("nut") ? [] : aliasOf(w) ?? []));
+    for (const a of aliasOf(key) ?? (words.length ? words : [key])) out.add(a);
   }
   return [...out].sort();
 }

@@ -25,6 +25,11 @@ describe("diet and allergens", () => {
     expect(normaliseAllergens(["nuts"])).toEqual(["peanut", "tree_nut"]);
     expect(normaliseAllergens(["sesame"])).toEqual(["sesame"]);
   });
+  it.each([["shell fish", ["shellfish"]], ["cashew nuts", ["tree_nut"]], ["peanut butter", ["peanut"]], ["milk products", ["dairy"]], ["soy sauce", ["soy"]], ["wheat flour", ["gluten"]], ["Yogurt", ["dairy"]], ["Peanuts, Shellfish and Egg", ["egg", "peanut", "shellfish"]],
+    ["peanuts and mustard", ["mustard", "peanut"]], ["seafood", ["fish", "shellfish"]], ["coconut milk", ["coconut"]], ["nutmeg", ["nutmeg"]], ["constructor", ["constructor"]]])("reads %s as people mean it", (said, means) => {
+    expect(normaliseAllergens([said])).toEqual(means); expect(normaliseAllergens(means)).toEqual(means); // and reading it twice changes nothing
+  });
+  it.each([["I'm allergic to curd, order a dosa", ["dairy"]], ["paneer se allergy hai", ["dairy"]], ["I have a hazelnut allergy", ["tree_nut"]], ["allergic to shell fish and soy sauce", ["shellfish", "soy"]], ["butter chicken, no paneer", []], ["is the paneer free?", []], ["no nuts butter chicken", ["peanut", "tree_nut"]]])("hears an allergy, not a taste: %s", (said, means) => expect(extractConstraints(said).constraints.allergens).toEqual(means));
   it("lets a request tighten the profile but never loosen it", () => {
     expect(tighten({ diet: "jain", allergens: ["soy"] }, { diet: "nonveg", allergens: ["egg"] })).toEqual({ diet: "jain", allergens: ["egg", "soy"] });
     expect(findConflicts(dish({ allergens: ["soy"] }), tighten({ diet: "veg", allergens: ["soy"] }, { allergens: [] }))).toHaveLength(1);

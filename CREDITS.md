@@ -61,3 +61,7 @@ Every picture is a real photograph; none is computer-generated. They illustrate 
 ## 3D scans
 
 From [Poly Haven](https://polyhaven.com), CC0: Brass Pot 01 and Brass Pan 01 (Rico Cilliers); Lime, Pomegranate and Ginger (Oliver Harries); Lemon, Yellow Onion and Wooden Cutting Board (Kuutti Siitonen).
+
+## Weather
+
+[Open-Meteo](https://open-meteo.com) (CC BY 4.0), airport reports from the US [Aviation Weather Center](https://aviationweather.gov), and, when switched on, [MET Norway](https://api.met.no) (CC BY 4.0). Temperatures are rounded.

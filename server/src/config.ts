@@ -43,6 +43,8 @@ export const config = {
   simulatorSpeed: int("SIMULATOR_SPEED", 1),
   /** Password reset mail. The key and the verified sender address are typed into the host's settings by the owner. */
   email: { url: env.EMAIL_API_URL?.trim() || "https://api.brevo.com/v3/smtp/email", apiKey: env.EMAIL_API_KEY?.trim() || undefined, from: env.EMAIL_FROM?.trim() || undefined },
+  /** A web or email address that MET Norway can reach us at. It is sent to them, so the owner decides. Empty = that weather source is off. */
+  weatherContact: env.WEATHER_CONTACT?.trim() || undefined,
   llm: {
     provider: (env.LLM_PROVIDER ?? "gemini") as "gemini" | "groq" | "openrouter" | "openai-compatible",
     model: env.LLM_MODEL,
