@@ -82,7 +82,7 @@ Tokens for the website and for MCP have different audiences, so one can't be use
 
 If the model fails before changing the cart, the rules answer that turn. When the failure says the daily quota is gone, Genie stops asking the model for 15 minutes, so replies stay quick instead of failing first each time, and the chat says today's free AI limit is used up. Requests are paced to the per-minute limit: each one books the next free slot, and if that is more than 25 seconds away it goes to the rules at once instead of waiting for a timeout.
 
-Code applies the user's price and time limits to the model's searches. When a search comes back empty, code also tells the model whether the limit was the reason, and if every search was empty it offers the nearest safe dish itself.
+Code applies the user's price and time limits to the model's searches. When a search comes back empty, code also tells the model the reason: the limit, the user's diet or allergies, or that nobody there sells it. If the reply still gives a wrong reason, or calls an order further along than it is, code adds a correction. If every search was empty, it offers the nearest safe dish itself.
 
 If the model fails after changing the cart, Genie keeps the edit, shows a preview, and doesn't repeat it. If the model edits the cart but forgets the preview, the orchestrator adds it.
 

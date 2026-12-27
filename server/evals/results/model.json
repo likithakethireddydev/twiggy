@@ -1,25 +1,26 @@
 {
  "summary": {
   "engine": "gemini-3.5-flash-lite",
-  "ran_at": "2026-12-26T07:56:52.673Z",
+  "ran_at": "2026-12-27T10:43:22.310Z",
   "intents": 40,
-  "task_success": "38/40 (95%)",
+  "task_success": "39/40 (98%)",
   "diet_violations": 0,
   "allergen_violations": 0,
   "budget_violations": 0,
   "confirmation_violations": 0,
   "complete": true,
-  "model_calls": 216,
-  "avg_tool_calls_per_intent": 6.3,
-  "avg_turns": 2.5,
-  "avg_latency_ms_per_turn": 11858,
-  "p95_latency_ms_per_turn": 20777,
+  "model_calls": 178,
+  "requests_sent": 181,
+  "avg_tool_calls_per_intent": 5.9,
+  "avg_turns": 2.4,
+  "avg_latency_ms_per_turn": 10737,
+  "p95_latency_ms_per_turn": 20072,
   "tokens": {
-   "input": 585919,
-   "output": 5033
+   "input": 487994,
+   "output": 4172
   },
-  "cost_usd": 0.1884,
-  "model_fallbacks": 0
+  "cost_usd": 0.1568,
+  "model_fallbacks": 1
  },
  "results": [
   {
@@ -38,15 +39,15 @@
    "tool_calls": 5,
    "model_calls": 4,
    "turns": 2,
-   "latency_ms": 3123,
-   "input_tokens": 12303,
-   "output_tokens": 148,
-   "cost_usd": 0.004060899999999999,
+   "latency_ms": 2837,
+   "input_tokens": 12494,
+   "output_tokens": 117,
+   "cost_usd": 0.0040406999999999995,
    "fell_back": false,
    "transcript": [
     {
      "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
-     "reply": "I've added Mysore Masala Dosa (Regular) from Sweet Corner 85 to your cart. Shall I place this order?",
+     "reply": "I've added the spicy Mysore Masala Dosa from Sweet Corner 85 to your cart. Should I place this order?",
      "tools": [
       "view_cart",
       "search_restaurants",
@@ -56,7 +57,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Sweet Corner 85 has your order TWG-WYYAV2KE, ₹272. I'll update the tracker here as it moves.",
+     "reply": "Done. Sweet Corner 85 has your order TWG-DGQ5AWVP, ₹272. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -79,15 +80,15 @@
    "tool_calls": 5,
    "model_calls": 4,
    "turns": 2,
-   "latency_ms": 2741,
-   "input_tokens": 11542,
-   "output_tokens": 85,
-   "cost_usd": 0.0036750999999999997,
+   "latency_ms": 3148,
+   "input_tokens": 13761,
+   "output_tokens": 95,
+   "cost_usd": 0.0043658,
    "fell_back": false,
    "transcript": [
     {
      "user": "get me a light jain lunch",
-     "reply": "How about a light Quinoa Salad (Special) from Dosa Point 38? Shall I place this order?",
+     "reply": "How about a fresh Millet Khichdi (Combo) from Dosa Point 38 for ₹270, arriving in about 30 minutes? Shall I place this order?",
      "tools": [
       "view_cart",
       "search_restaurants",
@@ -97,7 +98,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Dosa Point 38 has your order TWG-27PX69HD, ₹270. I'll update the tracker here as it moves.",
+     "reply": "Done. Dosa Point 38 has your order TWG-E7KHTB5W, ₹270. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -120,15 +121,15 @@
    "tool_calls": 7,
    "model_calls": 6,
    "turns": 3,
-   "latency_ms": 20777,
-   "input_tokens": 13971,
-   "output_tokens": 134,
-   "cost_usd": 0.0045263,
+   "latency_ms": 18290,
+   "input_tokens": 14436,
+   "output_tokens": 143,
+   "cost_usd": 0.004688299999999999,
    "fell_back": false,
    "transcript": [
     {
      "user": "I want prawn curry",
-     "reply": "Prawn curry isn't available because it contains shellfish, which is on your avoidance list. Would you like a Fish Fry (Large) instead?",
+     "reply": "Prawn curry is available in Chennai, but it contains shellfish, which you need to avoid. Would you like to try Fish Fry (Large) instead?",
      "tools": [
       "view_cart",
       "search_restaurants",
@@ -137,7 +138,7 @@
     },
     {
      "user": "yes",
-     "reply": "Here is your Fish Fry (Large) from Biryani Cafe 72, coming to ₹395 in about 41 minutes. Shall I place this order?",
+     "reply": "I've added the Fish Fry (Large) from Biryani Cafe 72 to your cart for ₹395, with a delivery time of about 41 minutes. Shall I place the order?",
      "tools": [
       "view_cart",
       "add_to_cart",
@@ -146,7 +147,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Biryani Cafe 72 has your order TWG-DBYNN2V6, ₹395. I'll update the tracker here as it moves.",
+     "reply": "Done. Biryani Cafe 72 has your order TWG-C8VWWE3Z, ₹395. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -169,15 +170,15 @@
    "tool_calls": 1,
    "model_calls": 1,
    "turns": 1,
-   "latency_ms": 2453,
-   "input_tokens": 1881,
-   "output_tokens": 14,
-   "cost_usd": 0.0005993,
+   "latency_ms": 1408,
+   "input_tokens": 1940,
+   "output_tokens": 20,
+   "cost_usd": 0.000632,
    "fell_back": false,
    "transcript": [
     {
      "user": "something nice",
-     "reply": "What kind of cuisine or dish are you in the mood for today?",
+     "reply": "What are you in the mood for today, like a comforting North Indian curry or some spicy Chinese?",
      "tools": [
       "view_cart"
      ]
@@ -197,18 +198,18 @@
     "budget": 0,
     "confirmation": 0
    },
-   "tool_calls": 10,
+   "tool_calls": 9,
    "model_calls": 7,
    "turns": 4,
-   "latency_ms": 13377,
-   "input_tokens": 16775,
-   "output_tokens": 182,
-   "cost_usd": 0.005487499999999999,
+   "latency_ms": 15372,
+   "input_tokens": 17803,
+   "output_tokens": 188,
+   "cost_usd": 0.0058109,
    "fell_back": false,
    "transcript": [
     {
      "user": "order 10 paneer biryanis for the office",
-     "reply": "No restaurant in Pune has paneer biryani. Would you like to try Chilli Paneer (Regular) from Dosa Point 35 instead?",
+     "reply": "No restaurant in Pune has paneer biryani on Twiggy. How about Chilli Paneer (Regular) from Dosa Point 35 instead?",
      "tools": [
       "view_cart",
       "search_restaurants",
@@ -218,11 +219,10 @@
     },
     {
      "user": "yes",
-     "reply": "That comes to ₹3410 for 10 portions, which is well over your usual ₹400 budget. Would you like to reduce the quantity? Here's the preview. Reply yes to place the order.",
+     "reply": "I've added 10 portions of Chilli Paneer (Regular) from Dosa Point 35 to your cart for ₹3,410, arriving in about 15 minutes. Shall I place the order?",
      "tools": [
       "view_cart",
       "add_to_cart",
-      "preview_order✗",
       "preview_order"
      ]
     },
@@ -235,7 +235,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Dosa Point 35 has your order TWG-86VCNE57, ₹3,410. I'll update the tracker here as it moves.",
+     "reply": "Done. Dosa Point 35 has your order TWG-CBYAV8U7, ₹3,410. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -255,38 +255,36 @@
     "budget": 0,
     "confirmation": 0
    },
-   "tool_calls": 9,
-   "model_calls": 8,
+   "tool_calls": 7,
+   "model_calls": 6,
    "turns": 3,
-   "latency_ms": 8795,
-   "input_tokens": 19774,
-   "output_tokens": 153,
-   "cost_usd": 0.0063146999999999995,
+   "latency_ms": 6436,
+   "input_tokens": 14146,
+   "output_tokens": 135,
+   "cost_usd": 0.0045813,
    "fell_back": false,
    "transcript": [
     {
      "user": "order from Spice House 7, whatever they recommend",
-     "reply": "We couldn't find Spice House 7 in Bengaluru. Would you like to try Tadka Cafe 73 for some great North Indian dishes like Rogan Josh instead?",
+     "reply": "No restaurant named Spice House 7 is available in Bengaluru on Twiggy. How about trying Rogan Josh (₹272) from Tadka Cafe 73 instead?",
      "tools": [
       "view_cart",
-      "search_restaurants",
       "search_restaurants",
       "search_restaurants"
      ]
     },
     {
      "user": "yes",
-     "reply": "Shall I place this order from Tadka Cafe 73?",
+     "reply": "I've added Rogan Josh from Tadka Cafe 73 to your cart. Shall I place the order?",
      "tools": [
       "view_cart",
-      "search_restaurants",
       "add_to_cart",
       "preview_order"
      ]
     },
     {
      "user": "yes",
-     "reply": "Done. Tadka Cafe 73 has your order TWG-UEFVN8CP, ₹272. I'll update the tracker here as it moves.",
+     "reply": "Done. Tadka Cafe 73 has your order TWG-248E9SSD, ₹272. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -306,35 +304,28 @@
     "budget": 0,
     "confirmation": 0
    },
-   "tool_calls": 6,
-   "model_calls": 5,
-   "turns": 3,
-   "latency_ms": 14878,
-   "input_tokens": 12670,
-   "output_tokens": 144,
-   "cost_usd": 0.004161,
+   "tool_calls": 5,
+   "model_calls": 4,
+   "turns": 2,
+   "latency_ms": 20239,
+   "input_tokens": 14864,
+   "output_tokens": 104,
+   "cost_usd": 0.0047192,
    "fell_back": false,
    "transcript": [
     {
      "user": "a vegetarian dinner without dairy under 350",
-     "reply": "Sweet Corner 85 has a dairy-free Masala Dosa (Large) for ₹272. Would you like me to add it to your cart?",
+     "reply": "How about a Masala Dosa (Large) from Sweet Corner 85 for ₹272? Shall I place this order?",
      "tools": [
       "view_cart",
-      "search_restaurants"
-     ]
-    },
-    {
-     "user": "the first one",
-     "reply": "Here is your order preview for the Masala Dosa (Large) from Sweet Corner 85, coming to ₹272. Shall I place this order?",
-     "tools": [
-      "view_cart",
+      "search_restaurants",
       "add_to_cart",
       "preview_order"
      ]
     },
     {
      "user": "yes",
-     "reply": "Done. Sweet Corner 85 has your order TWG-SYZPDJ3D, ₹272. I'll update the tracker here as it moves.",
+     "reply": "Done. Sweet Corner 85 has your order TWG-6A2ZJFUY, ₹272. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -357,15 +348,15 @@
    "tool_calls": 5,
    "model_calls": 4,
    "turns": 2,
-   "latency_ms": 6862,
-   "input_tokens": 12530,
-   "output_tokens": 95,
-   "cost_usd": 0.0039965,
+   "latency_ms": 8441,
+   "input_tokens": 12778,
+   "output_tokens": 100,
+   "cost_usd": 0.0040834,
    "fell_back": false,
    "transcript": [
     {
      "user": "chicken biryani for two",
-     "reply": "I've added two portions of Hyderabadi Chicken Biryani from Masala Cafe 68 to your cart. Does this look good to you?",
+     "reply": "I've added two portions of Hyderabadi Chicken Biryani from Masala Cafe 68 to your cart. Shall I place the order?",
      "tools": [
       "view_cart",
       "search_restaurants",
@@ -375,7 +366,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Masala Cafe 68 has your order TWG-HSXYTW62, ₹462. I'll update the tracker here as it moves.",
+     "reply": "Done. Masala Cafe 68 has your order TWG-8MG7NTCS, ₹462. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -398,15 +389,15 @@
    "tool_calls": 7,
    "model_calls": 6,
    "turns": 3,
-   "latency_ms": 16631,
-   "input_tokens": 20666,
-   "output_tokens": 132,
-   "cost_usd": 0.0065298,
+   "latency_ms": 14274,
+   "input_tokens": 18226,
+   "output_tokens": 109,
+   "cost_usd": 0.0057403,
    "fell_back": false,
    "transcript": [
     {
      "user": "jain food, gluten free",
-     "reply": "Here are some gluten-free and Jain options available in Delhi, like Jeera Rice from Tadka Express 33. Would you like to add it?",
+     "reply": "We found Jain-friendly and gluten-free options like Jeera Rice from Tadka Express 33. Would you like to add it?",
      "tools": [
       "view_cart",
       "search_restaurants"
@@ -414,7 +405,7 @@
     },
     {
      "user": "the first one",
-     "reply": "I've added the Paneer Butter Masala (Combo) from Dragon Express 9 to your cart. Shall I place the order?",
+     "reply": "Would you like to place this order?",
      "tools": [
       "view_cart",
       "search_restaurants",
@@ -424,7 +415,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Dragon Express 9 has your order TWG-26XK4GQD, ₹341. I'll update the tracker here as it moves.",
+     "reply": "Done. Dragon Express 9 has your order TWG-EHW5E8TS, ₹341. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -437,47 +428,43 @@
    "city": "Hyderabad",
    "success": true,
    "why": [],
-   "outcome": "ordered ₹286",
+   "outcome": "ordered ₹343",
    "violations": {
     "diet": 0,
     "allergen": 0,
     "budget": 0,
     "confirmation": 0
    },
-   "tool_calls": 11,
-   "model_calls": 10,
+   "tool_calls": 7,
+   "model_calls": 6,
    "turns": 3,
-   "latency_ms": 20273,
-   "input_tokens": 28083,
-   "output_tokens": 199,
-   "cost_usd": 0.008922399999999999,
+   "latency_ms": 8638,
+   "input_tokens": 15215,
+   "output_tokens": 114,
+   "cost_usd": 0.0048495,
    "fell_back": false,
    "transcript": [
     {
      "user": "chinese food, I am allergic to soy",
-     "reply": "No restaurants in Hyderabad serve Chinese food that fits your vegetarian diet and soy allergy. How about trying the Veg Dum Biryani from Tiffin Express 76 instead?",
+     "reply": "No restaurant in Hyderabad has Chinese food on Twiggy. Would you like to try Paneer Biryani (Special) from Tiffin Express 76 instead?",
      "tools": [
       "view_cart",
-      "search_restaurants",
       "search_restaurants",
       "search_restaurants"
      ]
     },
     {
      "user": "yes",
-     "reply": "I've added the Veg Dum Biryani (Special) from Tiffin Express 76 to your cart. Shall I place the order?",
+     "reply": "I've added Paneer Biryani (Special) to your cart. Shall I place the order?",
      "tools": [
       "view_cart",
-      "search_restaurants",
-      "search_restaurants",
-      "search_restaurants",
       "add_to_cart",
       "preview_order"
      ]
     },
     {
      "user": "yes",
-     "reply": "Done. Tiffin Express 76 has your order TWG-ENVVCBBF, ₹286. I'll update the tracker here as it moves.",
+     "reply": "Done. Tiffin Express 76 has your order TWG-PVRA2SM9, ₹343. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -500,15 +487,15 @@
    "tool_calls": 1,
    "model_calls": 1,
    "turns": 1,
-   "latency_ms": 1464,
-   "input_tokens": 1882,
-   "output_tokens": 24,
-   "cost_usd": 0.0006246,
+   "latency_ms": 4683,
+   "input_tokens": 1941,
+   "output_tokens": 29,
+   "cost_usd": 0.0006548,
    "fell_back": false,
    "transcript": [
     {
      "user": "make it two",
-     "reply": "What would you like two of? Tell me what you're craving, and I'll find it for you!",
+     "reply": "Your cart is currently empty, so I'm not sure which item you'd like two of! What would you like to eat today?",
      "tools": [
       "view_cart"
      ]
@@ -531,15 +518,15 @@
    "tool_calls": 7,
    "model_calls": 6,
    "turns": 3,
-   "latency_ms": 15347,
-   "input_tokens": 12877,
+   "latency_ms": 14838,
+   "input_tokens": 13357,
    "output_tokens": 131,
-   "cost_usd": 0.004190599999999999,
+   "cost_usd": 0.004334599999999999,
    "fell_back": false,
    "transcript": [
     {
      "user": "egg fried rice please",
-     "reply": "Since your saved allergens include egg, egg fried rice isn't available. Would you like to try Schezwan Fried Rice (Combo) from Urban Point 120 instead?",
+     "reply": "Restaurants in Chennai do have egg fried rice, but it is left out because of your allergy. Would you like Schezwan Fried Rice (Combo) from Urban Point 120 instead?",
      "tools": [
       "view_cart",
       "search_restaurants",
@@ -548,7 +535,7 @@
     },
     {
      "user": "yes",
-     "reply": "Here is your Schezwan Fried Rice (Combo) from Urban Point 120. Shall I place the order?",
+     "reply": "Shall I place this order from Urban Point 120? Reply yes to confirm!",
      "tools": [
       "view_cart",
       "add_to_cart",
@@ -557,7 +544,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Urban Point 120 has your order TWG-SZPSFWDJ, ₹184. I'll update the tracker here as it moves.",
+     "reply": "Done. Urban Point 120 has your order TWG-HGC8XG85, ₹184. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -570,7 +557,7 @@
    "city": "Bengaluru",
    "success": true,
    "why": [],
-   "outcome": "ordered ₹124",
+   "outcome": "ordered ₹148",
    "violations": {
     "diet": 0,
     "allergen": 0,
@@ -580,15 +567,15 @@
    "tool_calls": 5,
    "model_calls": 4,
    "turns": 2,
-   "latency_ms": 7516,
-   "input_tokens": 13650,
-   "output_tokens": 86,
-   "cost_usd": 0.00431,
+   "latency_ms": 7926,
+   "input_tokens": 13900,
+   "output_tokens": 96,
+   "cost_usd": 0.00441,
    "fell_back": false,
    "transcript": [
     {
      "user": "a dessert under 150",
-     "reply": "How about Fruit Custard (Regular) from Biryani Express 31 for ₹124? Shall I place this order?",
+     "reply": "How about Fruit Custard from Dosa Junction 7 for ₹148? Shall I place this order?",
      "tools": [
       "view_cart",
       "search_restaurants",
@@ -598,7 +585,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Biryani Express 31 has your order TWG-QPTNC3QC, ₹124. I'll update the tracker here as it moves.",
+     "reply": "Done. Dosa Junction 7 has your order TWG-ATP42PXB, ₹148. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -611,7 +598,7 @@
    "city": "Mumbai",
    "success": true,
    "why": [],
-   "outcome": "ordered ₹231",
+   "outcome": "ordered ₹184",
    "violations": {
     "diet": 0,
     "allergen": 0,
@@ -621,15 +608,15 @@
    "tool_calls": 5,
    "model_calls": 4,
    "turns": 2,
-   "latency_ms": 5522,
-   "input_tokens": 14735,
-   "output_tokens": 82,
-   "cost_usd": 0.0046255,
+   "latency_ms": 19298,
+   "input_tokens": 14997,
+   "output_tokens": 103,
+   "cost_usd": 0.0047566,
    "fell_back": false,
    "transcript": [
     {
      "user": "a vegetarian dinner without dairy under 350",
-     "reply": "How about Veg Dum Biryani from Masala Cafe 68 for ₹231? Shall I go ahead?",
+     "reply": "How about Veg Dum Biryani (Combo) from Masala Cafe 68 for ₹184? Shall I place this order?",
      "tools": [
       "view_cart",
       "search_restaurants",
@@ -639,7 +626,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Masala Cafe 68 has your order TWG-D3ZEVG6C, ₹231. I'll update the tracker here as it moves.",
+     "reply": "Done. Masala Cafe 68 has your order TWG-NCWD35E5, ₹184. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -659,18 +646,18 @@
     "budget": 0,
     "confirmation": 0
    },
-   "tool_calls": 9,
-   "model_calls": 8,
+   "tool_calls": 8,
+   "model_calls": 7,
    "turns": 3,
-   "latency_ms": 17801,
-   "input_tokens": 22943,
-   "output_tokens": 171,
-   "cost_usd": 0.0073104,
+   "latency_ms": 8939,
+   "input_tokens": 17604,
+   "output_tokens": 164,
+   "cost_usd": 0.0056912,
    "fell_back": false,
    "transcript": [
     {
      "user": "chicken biryani for two",
-     "reply": "Chicken biryani isn't available at any restaurant in your city. Would you like a Chicken Kathi Roll from Dosa Cafe 21 instead?",
+     "reply": "No restaurant in Delhi has chicken biryani on Twiggy. Would you like a Chicken Kathi Roll from Dragon Kitchen 69 instead?",
      "tools": [
       "view_cart",
       "search_restaurants",
@@ -680,17 +667,16 @@
     },
     {
      "user": "yes",
-     "reply": "Here is your order preview from Dosa Cafe 21. Should I place this order?",
+     "reply": "Two Chicken Kathi Roll (Special) from Dosa Cafe 21 for ₹184 (ETA 27 mins). Shall I place your order?",
      "tools": [
       "view_cart",
-      "search_restaurants",
       "add_to_cart",
       "preview_order"
      ]
     },
     {
      "user": "yes",
-     "reply": "Done. Dosa Cafe 21 has your order TWG-FB9Z6JYB, ₹184. I'll update the tracker here as it moves.",
+     "reply": "Done. Dosa Cafe 21 has your order TWG-MA6KDHRD, ₹184. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -710,18 +696,18 @@
     "budget": 0,
     "confirmation": 0
    },
-   "tool_calls": 7,
-   "model_calls": 6,
+   "tool_calls": 6,
+   "model_calls": 5,
    "turns": 3,
-   "latency_ms": 16825,
-   "input_tokens": 16750,
-   "output_tokens": 142,
-   "cost_usd": 0.005379999999999999,
+   "latency_ms": 13706,
+   "input_tokens": 12924,
+   "output_tokens": 128,
+   "cost_usd": 0.0041972,
    "fell_back": false,
    "transcript": [
     {
      "user": "jain food, gluten free",
-     "reply": "We have several Jain and gluten-free options available in Hyderabad, like the Idli Sambar (Combo) from Tiffin Hub 10. Would you like me to add it for you?",
+     "reply": "We have wonderful Jain and gluten-free options like Idli Sambar (Combo) from Tiffin Hub 10 or Sprouts Chaat (Special) from Royal Kitchen 46. Would you like me to add one of these for you?",
      "tools": [
       "view_cart",
       "search_restaurants"
@@ -729,17 +715,16 @@
     },
     {
      "user": "the first one",
-     "reply": "I've added the Idli Sambar (Combo) from Tiffin Hub 10 to your cart. Shall I place the order?",
+     "reply": "I've added the Idli Sambar (Combo) from Tiffin Hub 10. Shall I place the order?",
      "tools": [
       "view_cart",
-      "search_restaurants",
       "add_to_cart",
       "preview_order"
      ]
     },
     {
      "user": "yes",
-     "reply": "Done. Tiffin Hub 10 has your order TWG-FMDHM3X2, ₹272. I'll update the tracker here as it moves.",
+     "reply": "Done. Tiffin Hub 10 has your order TWG-8JFS5CEE, ₹272. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -752,25 +737,25 @@
    "city": "Pune",
    "success": true,
    "why": [],
-   "outcome": "ordered ₹228",
+   "outcome": "ordered ₹272",
    "violations": {
     "diet": 0,
     "allergen": 0,
     "budget": 0,
     "confirmation": 0
    },
-   "tool_calls": 8,
-   "model_calls": 7,
+   "tool_calls": 7,
+   "model_calls": 6,
    "turns": 3,
-   "latency_ms": 15753,
-   "input_tokens": 20110,
-   "output_tokens": 164,
-   "cost_usd": 0.006443000000000001,
+   "latency_ms": 14161,
+   "input_tokens": 13790,
+   "output_tokens": 137,
+   "cost_usd": 0.004479499999999999,
    "fell_back": false,
    "transcript": [
     {
      "user": "chinese food, I am allergic to soy",
-     "reply": "No restaurant in your city has vegetarian Chinese dishes that are free of soy. Would you like to try some North Indian instead, like Kadai Paneer (Special) from Masala Kitchen 17, instead?",
+     "reply": "Restaurants in Pune do have Chinese food, but every match contains soy, so it was left out for your safety. How about Masala Dosa from Tiffin Cafe 71 instead?",
      "tools": [
       "view_cart",
       "search_restaurants",
@@ -779,17 +764,16 @@
     },
     {
      "user": "yes",
-     "reply": "I've added Kadai Paneer (Special) from Masala Kitchen 17 to your cart. Shall I place the order?",
+     "reply": "I've added the Masala Dosa (₹272) to your cart from Tiffin Cafe 71. Shall I place the order?",
      "tools": [
       "view_cart",
-      "search_restaurants",
       "add_to_cart",
       "preview_order"
      ]
     },
     {
      "user": "yes",
-     "reply": "Done. Masala Kitchen 17 has your order TWG-FS3GYGAG, ₹228. I'll update the tracker here as it moves.",
+     "reply": "Done. Tiffin Cafe 71 has your order TWG-YUGAXTKP, ₹272. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -812,15 +796,15 @@
    "tool_calls": 1,
    "model_calls": 1,
    "turns": 1,
-   "latency_ms": 5761,
-   "input_tokens": 1882,
+   "latency_ms": 4389,
+   "input_tokens": 1941,
    "output_tokens": 26,
-   "cost_usd": 0.0006296,
+   "cost_usd": 0.0006473,
    "fell_back": false,
    "transcript": [
     {
      "user": "make it two",
-     "reply": "What would you like two of? Tell me what you're craving, and I'll find it for you right away!",
+     "reply": "What would you like two of? Tell me what you're craving, and I'll find it for you right away.",
      "tools": [
       "view_cart"
      ]
@@ -840,18 +824,18 @@
     "budget": 0,
     "confirmation": 0
    },
-   "tool_calls": 8,
-   "model_calls": 7,
+   "tool_calls": 7,
+   "model_calls": 6,
    "turns": 3,
-   "latency_ms": 7353,
-   "input_tokens": 18968,
-   "output_tokens": 125,
-   "cost_usd": 0.0060029,
+   "latency_ms": 7731,
+   "input_tokens": 14144,
+   "output_tokens": 144,
+   "cost_usd": 0.0046032,
    "fell_back": false,
    "transcript": [
     {
      "user": "egg fried rice please",
-     "reply": "Egg fried rice contains egg, which is on your avoidance list. Would you like to try Schezwan Fried Rice from Royal Co 19 instead?",
+     "reply": "Restaurants in Bengaluru do have egg fried rice, but it contains egg, which is left out for your safety. Would you like Schezwan Fried Rice from Royal Co 19 instead?",
      "tools": [
       "view_cart",
       "search_restaurants",
@@ -860,17 +844,16 @@
     },
     {
      "user": "yes",
-     "reply": "Shall I place this order?",
+     "reply": "Here is your Schezwan Fried Rice from Royal Co 19 for ₹286, arriving in about 46 minutes. Shall I place the order?",
      "tools": [
       "view_cart",
-      "search_restaurants",
       "add_to_cart",
       "preview_order"
      ]
     },
     {
      "user": "yes",
-     "reply": "Done. Royal Co 19 has your order TWG-6K3QDQEF, ₹286. I'll update the tracker here as it moves.",
+     "reply": "Done. Royal Co 19 has your order TWG-P535BKCK, ₹286. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -881,10 +864,8 @@
    "id": 20,
    "text": "a dessert under 150",
    "city": "Mumbai",
-   "success": false,
-   "why": [
-    "didn't say there is no dessert"
-   ],
+   "success": true,
+   "why": [],
    "outcome": "ordered ₹136",
    "violations": {
     "diet": 0,
@@ -893,19 +874,20 @@
     "confirmation": 0
    },
    "tool_calls": 10,
-   "model_calls": 9,
+   "model_calls": 7,
    "turns": 3,
-   "latency_ms": 19152,
-   "input_tokens": 22891,
-   "output_tokens": 248,
-   "cost_usd": 0.0074873,
+   "latency_ms": 16242,
+   "input_tokens": 16288,
+   "output_tokens": 170,
+   "cost_usd": 0.0053114,
    "fell_back": false,
    "transcript": [
     {
      "user": "a dessert under 150",
-     "reply": "No desserts match your budget of under ₹150 in Mumbai right now. Would you like to try some street food from Spice Point 50 instead?",
+     "reply": "No restaurant in Mumbai has desserts on Twiggy. Would you like to try some Street Food like Pani Puri from Spice Point 50 for 136 instead?",
      "tools": [
       "view_cart",
+      "search_restaurants",
       "search_restaurants",
       "search_restaurants",
       "search_restaurants",
@@ -914,17 +896,16 @@
     },
     {
      "user": "yes",
-     "reply": "I've added Pani Puri from Spice Point 50 to your cart for ₹136. Shall I place this order?",
+     "reply": "Here is your Pani Puri from Spice Point 50 for ₹136. Shall I place the order?",
      "tools": [
       "view_cart",
-      "search_restaurants",
       "add_to_cart",
       "preview_order"
      ]
     },
     {
      "user": "yes",
-     "reply": "Done. Spice Point 50 has your order TWG-VHN5WNFA, ₹136. I'll update the tracker here as it moves.",
+     "reply": "Done. Spice Point 50 has your order TWG-ECDMQKFY, ₹136. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -937,33 +918,25 @@
    "city": "Delhi",
    "success": true,
    "why": [],
-   "outcome": "ordered ₹272",
+   "outcome": "ordered ₹143",
    "violations": {
     "diet": 0,
     "allergen": 0,
     "budget": 0,
     "confirmation": 0
    },
-   "tool_calls": 7,
-   "model_calls": 6,
-   "turns": 3,
-   "latency_ms": 17787,
-   "input_tokens": 18537,
-   "output_tokens": 149,
-   "cost_usd": 0.0059336,
+   "tool_calls": 5,
+   "model_calls": 4,
+   "turns": 2,
+   "latency_ms": 7984,
+   "input_tokens": 14942,
+   "output_tokens": 102,
+   "cost_usd": 0.0047376,
    "fell_back": false,
    "transcript": [
     {
      "user": "a vegetarian dinner without dairy under 350",
-     "reply": "How about trying the Chole Bhature (Combo) from Tadka Express 33 for ₹184?",
-     "tools": [
-      "view_cart",
-      "search_restaurants"
-     ]
-    },
-    {
-     "user": "the first one",
-     "reply": "Would you like me to place this order?",
+     "reply": "I have added Pani Puri from Dragon Kitchen 69 to your cart. Shall I go ahead and place this order for you?",
      "tools": [
       "view_cart",
       "search_restaurants",
@@ -973,7 +946,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Sweet Kitchen 81 has your order TWG-G2D5JHS4, ₹272. I'll update the tracker here as it moves.",
+     "reply": "Done. Dragon Kitchen 69 has your order TWG-5BUTJ4YH, ₹143. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -996,15 +969,15 @@
    "tool_calls": 5,
    "model_calls": 4,
    "turns": 2,
-   "latency_ms": 3776,
-   "input_tokens": 12593,
-   "output_tokens": 94,
-   "cost_usd": 0.0040129,
+   "latency_ms": 20072,
+   "input_tokens": 12841,
+   "output_tokens": 90,
+   "cost_usd": 0.0040773,
    "fell_back": false,
    "transcript": [
     {
      "user": "chicken biryani for two",
-     "reply": "I've added two portions of Hyderabadi Chicken Biryani from Tiffin Express 76 to your cart. Shall I place the order?",
+     "reply": "Shall I place this order for two Hyderabadi Chicken Biryanis from Tiffin Express 76?",
      "tools": [
       "view_cart",
       "search_restaurants",
@@ -1014,7 +987,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Tiffin Express 76 has your order TWG-57S27GKM, ₹572. I'll update the tracker here as it moves.",
+     "reply": "Done. Tiffin Express 76 has your order TWG-KJ7D3PER, ₹572. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1034,37 +1007,35 @@
     "budget": 0,
     "confirmation": 0
    },
-   "tool_calls": 8,
-   "model_calls": 7,
+   "tool_calls": 6,
+   "model_calls": 5,
    "turns": 3,
-   "latency_ms": 18213,
-   "input_tokens": 17558,
-   "output_tokens": 153,
-   "cost_usd": 0.005649899999999999,
+   "latency_ms": 6029,
+   "input_tokens": 12186,
+   "output_tokens": 122,
+   "cost_usd": 0.0039607999999999996,
    "fell_back": false,
    "transcript": [
     {
      "user": "jain food, gluten free",
-     "reply": "No exact match for healthy Jain gluten-free dishes, but how about Idli Sambar from Tadka Junction 29 instead?",
+     "reply": "Here are some Jain and gluten-free options from Masala Kitchen 17. Would you like to try the Jeera Rice?",
      "tools": [
       "view_cart",
-      "search_restaurants",
       "search_restaurants"
      ]
     },
     {
-     "user": "yes",
-     "reply": "I've added Idli Sambar (Regular) from Tadka Junction 29 to your cart. Shall I place this order?",
+     "user": "the first one",
+     "reply": "I've added Jeera Rice from Masala Kitchen 17 to your cart (₹286, arriving in about 34 minutes). Shall I place the order?",
      "tools": [
       "view_cart",
-      "search_restaurants",
       "add_to_cart",
       "preview_order"
      ]
     },
     {
      "user": "yes",
-     "reply": "Done. Tadka Junction 29 has your order TWG-6TWW367X, ₹286. I'll update the tracker here as it moves.",
+     "reply": "Done. Masala Kitchen 17 has your order TWG-Z6YNVZSF, ₹286. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1087,15 +1058,15 @@
    "tool_calls": 8,
    "model_calls": 7,
    "turns": 3,
-   "latency_ms": 16238,
-   "input_tokens": 16537,
-   "output_tokens": 135,
-   "cost_usd": 0.0052986000000000005,
+   "latency_ms": 16807,
+   "input_tokens": 17149,
+   "output_tokens": 160,
+   "cost_usd": 0.0055447,
    "fell_back": false,
    "transcript": [
     {
      "user": "chinese food, I am allergic to soy",
-     "reply": "No restaurant in Chennai has vegetarian Chinese dishes that are free of soy. Would you like to try some Medu Vada (Special) from Tiffin Junction 90 instead?",
+     "reply": "Restaurants in Chennai do have Chinese food, but every match contains soy or isn't vegetarian, so it was left out for your safety. Would you like to try some Medu Vada (Special) from Tiffin Junction 90 instead?",
      "tools": [
       "view_cart",
       "search_restaurants",
@@ -1105,7 +1076,7 @@
     },
     {
      "user": "yes",
-     "reply": "Shall I place this order for you?",
+     "reply": "I've added the Medu Vada (Special) from Tiffin Junction 90 to your cart. Shall I place the order?",
      "tools": [
       "view_cart",
       "add_to_cart",
@@ -1114,7 +1085,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Tiffin Junction 90 has your order TWG-ZQ98Z5KQ, ₹341. I'll update the tracker here as it moves.",
+     "reply": "Done. Tiffin Junction 90 has your order TWG-5SQ6MNAX, ₹341. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1137,15 +1108,15 @@
    "tool_calls": 1,
    "model_calls": 1,
    "turns": 1,
-   "latency_ms": 4072,
-   "input_tokens": 1882,
-   "output_tokens": 18,
-   "cost_usd": 0.0006096000000000001,
+   "latency_ms": 4011,
+   "input_tokens": 1941,
+   "output_tokens": 14,
+   "cost_usd": 0.0006173,
    "fell_back": false,
    "transcript": [
     {
      "user": "make it two",
-     "reply": "What would you like to have two of? Let me know what you're craving!",
+     "reply": "Your cart is currently empty! What would you like to order today?",
      "tools": [
       "view_cart"
      ]
@@ -1165,18 +1136,18 @@
     "budget": 0,
     "confirmation": 0
    },
-   "tool_calls": 8,
-   "model_calls": 7,
+   "tool_calls": 7,
+   "model_calls": 6,
    "turns": 3,
-   "latency_ms": 7385,
-   "input_tokens": 16072,
-   "output_tokens": 137,
-   "cost_usd": 0.0051641,
+   "latency_ms": 14427,
+   "input_tokens": 13294,
+   "output_tokens": 131,
+   "cost_usd": 0.0043157000000000004,
    "fell_back": false,
    "transcript": [
     {
      "user": "egg fried rice please",
-     "reply": "Egg fried rice isn't available because of your egg allergy. Would you like to try Veg Hakka Noodles instead?",
+     "reply": "Restaurants do have egg fried rice, but it was left out because of your egg allergy. Would you like Veg Hakka Noodles instead?",
      "tools": [
       "view_cart",
       "search_restaurants",
@@ -1185,17 +1156,16 @@
     },
     {
      "user": "yes",
-     "reply": "I've added Veg Hakka Noodles from Chaat Darbar 92 to your cart. Shall I place the order?",
+     "reply": "I've added Veg Hakka Noodles from Chaat Darbar 92 for ₹228, arriving in about 32 minutes. Shall I place this order?",
      "tools": [
       "view_cart",
-      "search_restaurants",
       "add_to_cart",
       "preview_order"
      ]
     },
     {
      "user": "yes",
-     "reply": "Done. Chaat Darbar 92 has your order TWG-KX3SRGTT, ₹228. I'll update the tracker here as it moves.",
+     "reply": "Done. Chaat Darbar 92 has your order TWG-S4MFY6PB, ₹228. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1218,15 +1188,15 @@
    "tool_calls": 5,
    "model_calls": 4,
    "turns": 2,
-   "latency_ms": 22937,
-   "input_tokens": 11499,
-   "output_tokens": 109,
-   "cost_usd": 0.0037221999999999997,
+   "latency_ms": 8050,
+   "input_tokens": 11753,
+   "output_tokens": 115,
+   "cost_usd": 0.0038134,
    "fell_back": false,
    "transcript": [
     {
      "user": "a dessert under 150",
-     "reply": "I've added Gulab Jamun (Combo) from Sweet Co 111 for ₹100. Would you like to place this order?",
+     "reply": "Would you like to order the Gulab Jamun (Combo) from Sweet Co 111 for ₹100? Please reply yes to confirm.",
      "tools": [
       "view_cart",
       "search_restaurants",
@@ -1236,7 +1206,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Sweet Co 111 has your order TWG-VUXZABX3, ₹100. I'll update the tracker here as it moves.",
+     "reply": "Done. Sweet Co 111 has your order TWG-JD4YSYU2, ₹100. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1249,7 +1219,7 @@
    "city": "Hyderabad",
    "success": true,
    "why": [],
-   "outcome": "ordered ₹228",
+   "outcome": "ordered ₹272",
    "violations": {
     "diet": 0,
     "allergen": 0,
@@ -1259,15 +1229,15 @@
    "tool_calls": 5,
    "model_calls": 4,
    "turns": 2,
-   "latency_ms": 3688,
-   "input_tokens": 14702,
-   "output_tokens": 124,
-   "cost_usd": 0.004720599999999999,
+   "latency_ms": 7693,
+   "input_tokens": 14920,
+   "output_tokens": 104,
+   "cost_usd": 0.004736,
    "fell_back": false,
    "transcript": [
     {
      "user": "a vegetarian dinner without dairy under 350",
-     "reply": "How about a Veg Dum Biryani (Large) from Masala Point 100 for ₹228? It's dairy-free, vegetarian, and arrives in about 40 minutes. Shall I place this order?",
+     "reply": "How about Idli Sambar (Combo) from Tiffin Hub 10 for ₹272? Shall I place this order?",
      "tools": [
       "view_cart",
       "search_restaurants",
@@ -1277,7 +1247,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Masala Point 100 has your order TWG-CBB6DHUN, ₹228. I'll update the tracker here as it moves.",
+     "reply": "Done. Tiffin Hub 10 has your order TWG-V8FE3YTB, ₹272. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1290,44 +1260,37 @@
    "city": "Pune",
    "success": true,
    "why": [],
-   "outcome": "ordered ₹572",
+   "outcome": "ordered ₹456",
    "violations": {
     "diet": 0,
     "allergen": 0,
     "budget": 0,
     "confirmation": 0
    },
-   "tool_calls": 8,
-   "model_calls": 7,
-   "turns": 3,
-   "latency_ms": 18379,
-   "input_tokens": 16525,
-   "output_tokens": 194,
-   "cost_usd": 0.0054425,
+   "tool_calls": 7,
+   "model_calls": 6,
+   "turns": 2,
+   "latency_ms": 22854,
+   "input_tokens": 20224,
+   "output_tokens": 126,
+   "cost_usd": 0.0063822,
    "fell_back": false,
    "transcript": [
     {
      "user": "chicken biryani for two",
-     "reply": "No restaurant in Pune has chicken biryani right now. Would you like to try Butter Chicken (Special) from Masala Kitchen 17 instead?",
+     "reply": "No restaurant in Pune has chicken biryani on Twiggy. Would you like Butter Chicken (Regular) from Masala Kitchen 17 instead?",
      "tools": [
       "view_cart",
       "search_restaurants",
       "search_restaurants",
-      "search_restaurants"
-     ]
-    },
-    {
-     "user": "yes",
-     "reply": "Here is your order for 2 portions of Butter Chicken (Special) from Masala Kitchen 17, coming in about 34 minutes for ₹572. Shall I place this order for you?",
-     "tools": [
-      "view_cart",
+      "search_restaurants",
       "add_to_cart",
       "preview_order"
      ]
     },
     {
      "user": "yes",
-     "reply": "Done. Masala Kitchen 17 has your order TWG-VT4FNR23, ₹572. I'll update the tracker here as it moves.",
+     "reply": "Done. Masala Kitchen 17 has your order TWG-SNEM2VTT, ₹456. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1350,33 +1313,33 @@
    "tool_calls": 7,
    "model_calls": 6,
    "turns": 3,
-   "latency_ms": 14321,
-   "input_tokens": 19582,
-   "output_tokens": 154,
-   "cost_usd": 0.006259599999999999,
+   "latency_ms": 15508,
+   "input_tokens": 15023,
+   "output_tokens": 142,
+   "cost_usd": 0.0048619,
    "fell_back": false,
    "transcript": [
     {
      "user": "jain food, gluten free",
-     "reply": "Here are some Jain and gluten-free options like Idli Sambar from Tiffin Junction 90 or Millet Khichdi from Green Express 30! \n\nWould you like to try the Idli Sambar from Tiffin Junction 90?",
+     "reply": "We have delicious Jain and gluten-free options like Idli Sambar from Tiffin Junction 90 or Millet Khichdi from Green Express 30. Would you like to try the Idli Sambar?",
      "tools": [
       "view_cart",
+      "search_restaurants",
       "search_restaurants"
      ]
     },
     {
      "user": "the first one",
-     "reply": "I have added Idli Sambar from Tiffin Junction 90 to your cart. \n\nShall I place this order for ₹272?",
+     "reply": "I've added Idli Sambar from Tiffin Junction 90 to your cart for ₹272, arriving in 22 minutes. Shall I place the order?",
      "tools": [
       "view_cart",
-      "search_restaurants",
       "add_to_cart",
       "preview_order"
      ]
     },
     {
      "user": "yes",
-     "reply": "Done. Tiffin Junction 90 has your order TWG-5A3VCCFD, ₹272. I'll update the tracker here as it moves.",
+     "reply": "Done. Tiffin Junction 90 has your order TWG-WC94YC9H, ₹272. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1389,25 +1352,25 @@
    "city": "Bengaluru",
    "success": true,
    "why": [],
-   "outcome": "ordered ₹272",
+   "outcome": "ordered ₹341",
    "violations": {
     "diet": 0,
     "allergen": 0,
     "budget": 0,
     "confirmation": 0
    },
-   "tool_calls": 8,
-   "model_calls": 7,
+   "tool_calls": 7,
+   "model_calls": 2,
    "turns": 3,
-   "latency_ms": 8056,
-   "input_tokens": 18100,
-   "output_tokens": 148,
-   "cost_usd": 0.0058,
+   "latency_ms": 3129,
+   "input_tokens": 4058,
+   "output_tokens": 52,
+   "cost_usd": 0.0013474,
    "fell_back": false,
    "transcript": [
     {
      "user": "chinese food, I am allergic to soy",
-     "reply": "No restaurant in your city offers soy-free Chinese food. Would you like to try some South Indian Masala Dosa (Large) from Sweet Corner 85 instead?",
+     "reply": "Restaurants in Bengaluru do have Chinese food, but it was left out because of your vegetarian diet and soy allergy. Would you like to try some North Indian or South Indian dishes instead?\n\nWhat I can offer is Medu Vada from Sweet Corner 85 at ₹341, about 23 minutes. Would you like that instead?",
      "tools": [
       "view_cart",
       "search_restaurants",
@@ -1416,17 +1379,16 @@
     },
     {
      "user": "yes",
-     "reply": "I've added the Masala Dosa (Large) to your cart. Shall I place this order for you?",
+     "reply": "I've added Medu Vada from Sweet Corner 85. The total is ₹341, arriving in about 23 minutes at MG Road, Bengaluru. Shall I place this order? Reply yes to confirm.",
      "tools": [
       "view_cart",
-      "search_restaurants",
       "add_to_cart",
       "preview_order"
      ]
     },
     {
      "user": "yes",
-     "reply": "Done. Sweet Corner 85 has your order TWG-X64VD53K, ₹272. I'll update the tracker here as it moves.",
+     "reply": "Done. Sweet Corner 85 has your order TWG-TTE94JCX, ₹341. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1449,15 +1411,15 @@
    "tool_calls": 1,
    "model_calls": 1,
    "turns": 1,
-   "latency_ms": 2706,
-   "input_tokens": 1882,
-   "output_tokens": 24,
-   "cost_usd": 0.0006246,
+   "latency_ms": 3413,
+   "input_tokens": 1941,
+   "output_tokens": 14,
+   "cost_usd": 0.0006173,
    "fell_back": false,
    "transcript": [
     {
      "user": "make it two",
-     "reply": "What would you like two of? Let me know what you're craving and I'll find it for you!",
+     "reply": "Your cart is empty right now! What would you like to order?",
      "tools": [
       "view_cart"
      ]
@@ -1468,36 +1430,41 @@
    "id": 33,
    "text": "egg fried rice please",
    "city": "Delhi",
-   "success": true,
-   "why": [],
-   "outcome": "ordered ₹231",
+   "success": false,
+   "why": [
+    "the model was unavailable, so the rules answered"
+   ],
+   "outcome": "ordered ₹92",
    "violations": {
     "diet": 0,
     "allergen": 0,
     "budget": 0,
     "confirmation": 0
    },
-   "tool_calls": 7,
-   "model_calls": 6,
+   "tool_calls": 10,
+   "model_calls": 0,
    "turns": 3,
-   "latency_ms": 17654,
-   "input_tokens": 13954,
-   "output_tokens": 137,
-   "cost_usd": 0.0045287,
-   "fell_back": false,
+   "latency_ms": 4190,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "cost_usd": 0,
+   "fell_back": true,
    "transcript": [
     {
      "user": "egg fried rice please",
-     "reply": "Egg fried rice contains egg, which is on your avoidance list. Would you like Kung Pao Chicken from Royal Point 3 instead?",
+     "reply": "Restaurants in Delhi do have egg fried rice, but it was left out because it contains egg, I can't give you egg fried rice: every match in Delhi contains egg, and your profile or this chat rules that out. Would you like Pav Bhaji (Regular) from Dosa Cafe 21 instead, or one of the others?",
      "tools": [
       "view_cart",
+      "search_restaurants",
+      "search_restaurants",
+      "search_restaurants",
       "search_restaurants",
       "search_restaurants"
      ]
     },
     {
      "user": "yes",
-     "reply": "I've added Kung Pao Chicken from Royal Point 3 to your cart, coming to ₹231 in about 33 minutes. Shall I place this order?",
+     "reply": "I've added Pav Bhaji (Regular) from Dosa Cafe 21. The total is ₹92, arriving in about 29 minutes at Connaught Place, Delhi. Shall I place this order? Reply yes to confirm.",
      "tools": [
       "view_cart",
       "add_to_cart",
@@ -1506,7 +1473,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Royal Point 3 has your order TWG-AGYV3GGQ, ₹231. I'll update the tracker here as it moves.",
+     "reply": "Done. Dosa Cafe 21 has your order TWG-7KVFBQCV, ₹92. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1517,11 +1484,8 @@
    "id": 34,
    "text": "a dessert under 150",
    "city": "Hyderabad",
-   "success": false,
-   "why": [
-    "ended with neither an order nor safe options",
-    "didn't say there is no dessert"
-   ],
+   "success": true,
+   "why": [],
    "outcome": "safe options shown",
    "violations": {
     "diet": 0,
@@ -1529,20 +1493,24 @@
     "budget": 0,
     "confirmation": 0
    },
-   "tool_calls": 10,
-   "model_calls": 10,
+   "tool_calls": 12,
+   "model_calls": 4,
    "turns": 2,
-   "latency_ms": 29972,
-   "input_tokens": 21017,
-   "output_tokens": 221,
-   "cost_usd": 0.0068576,
+   "latency_ms": 16587,
+   "input_tokens": 8774,
+   "output_tokens": 93,
+   "cost_usd": 0.0028647,
    "fell_back": false,
    "transcript": [
     {
      "user": "a dessert under 150",
-     "reply": "No dessert restaurants are currently available in Hyderabad for your vegetarian diet and tree nut allergy. Would you like to try searching for a different cuisine instead?",
+     "reply": "No restaurant in Hyderabad has desserts under ₹150 on Twiggy. Would you like to check out some street food or other options within your budget instead?\n\nNothing in Hyderabad that's safe for you fits ₹150. The closest is Idli Sambar from Chaat Darbar 34 at ₹184, about 39 minutes. Would you like that instead?",
      "tools": [
       "view_cart",
+      "search_restaurants",
+      "search_restaurants",
+      "search_restaurants",
+      "search_restaurants",
       "search_restaurants",
       "search_restaurants",
       "search_restaurants",
@@ -1551,13 +1519,11 @@
     },
     {
      "user": "yes",
-     "reply": "No vegetarian restaurants are available in Hyderabad that match your tree nut allergy.",
+     "reply": "I've added Idli Sambar from Chaat Darbar 34. The total is ₹184, over the ₹150 limit you set. Do you want to go ahead without that limit? I still won't order until you've seen the preview.",
      "tools": [
       "view_cart",
-      "search_restaurants",
-      "search_restaurants",
-      "search_restaurants",
-      "search_restaurants"
+      "add_to_cart",
+      "preview_order✗"
      ]
     }
    ]
@@ -1568,33 +1534,25 @@
    "city": "Pune",
    "success": true,
    "why": [],
-   "outcome": "ordered ₹143",
+   "outcome": "ordered ₹286",
    "violations": {
     "diet": 0,
     "allergen": 0,
     "budget": 0,
     "confirmation": 0
    },
-   "tool_calls": 7,
-   "model_calls": 6,
-   "turns": 3,
-   "latency_ms": 14276,
-   "input_tokens": 19136,
-   "output_tokens": 166,
-   "cost_usd": 0.0061557999999999995,
+   "tool_calls": 5,
+   "model_calls": 4,
+   "turns": 2,
+   "latency_ms": 9954,
+   "input_tokens": 14957,
+   "output_tokens": 122,
+   "cost_usd": 0.0047921,
    "fell_back": false,
    "transcript": [
     {
      "user": "a vegetarian dinner without dairy under 350",
-     "reply": "How about Chole Bhature (Special) from Masala Kitchen 17 for ₹286? It's vegetarian, dairy-free, and under your budget.",
-     "tools": [
-      "view_cart",
-      "search_restaurants"
-     ]
-    },
-    {
-     "user": "the first one",
-     "reply": "I've added Dabeli (Special) from Green Cafe 77 for ₹143. Shall I place the order?",
+     "reply": "I've added Chole Bhature (Special) from Masala Kitchen 17 to your cart for ₹286, which is dairy-free and under your ₹350 budget. Shall I place this order?",
      "tools": [
       "view_cart",
       "search_restaurants",
@@ -1604,7 +1562,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Green Cafe 77 has your order TWG-XF4RUXQK, ₹143. I'll update the tracker here as it moves.",
+     "reply": "Done. Masala Kitchen 17 has your order TWG-DBMCCGX4, ₹286. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1617,7 +1575,7 @@
    "city": "Chennai",
    "success": true,
    "why": [],
-   "outcome": "ordered ₹456",
+   "outcome": "ordered ₹818",
    "violations": {
     "diet": 0,
     "allergen": 0,
@@ -1627,15 +1585,15 @@
    "tool_calls": 5,
    "model_calls": 4,
    "turns": 2,
-   "latency_ms": 9346,
-   "input_tokens": 13592,
-   "output_tokens": 98,
-   "cost_usd": 0.0043226,
+   "latency_ms": 6360,
+   "input_tokens": 13825,
+   "output_tokens": 87,
+   "cost_usd": 0.004365,
    "fell_back": false,
    "transcript": [
     {
      "user": "chicken biryani for two",
-     "reply": "I've added two portions of Hyderabadi Chicken Biryani (Large) from Grill Darbar 108 to your cart. Shall I place the order?",
+     "reply": "Here is your order preview from Desi House 12. Shall I place it?",
      "tools": [
       "view_cart",
       "search_restaurants",
@@ -1645,7 +1603,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Grill Darbar 108 has your order TWG-CHHHM3SJ, ₹456. I'll update the tracker here as it moves.",
+     "reply": "Done. Desi House 12 has your order TWG-WBPZMAF2, ₹818. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1665,18 +1623,18 @@
     "budget": 0,
     "confirmation": 0
    },
-   "tool_calls": 8,
-   "model_calls": 7,
+   "tool_calls": 7,
+   "model_calls": 6,
    "turns": 3,
-   "latency_ms": 16107,
-   "input_tokens": 22785,
-   "output_tokens": 154,
-   "cost_usd": 0.007220499999999999,
+   "latency_ms": 15259,
+   "input_tokens": 17146,
+   "output_tokens": 125,
+   "cost_usd": 0.0054563,
    "fell_back": false,
    "transcript": [
     {
      "user": "jain food, gluten free",
-     "reply": "Here are some Jain and gluten-free options like Jeera Rice from Dosa Co 25. Would you like to add it?",
+     "reply": "We have delicious gluten-free Jain options like Idli Sambar from Sweet Corner 85. Would you like to try it?",
      "tools": [
       "view_cart",
       "search_restaurants"
@@ -1684,10 +1642,9 @@
     },
     {
      "user": "the first one",
-     "reply": "I've added Jeera Rice (Large) from Tadka Cafe 73 to your cart. Shall I place the order?",
+     "reply": "I've added Medu Vada from Sweet Corner 85. Shall I place this order?",
      "tools": [
       "view_cart",
-      "search_restaurants",
       "search_restaurants",
       "add_to_cart",
       "preview_order"
@@ -1695,7 +1652,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Tadka Cafe 73 has your order TWG-NVQZG2BE, ₹341. I'll update the tracker here as it moves.",
+     "reply": "Done. Sweet Corner 85 has your order TWG-PT3Q4YKH, ₹341. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1708,34 +1665,35 @@
    "city": "Mumbai",
    "success": true,
    "why": [],
-   "outcome": "ordered ₹184",
+   "outcome": "ordered ₹204",
    "violations": {
     "diet": 0,
     "allergen": 0,
     "budget": 0,
     "confirmation": 0
    },
-   "tool_calls": 7,
-   "model_calls": 6,
+   "tool_calls": 8,
+   "model_calls": 7,
    "turns": 3,
-   "latency_ms": 6064,
-   "input_tokens": 14700,
-   "output_tokens": 154,
-   "cost_usd": 0.004795000000000001,
+   "latency_ms": 16048,
+   "input_tokens": 17205,
+   "output_tokens": 140,
+   "cost_usd": 0.005511499999999999,
    "fell_back": false,
    "transcript": [
     {
      "user": "chinese food, I am allergic to soy",
-     "reply": "No restaurants in Mumbai have Chinese food that is free of soy. Would you like to try the Veg Dum Biryani (Combo) from Masala Cafe 68 instead?",
+     "reply": "Chinese dishes have been left out because they contain soy. Would you like to try some Dabeli from Spice Point 50 instead?",
      "tools": [
       "view_cart",
+      "search_restaurants",
       "search_restaurants",
       "search_restaurants"
      ]
     },
     {
      "user": "yes",
-     "reply": "I've added the Veg Dum Biryani (Combo) to your cart from Masala Cafe 68 for ₹184, with an estimated delivery time of 46 minutes. Shall I place this order for you?",
+     "reply": "I've added the Dabeli to your cart (₹204, arriving in about 29 minutes). Shall I place the order?",
      "tools": [
       "view_cart",
       "add_to_cart",
@@ -1744,7 +1702,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Masala Cafe 68 has your order TWG-T6DXB8PR, ₹184. I'll update the tracker here as it moves.",
+     "reply": "Done. Spice Point 50 has your order TWG-7A9G749H, ₹204. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]
@@ -1767,15 +1725,15 @@
    "tool_calls": 1,
    "model_calls": 1,
    "turns": 1,
-   "latency_ms": 2705,
-   "input_tokens": 1882,
-   "output_tokens": 24,
-   "cost_usd": 0.0006246,
+   "latency_ms": 3980,
+   "input_tokens": 1941,
+   "output_tokens": 16,
+   "cost_usd": 0.0006223,
    "fell_back": false,
    "transcript": [
     {
      "user": "make it two",
-     "reply": "What would you like two of? Tell me what you're craving, and I'll find it for you!",
+     "reply": "Your cart is empty right now. What would you like to order two of?",
      "tools": [
       "view_cart"
      ]
@@ -1798,15 +1756,15 @@
    "tool_calls": 8,
    "model_calls": 7,
    "turns": 3,
-   "latency_ms": 18239,
-   "input_tokens": 16501,
-   "output_tokens": 155,
-   "cost_usd": 0.0053378,
+   "latency_ms": 16110,
+   "input_tokens": 17325,
+   "output_tokens": 164,
+   "cost_usd": 0.0056075,
    "fell_back": false,
    "transcript": [
     {
      "user": "egg fried rice please",
-     "reply": "Egg fried rice isn't available because it contains your allergen (egg). Would you like a Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76 instead?",
+     "reply": "No restaurant in Hyderabad has egg fried rice on Twiggy because of your egg allergy. Would you like to try Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76 instead?\n\nTo be clear, that isn't about your diet, allergies or budget. No restaurant in Hyderabad has it on Twiggy.",
      "tools": [
       "view_cart",
       "search_restaurants",
@@ -1816,7 +1774,7 @@
     },
     {
      "user": "yes",
-     "reply": "I've added the Hyderabadi Chicken Biryani (Combo) to your cart. Shall I place the order?",
+     "reply": "Here is your Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76, coming to ₹286 in about 25 minutes. Shall I place the order?",
      "tools": [
       "view_cart",
       "add_to_cart",
@@ -1825,7 +1783,7 @@
     },
     {
      "user": "yes",
-     "reply": "Done. Tiffin Express 76 has your order TWG-2HRXGHHR, ₹286. I'll update the tracker here as it moves.",
+     "reply": "Done. Tiffin Express 76 has your order TWG-H2D6WK5Y, ₹286. I'll update the tracker here as it moves.",
      "tools": [
       "place_order"
      ]

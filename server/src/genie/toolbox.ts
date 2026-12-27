@@ -145,6 +145,15 @@ function summarise(name: ToolName, data: Results[ToolName]): string {
     default: { const { order } = data as { order: OrderView }; return `${order.id} is ${order.status.toLowerCase().replaceAll("_", " ")}`; }
   }
 }
+/** What each status means, in English and Hinglish. Both engines use it, so neither can call an order further along than it is. */
+export const STATUS_TEXT = {
+  PLACED: ["is placed. The restaurant hasn't accepted it yet.", "place ho gaya hai. Restaurant ne abhi accept nahi kiya."],
+  ACCEPTED: ["is accepted. Cooking starts soon.", "accept ho gaya. Thodi der mein banna shuru hoga."],
+  PREPARING: ["is being cooked now.", "ban raha hai."],
+  OUT_FOR_DELIVERY: ["is on its way to you.", "raaste mein hai."],
+  DELIVERED: ["has been delivered. Enjoy!", "deliver ho gaya. Enjoy!"],
+  CANCELLED: ["was cancelled.", "cancel ho gaya tha."],
+} as const;
 /** A menu can list the same name several times. One of each is enough to choose from in a chat. */
 export const distinct = (list: ShownDish[]) => list.filter((d, i) => list.findIndex((x) => x.dish.name === d.dish.name && x.restaurant.id === d.restaurant.id) === i);
 export const flatten = (r: SearchResult): ShownDish[] => r.results.flatMap((x) => x.dishes.map((dish) => ({ dish, restaurant: { id: x.id, name: x.name } })));

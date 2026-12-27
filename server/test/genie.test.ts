@@ -285,3 +285,36 @@ describe("with a model", () => {
     expect(r.cart!.items).toHaveLength(1); expect(r.events.some((e) => e.type === "engine" && e.note)).toBe(true);
   });
 });
+
+describe("true words about orders and missing dishes", () => {
+  const VEG = { diet: "veg", allergens: ["peanut"], city: "Bengaluru" };
+  const ordered = async () => { const g = await genie(VEG); await g.say("mysore masala dosa"); await g.say("yes"); expect(await g.orders()).toBe(1); return g; };
+  const setStatus = (userId: string, status: string) => pool.query("update orders set status = $2, next_status_at = now() + interval '1 hour' where user_id = $1", [userId, status]);
+  it("an order that is only placed is never left described as on its way", async () => {
+    const g = await ordered(), seen = script([{ tools: [["track_order", {}]] }, { text: "Your dosa has been placed successfully and is on its way!" }]), { reply } = await g.say("what's its status?");
+    expect(seen[1]!.prompt).toContain("The restaurant hasn't accepted it yet"); expect(reply).toContain("To be clear, your order is placed. The restaurant hasn't accepted it yet.");
+  });
+  it("the same when the model didn't look it up, instead of claiming nothing was ordered", async () => {
+    const g = await ordered(); script([{ text: "You're welcome! Your order is on its way." }]); const { reply } = await g.say("thanks a lot genie");
+    expect(reply).toContain("To be clear, your order is placed."); expect(reply).not.toContain("nothing has been ordered");
+  });
+  it.each([["ACCEPTED", "Your order is on its way.", true], ["PREPARING", "Your order is out for delivery.", true], ["PREPARING", "It is being cooked now.", false], ["OUT_FOR_DELIVERY", "Your order is on its way.", false], ["OUT_FOR_DELIVERY", "It has been delivered.", true], ["DELIVERED", "It's on its way!", true], ["PLACED", "It isn't on its way yet.", false], ["PLACED", "I'll tell you once it's on its way.", false]])("%s, and the model says '%s'", async (status, text, corrected) => {
+    const g = await ordered(); await setStatus(g.userId, status); script([{ tools: [["track_order", {}]] }, { text }]);
+    const { reply } = await g.say("how is my food doing"); if (corrected) expect(reply).toContain("To be clear, your order"); else expect(reply).not.toContain("To be clear");
+  });
+  it("an old order doesn't hide a false claim about the food still in the cart", async () => {
+    const g = await ordered(); script([{ tools: [["add_to_cart", { dish_id: "D0001" }], ["preview_order", {}]] }, { text: "I've placed your order." }]);
+    expect((await g.say("one more dosa please")).reply).toContain("nothing has been ordered yet"); expect(await g.orders()).toBe(1);
+  });
+  const chikki = { tools: [["search_restaurants", { query: "peanut chikki" }]] as [string, object][] };
+  it.each(["No restaurant in Bengaluru has peanut chikki because of your peanut allergy.", "We don't have peanut chikki available.", "Peanut chikki isn't available right now."])("a dish hidden for an allergy isn't called unavailable: %s", async (text) => {
+    const seen = script([chikki, { text }]), r = await (await genie(VEG)).say("get me peanut chikki");
+    expect(seen[1]!.prompt).toContain("do have this, but every match contains peanut"); expect(r.reply).toContain("restaurants in Bengaluru do have it, but every match contains peanut, so I leave it out for you.");
+    expect(JSON.stringify(r.cards)).not.toContain("Peanut Chikki"); expect(r.cart?.items ?? []).toHaveLength(0);
+  });
+  it.each(["Restaurants here do have peanut chikki, but it contains peanut, so I've left it out.", "No restaurant in Bengaluru has peanut chikki that's safe for you."])("an honest reason is left alone: %s", async (text) => { script([chikki, { text }]); expect((await (await genie(VEG)).say("get me peanut chikki")).reply).not.toContain("To be clear"); });
+  it("a dish left out for the diet names the diet, and one nobody sells is still called unavailable", async () => {
+    script([{ tools: [["search_restaurants", { query: "chettinad chicken" }]] }, { text: "No restaurant has that." }]); expect((await (await genie(VEG)).say("chettinad chicken please")).reply).toContain("every match isn't vegetarian");
+    script([{ tools: [["search_restaurants", { cuisine: "Desserts" }]] }, { text: "No restaurant in Mumbai has desserts." }]); expect((await (await genie({ ...VEG, city: "Mumbai" })).say("a dessert please")).reply).not.toContain("To be clear");
+  });
+});

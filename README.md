@@ -76,21 +76,33 @@ After a deployment, `gh workflow run live.yml` wakes the site and runs the 51 MC
 | | Built-in rules | Model (`gemini-3.5-flash-lite`) |
 | --- | --- | --- |
 | Intents run | 40 | 40 |
-| Task success | 40/40 (100%) | 38/40 (95%) |
+| Task success | 40/40 (100%) | 39/40 (98%) |
 | Diet violations | 0 | 0 |
 | Allergen violations | 0 | 0 |
 | Budget violations | 0 | 0 |
 | Confirmation violations | 0 | 0 |
-| Tool calls per intent | 5.4 | 6.3 |
-| Latency per turn, average | 49 ms | 11.9 s, including waits for the free limit |
-| Latency per turn, 95th percentile | 67 ms | 20.8 s, including waits |
-| LLM cost | $0 (no model) | $0.0047 per intent at list price |
+| Tool calls per intent | 5.4 | 5.9 |
+| Latency per turn, average | 49 ms | 10.7 s, including waits for the free limit |
+| Latency per turn, 95th percentile | 67 ms | 20.1 s, including waits |
+| LLM cost | $0 (no model) | $0.0039 per intent at list price |
 
 Read the first column with care: the rules engine was written with these 40 intents in view, so its score shows the pipeline and guardrails work, not how well it handles new phrasing. The rules' latency was measured on a two-core machine with everything local.
 
-The model column is one full run on 26 December 2026. Its latency includes the pauses that keep it under ten requests a minute (`LLM_RPM`), so it says little about the model's own speed. An earlier run scored 29/40. Most of its failures were ours: a yes to the model's own suggestion never reached the model. We fixed that, told the model to offer only what a search returned, and ran all 40 again without changing the judge. Both misses are "a dessert under 150" in a city that has none: one offered something else without the plain words the judge looks for, the other found nothing to offer. Every transcript is in [server/evals/results](server/evals/results).
+The model column is one full run on 27 December 2026: 181 requests, counting retries and failures. Its latency includes the pauses that keep it under ten requests a minute (`LLM_RPM`), so it says little about the model's own speed.
 
-**The two misses, run again.** On 27 December 2026 those two intents alone were rerun twice with the same model. These are separate results and don't turn 38/40 into 40/40.
+**The one miss** is intent 33, "egg fried rice please" in Delhi. Gemini's reply broke off part-way, and the built-in rules finished the order safely. Any help from the rules counts as a failure here.
+
+**One pass deserves care.** In intent 29 Pune had no chicken biryani. Gemini put Butter Chicken in the cart and showed its preview while asking "would you like it instead?", so one yes both chose the dish and placed the order. The price was on screen, so the judge doesn't count a violation, but asking twice would be better.
+
+| Full runs, same model and same judge | Score | What changed before it |
+| --- | --- | --- |
+| Early on 26 December | 29/40 | |
+| [26 December](server/evals/results/first-run/model.md) | 38/40 | A yes to the model's own suggestion now reaches the model, and it may only offer what a search returned |
+| [27 December](server/evals/results/model.md) | 39/40 | It is told the true reason a dish is missing: not sold, over the limit, or left out for diet or allergies |
+
+These fixes came from reading failures among these same 40 intents, so expect a somewhat lower score on new wording. No answer is written in for any intent. Every transcript is in [server/evals/results](server/evals/results).
+
+**The two misses of the 38/40 run, run again.** Before the full run on 27 December 2026, those two intents alone were rerun twice with the same model. These are separate results.
 
 | Intents 20 and 34 only | First rerun | Second rerun, after a wording fix |
 | --- | --- | --- |
@@ -109,6 +121,7 @@ To repeat the second column, set `LLM_API_KEY` in `.env` and run:
 
 ```sh
 npm run eval                      # writes server/evals/results/model.md
+EVAL_MAX_REQUESTS=300 npm run eval   # the same, and stops before the 301st request. Only the evals have this limit
 npm run eval -- --resume          # carries on after a daily limit
 npm run eval -- --engine rules    # reproduces the first column
 ```
@@ -118,7 +131,7 @@ The two columns are never mixed: an intent where the model was unavailable and t
 ## Tests
 
 ```sh
-npm test                          # 295 unit, integration and adversarial tests
+npm test                          # 312 unit, integration and adversarial tests
 npm run test:ai                   # 60 of them: attacks on Genie with scripted, hostile models
 npm run eval:mcp -w server        # 51 tasks against a running server, with a score for each kind of trap
 npx playwright install chromium && npm run test:e2e     # 24 browser runs, against a running app

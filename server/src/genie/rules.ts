@@ -8,7 +8,7 @@ import { getUsuals } from "../commerce/orders.js";
 import { MAX_QUANTITY } from "../commerce/cart.js";
 import { pool } from "../db/pool.js";
 import { parseIntent, parseQuantity, type Intent } from "./nlu.js";
-import { flatten, type ShownDish, type State, type Toolbox, type ToolError } from "./toolbox.js";
+import { flatten, type ShownDish, type State, type Toolbox, type ToolError, STATUS_TEXT } from "./toolbox.js";
 import { vocabulary, type Vocabulary } from "./vocabulary.js";
 
 export interface Turn { box: Toolbox; state: State; profile: Profile; say: (english: string, hinglish?: string) => void; newConstraints: boolean }
@@ -110,15 +110,6 @@ export async function runRules(turn: Turn, rest: string): Promise<void> {
       return food(turn, { ...intent, quantity: intent.quantity > 1 ? intent.quantity : asked?.quantity ?? 1 });
   }
 }
-
-const STATUS_TEXT = {
-  PLACED: ["is placed. The restaurant hasn't accepted it yet.", "place ho gaya hai. Restaurant ne abhi accept nahi kiya."],
-  ACCEPTED: ["is accepted. Cooking starts soon.", "accept ho gaya. Thodi der mein banna shuru hoga."],
-  PREPARING: ["is being cooked now.", "ban raha hai."],
-  OUT_FOR_DELIVERY: ["is on its way to you.", "raaste mein hai."],
-  DELIVERED: ["has been delivered. Enjoy!", "deliver ho gaya. Enjoy!"],
-  CANCELLED: ["was cancelled.", "cancel ho gaya tha."],
-} as const;
 
 /** One question per turn, with tappable answers. */
 function ask({ box, say }: Turn, english: string, hinglish?: string, choices?: string[]) {

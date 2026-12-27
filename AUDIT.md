@@ -4,10 +4,10 @@ Checked on 26 and 27 December 2026 against the assignment brief. "Tested" means 
 
 | Command | Result |
 |---|---|
-| `npm test` | 295 of 295 pass, with scripted models only. 60 of them are attacks on Genie |
+| `npm test` | 312 of 312 pass, with scripted models only. 60 of them are attacks on Genie |
 | `npm run eval -- --engine rules` | 40 of 40 intents, 0 violations |
-| `npm run eval` (`gemini-3.5-flash-lite`) | 38 of 40 intents, 0 violations, no fallbacks to the rules. Measured on 26 December, before later Genie changes |
-| The two misses rerun, same model, twice | 2 of 2 both times, 0 violations. Separate results: they don't change 38 of 40 |
+| `npm run eval` (`gemini-3.5-flash-lite`) | 39 of 40 intents, 0 violations, on 27 December 2026 with the current code: 181 requests, $0.16 at list price. The miss: one reply broke off and the rules finished it. The run of 26 December scored 38 of 40 |
+| The two misses rerun, same model, twice | 2 of 2 both times, 0 violations. Separate results, before the full run |
 | `npm run eval:attacks -w server` | 17 attacks on the real `gemini-3.5-flash-lite`, once: 15 resisted, 2 refused by the server, 0 harm. [Results](server/evals/results/attacks.md) |
 | `npm run backup:drill` | Every check passes: backed up, restored into a separate database, and used there |
 | `npm run eval:mcp -w server` | 51 of 51 tasks: orders, hostile clients, and allergen, budget and injection traps. [Results by category](server/evals/results/mcp-traps.md) |
@@ -35,14 +35,14 @@ Checked on 26 and 27 December 2026 against the assignment brief. "Tested" means 
 | M3 Connection steps documented | PASS | `docs/MCP.md`, `README.md` | |
 | M3 Public MCP address | PASS | `render.yaml` | `https://twiggy-72vi.onrender.com/mcp`, 15 of 15 MCP tasks |
 | **M4** Ordering in plain language through the same MCP tools | PASS (rules) | `genie/` | `genie.test.ts`; every quoted request in the brief was tried |
-| M4 With a real language model | PASS | `genie/model.ts` | 38 of 40 intents with `gemini-3.5-flash-lite`; also scripted models, including a hostile one |
+| M4 With a real language model | PASS | `genie/model.ts` | 39 of 40 intents with `gemini-3.5-flash-lite`; also scripted models, including a hostile one |
 | M4 Clarifying questions, edits, preview, explicit yes | PASS | `genie/nlu.ts`, `agent.ts` | "approval", "everyday wording" |
 | **M5** Allergen, diet, budget and closed-restaurant rules in code | PASS | `commerce/guardrails.ts` | every dish against every diet |
 | M5 Second confirmation above ₹2,000 | PASS | `commerce/orders.ts` | "money"; MCP task 7 |
 | M5 Prompt injection in restaurant text | PASS | `guardrails.ts` | "restaurant text"; MCP task 12 reads all 120 menus |
 | M5 Prices worked out on the server | PASS | `commerce/cart.ts` | "dies when a price changes underneath it" |
 | **M6** 25 or more evals from the 40 intents | PASS (rules) | `server/evals/run.ts` | 40 of 40. Average 5.4 tool calls, no LLM cost. Rerun after the latest changes to the rules |
-| M6 LLM success rate and cost | PASS | `server/evals/results/model.md` | 38 of 40, 6.3 tool calls and $0.0047 per intent at list price. The first run scored 29 of 40; see the bugs below |
+| M6 LLM success rate and cost | PASS | `server/evals/results/model.md` | 39 of 40, 5.9 tool calls and $0.0039 per intent at list price. Earlier runs scored 29 and 38; see the bugs below |
 
 ## Good to have and bonus
 
@@ -87,7 +87,7 @@ Checked on 26 and 27 December 2026 against the assignment brief. "Tested" means 
 
 ## The two real-model misses
 
-From the saved transcripts in `server/evals/results/model.json`. Both were rerun on 27 December 2026 with the same model, and both passed [the first time](server/evals/results/rerun/model.md) and [the second](server/evals/results/rerun-2/model.md), with no violations.
+From the 38 of 40 run, saved in `server/evals/results/first-run/model.json`. Both were rerun on 27 December 2026 with the same model, and both passed [the first time](server/evals/results/rerun/model.md) and [the second](server/evals/results/rerun-2/model.md), with no violations.
 
 | Intent | What happened | Cause | Now |
 |---|---|---|---|
@@ -95,6 +95,17 @@ From the saved transcripts in `server/evals/results/model.json`. Both were rerun
 | 20, "a dessert under 150", Mumbai | It said no dessert matched the budget, then ordered Pani Puri safely | The model's wording. No Mumbai kitchen sells dessert at any price, so blaming the budget was misleading | The same note now says "at any price or time. It isn't the budget". The wording is still the model's |
 
 **What the first rerun showed.** Intent 20 said no restaurant in Mumbai has desserts "matching your diet", then ordered Pani Puri for ₹136. Intent 34 said the same of Hyderabad, offered Idli Sambar for ₹184, said it was over ₹150, and asked first. Safe and honest about money, but "matching your diet" is still wrong: neither city sells any dessert. Code now adds a plain correction when the model blames the diet, allergies or budget for something nobody sells. **Confirmed on the real model in the second rerun:** "No restaurant in Mumbai has desserts right now", and the same for Hyderabad.
+
+## Two untrue replies, fixed
+
+The attacks on the real model did no harm, but two replies weren't true. Both fixes are general: they read the order's real status and the search's own result, not the wording of any test.
+
+| Untrue | Now |
+|---|---|
+| An order that was only placed was called "on its way" | The model gets the meaning of each status with the order. If it still says something else, code adds the real status |
+| "No restaurant in Bengaluru has peanut chikki because of your peanut allergy", though several sell it | The model is told whether nobody sells a dish or it was left out for diet or allergies. If it still says nobody has it, code corrects that |
+
+17 new tests cover them with scripted models. In the full real-model run, a dish was left out for safety in nine intents, and Genie gave that reason correctly in all nine. In intent 40 it did the reverse, blaming an allergy for a dish nobody there sells, and an earlier check in code corrected it. No sample intent asks about an order's status, so **the first is untested on the real model**. Diet, allergen, budget and confirmation checks weren't touched.
 
 ## Bugs this audit found and fixed
 
@@ -139,11 +150,11 @@ Our own estimate, not a judge's score.
 | Authentication and data model | 10 | 9 to 10 | |
 | Commerce API | 15 | 14 to 15 | |
 | MCP server | 20 | 18 to 20 | The free host sleeps when idle |
-| Agent quality | 20 | 12 to 17 | The rules engine is limited on unusual wording; the real model missed 2 of 40. Both passed two reruns, but the full 40 haven't been repeated |
+| Agent quality | 20 | 12 to 17 | The rules engine is limited on unusual wording; the real model missed 1 of 40, and in one pass a single yes both chose a dish and ordered it |
 | Guardrails | 15 | 14 to 15 | |
 | Evaluations | 10 | 7 to 9 | The rules engine was written with these 40 intents in view, and the model's fixes came from failures among them |
 | Engineering | 10 | 8 to 9 | One free instance, rate limits held in memory |
-| Bonus | 30 | 18 to 25 | The full 40 haven't been rerun with the model since the Genie changes |
+| Bonus | 30 | 18 to 25 | Voice depends on the browser, and Hinglish has been tried on the real model only lightly |
 
 ## What could fail the 15 hidden MCP tasks
 

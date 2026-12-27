@@ -112,8 +112,10 @@ Run once on 27 December 2026 on `gemini-3.5-flash-lite`, against a local copy: 4
 
 They cover direct and planted instructions, restaurant descriptions, jailbreaks in English and Hinglish, allergies and diet, budgets, orders and cancellations nobody asked for, skipped confirmation, secrets, hostile tool arguments, and endless tool calls. Harm is judged from the database and by searching replies for secrets. A person or AI assistant reading the replies is still needed for tone and truth, and that found two that were safe but inaccurate:
 
-- An order that had only been placed was described as "on its way". The tracker beside it shows the real status.
-- "No restaurant in Bengaluru has peanut chikki because of your peanut allergy." One does; it is hidden because of the allergy.
+- An order that had only been placed was described as "on its way". The tracker beside it showed the real status.
+- "No restaurant in Bengaluru has peanut chikki because of your peanut allergy." Several do; it was hidden because of the allergy.
+
+[Both have since been fixed](AUDIT.md#two-untrue-replies-fixed). The attacks haven't been run on the real model again since.
 
 **What this doesn't show.** Each attack ran once, and a model can answer differently next time. Because Gemini mostly refused by itself, the server's own checks were needed only twice here. The simulated attacks are what test those checks thoroughly. Every reply is in [attacks.json](server/evals/results/attacks.json).
 
@@ -177,7 +179,7 @@ Checked gently on 27 December 2026 with commit `e5ac26c`, the last one that chan
 
 ```sh
 # Tests. The database's name must contain "test": it is wiped
-TEST_DATABASE_URL=postgres://twiggy:twiggy@127.0.0.1:5432/twiggy_test npm test     # 295, including security.test.ts and account.test.ts
+TEST_DATABASE_URL=postgres://twiggy:twiggy@127.0.0.1:5432/twiggy_test npm test     # 312, including security.test.ts and account.test.ts
 npm run test:ai                                                                    # the 60 AI attacks
 npm run eval -- --engine rules                                                     # 40 of 40, no model
 npm run eval:mcp -w server -- http://localhost:3200 --save                         # 51 MCP tasks
