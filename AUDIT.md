@@ -14,7 +14,7 @@ Checked on 26 and 27 December 2026 against the assignment brief. "Tested" means 
 | `npm run test:e2e` | 24 of 24 pass (desktop and phone), on the built-in rules, against the production container |
 | Every restaurant page opened in a browser and compared with the dataset | 120 pages, 696 dish cards, all 3,000 ids accounted for, 0 problems |
 | Live database read over `/mcp` and compared with the dataset | 120 restaurants, 3,000 dishes, 0 differences |
-| `npm run eval:mcp -w server -- https://twiggy-72vi.onrender.com` | 51 of 51 tasks on the live site (`844c864`), from a laptop. The version before also passed from GitHub's machines |
+| `npm run eval:mcp -w server -- https://twiggy-72vi.onrender.com` | 51 of 51 tasks on the live site (`e5ac26c`), from a laptop. An earlier version also passed from GitHub's machines |
 | MCP Inspector 2.21.0 against the live site | All eight tools, a refused peanut dish, a refused made-up confirmation, a refused reuse, and an order placed and cancelled |
 | MCP Inspector 2.20.0, `tools/list` | the eight tools |
 
@@ -67,7 +67,8 @@ Checked on 26 and 27 December 2026 against the assignment brief. "Tested" means 
 | Rate limits on the live site | PASS: with one address blocked, another got every answer, and a forged `X-Forwarded-For` didn't get round the limit |
 | Live site after the menu update (`20bcba0`) | PASS: all 120 menus opened in a browser with 0 problems, 15 of 15 MCP tasks, and no failed health checks during the switch. A token, an order and a cart made before the deployment still worked after it. Genie's chat wasn't used, to save the model's quota |
 | Live site after the MCP and recovery update (`edcb180`) | PASS, without using Gemini:<br>an order placed in Genie's chat moved by itself from Placed to Delivered in five minutes, and survived a page reload;<br>two signed-in accounts shared a group cart;<br>a confirmation left for its full ten minutes was refused;<br>a token, an order, a cart and an unused confirmation made before a deployment all worked after it;<br>all 120 menus opened with 0 problems |
-| Live site after the security update (`844c864`) | PASS, without using Gemini: 51 of 51 MCP tasks, MCP Inspector, security headers, an order placed in Genie's chat, live tracking, cancelling and logging out. Later commits only change tests and documents |
+| Live site after the security update (`844c864`) | PASS, without using Gemini: 51 of 51 MCP tasks, MCP Inspector, security headers, an order placed in Genie's chat, live tracking, cancelling and logging out |
+| Live site after the accounts update (`e5ac26c`) | PASS, without using Gemini: 51 of 51 MCP tasks, the same order through chat, and account deletion. A session, cart, order and assistant key made before the update still worked, and no health check failed during it. Password reset email isn't set up there yet. Later commits only change documents |
 | Database cut off from a running server (locally) | PASS: health answered 503, then 200 again once it was back, with no restart and the cart intact. A server started with no database waited for it |
 | Production container | PASS | Built from nothing and started on an empty database: 15 of 15 MCP tasks, 13 of 13 browser tests, and it survives a restart |
 

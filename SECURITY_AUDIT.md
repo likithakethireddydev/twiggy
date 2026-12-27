@@ -116,17 +116,18 @@ No attack has been sent to Gemini, so its own resistance to jailbreaks, and how 
 | Semgrep | 8 hits before the fixes, 1 after. 7 were CI actions pinned by tag (S-16). The one left is a database certificate warning: risk 9 below. The newer code added 2: the backup didn't insist on a full-length integrity tag (fixed), and unencrypted traffic to the API (inside one container, so it stays) |
 | Trivy, source | 0 problems, misconfigurations or secrets |
 | Trivy, container | 0 problems in system and npm packages, 0 secrets. Before S-17: 213 in Debian packages. New ones will be published, so this result ages |
-| OWASP ZAP baseline, local, passive | 64 checks passed, 0 failed, 4 warnings: inline scripts (known), cacheable public pages (they hold no private data), an optional isolation header, and a note that the site is a modern web app |
+| OWASP ZAP baseline, local, passive | 64 checks passed, 0 failed, 4 warnings: inline scripts (known), cacheable public pages (they hold no private data), an optional isolation header, and a note that the site is a modern web app. Run before password reset and deletion were added, and not repeated |
 
 ## The live site
 
-Checked gently on 27 December 2026 with commit `844c864`, the last one that changes the application, without calling Gemini:
+Checked gently on 27 December 2026 with commit `e5ac26c`, the last one that changes the application, without calling Gemini:
 
 - **Working:** sign-up, login, a refused peanut dish, a made-up price ignored, an order placed through Genie's chat, live tracking and cancelling.
 - **Refused:** a weak password, a cart change from another site, an MCP call from another site's page, and an old cookie after logging out.
+- **After the update that added password reset and deletion:** an account made before it kept its session, allergens, cart, order and assistant key. Deleting an account while naming someone else's removed only the caller's, and its session, key and login stopped at once. The reset page says email isn't set up.
 - **Headers:** present on the website and the API.
-- **MCP tasks:** 51 of 51 on this version. The version before, `5f249a1`, passed 51 of 51 three times in a row, twice from a laptop and once from GitHub, after two runs with failures. In both, Render's firewall blocked an SQL-looking string in task 51 before it reached Twiggy; that string is no longer sent there, and task 21 still covers SQL. In one, task 43 also got a web page that wasn't Twiggy's: [see below](#the-web-page-that-wasnt-twiggys).
-- **Cost of stronger password hashing:** a login took 1.6 and 1.8 seconds the two times it was timed, against 0.75 to 1.05 before.
+- **MCP tasks:** 51 of 51 on this version. An earlier version, `5f249a1`, passed 51 of 51 three times in a row, twice from a laptop and once from GitHub, after two runs with failures. In both, Render's firewall blocked an SQL-looking string in task 51 before it reached Twiggy; that string is no longer sent there, and task 21 still covers SQL. In one, task 43 also got a web page that wasn't Twiggy's: [see below](#the-web-page-that-wasnt-twiggys).
+- **Cost of stronger password hashing:** a login took 1.6 to 1.8 seconds the three times it was timed, against 0.75 to 1.05 before.
 
 ### The web page that wasn't Twiggy's
 
