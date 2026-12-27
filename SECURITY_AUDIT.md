@@ -133,14 +133,14 @@ They cover direct and planted instructions, restaurant descriptions, jailbreaks 
 
 ## The live site
 
-Checked gently on 27 December 2026 with commit `e5ac26c`, the last one that changes the application, without calling Gemini:
+Checked gently on 27 December 2026 with commit `5ff64cc`, the last one that changes the application, without calling Gemini:
 
 - **Working:** sign-up, login, a refused peanut dish, a made-up price ignored, an order placed through Genie's chat, live tracking and cancelling.
 - **Refused:** a weak password, a cart change from another site, an MCP call from another site's page, and an old cookie after logging out.
 - **After the update that added password reset and deletion:** an account made before it kept its session, allergens, cart, order and assistant key. Deleting an account while naming someone else's removed only the caller's, and its session, key and login stopped at once. The reset page says email isn't set up.
 - **Headers:** present on the website and the API.
 - **MCP tasks:** 51 of 51 on this version. An earlier version, `5f249a1`, passed 51 of 51 three times in a row, twice from a laptop and once from GitHub, after two runs with failures. In both, Render's firewall blocked an SQL-looking string in task 51 before it reached Twiggy; that string is no longer sent there, and task 21 still covers SQL. In one, task 43 also got a web page that wasn't Twiggy's: [see below](#the-web-page-that-wasnt-twiggys).
-- **Cost of stronger password hashing:** a login took 1.6 to 1.8 seconds the three times it was timed, against 0.75 to 1.05 before.
+- **Cost of stronger password hashing:** a login took 1.6 to 1.8 seconds the four times it was timed, against 0.75 to 1.05 before.
 
 ### The web page that wasn't Twiggy's
 
