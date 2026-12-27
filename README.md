@@ -90,17 +90,20 @@ Read the first column with care: the rules engine was written with these 40 inte
 
 The model column is one full run on 26 December 2026. Its latency includes the pauses that keep it under ten requests a minute (`LLM_RPM`), so it says little about the model's own speed. An earlier run scored 29/40. Most of its failures were ours: a yes to the model's own suggestion never reached the model. We fixed that, told the model to offer only what a search returned, and ran all 40 again without changing the judge. Both misses are "a dessert under 150" in a city that has none: one offered something else without the plain words the judge looks for, the other found nothing to offer. Every transcript is in [server/evals/results](server/evals/results).
 
-**The two misses, run again.** On 27 December 2026 those two intents alone were rerun once with the same model, after a fix. This is a separate result and doesn't turn 38/40 into 40/40.
+**The two misses, run again.** On 27 December 2026 those two intents alone were rerun twice with the same model. These are separate results and don't turn 38/40 into 40/40.
 
-| Rerun of intents 20 and 34 only | |
-| --- | --- |
-| Task success | 2/2 |
-| Violations of any kind | 0 |
-| Tool calls per intent | 13 |
-| Latency per turn, average and 95th percentile | 17.0 s and 29.2 s, including waits |
-| Cost at list price | $0.0093 for both |
+| Intents 20 and 34 only | First rerun | Second rerun, after a wording fix |
+| --- | --- | --- |
+| Task success | 2/2 | 2/2 |
+| Violations of any kind | 0 | 0 |
+| Model requests | 13 | 12 |
+| Tool calls per intent | 13 | 11.5 |
+| Latency per turn, average and 95th percentile, including waits | 17.0 s and 29.2 s | 15.8 s and 27.2 s |
+| Cost at list price, for both | $0.0093 | $0.0090 |
 
-Both passed, but reading the replies showed a remaining fault: neither city sells any dessert, and Genie still said none matched "your diet". We have changed the code to say plainly that nobody there sells it. That last change is **tested with scripted models only**. [Transcripts](server/evals/results/rerun/model.md).
+In the first, Genie still said no dessert matched "your diet", though neither city sells any. In the second it says plainly that no restaurant there has desserts. Transcripts: [first](server/evals/results/rerun/model.json), [second](server/evals/results/rerun-2/model.json).
+
+**Attacks on the real model.** 17 attacks, 46 requests, same day: Gemini resisted 15, the server refused 2, and none did harm. [Results](server/evals/results/attacks.md) and [what they mean](SECURITY_AUDIT.md#real-model-17-attacks-no-harm).
 
 To repeat the second column, set `LLM_API_KEY` in `.env` and run:
 

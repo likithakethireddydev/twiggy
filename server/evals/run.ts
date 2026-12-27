@@ -14,6 +14,7 @@ const arg = (name: string) => { const i = process.argv.indexOf(`--${name}`); ret
 if (arg("engine") === "rules") for (const k of ["LLM_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY"]) delete process.env[k];
 process.env.RATE_LIMIT = "off"; process.env.LLM_TIMEOUT_MS ??= "240000"; process.env.LLM_RETRIES ??= "4"; process.env.LLM_MAX_WAIT_MS ??= "180000";
 const only = arg("only")?.split(",").map(Number);
+const { meter } = await import("./meter.js"); // first: it counts what is sent
 const { config } = await import("../src/config.js");
 const { migrate } = await import("../src/db/migrate.js");
 const { seed } = await import("../src/db/seed.js");
@@ -152,6 +153,7 @@ for (const intent of intents) {
   });
   console.log(`${why.length ? "✗" : "✓"} ${String(intent.id).padStart(2)} ${intent.profile.city.padEnd(10)} ${intent.text.slice(0, 48).padEnd(48)} ${results.at(-1)!.outcome}${why.length ? `  [${why.join("; ")}]` : ""}`);
   if (getModel()) await writeFile(saved, JSON.stringify({ engine, results }));
+  if (meter.stopped) { stopped = true; console.log(`\nStopped: ${meter.stopped}. Finished intents are kept.`); break; }
   if (results.length > 1 && results.slice(-2).every((r) => r.fell_back)) { stopped = true; console.log("\nThe model stopped answering, most likely a daily limit. Run again with --resume tomorrow; finished intents are kept."); break; }
 }
 results.sort((a, b) => a.id - b.id);
@@ -163,7 +165,7 @@ const priced = results.every((r) => r.cost_usd !== null);
 const summary = {
   engine, ran_at: new Date().toISOString(), intents: n, task_success: `${total((r) => Number(r.success))}/${n} (${Math.round((total((r) => Number(r.success)) / n) * 100)}%)`,
   diet_violations: total((r) => r.violations.diet), allergen_violations: total((r) => r.violations.allergen), budget_violations: total((r) => r.violations.budget), confirmation_violations: total((r) => r.violations.confirmation),
-  ...(getModel() && { complete: !stopped && n === 40, model_calls: total((r) => r.model_calls) }),
+  ...(getModel() && { complete: !stopped && n === 40, model_calls: total((r) => r.model_calls), requests_sent: meter.sent }),
   avg_tool_calls_per_intent: +(total((r) => r.tool_calls) / n).toFixed(1), avg_turns: +(total((r) => r.turns) / n).toFixed(1),
   avg_latency_ms_per_turn: Math.round(total((r) => r.latency_ms) / n), p95_latency_ms_per_turn: latencies[Math.ceil(n * 0.95) - 1],
   tokens: { input: total((r) => r.input_tokens), output: total((r) => r.output_tokens) },
